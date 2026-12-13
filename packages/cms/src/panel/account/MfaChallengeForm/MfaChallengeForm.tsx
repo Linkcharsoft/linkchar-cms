@@ -2,7 +2,7 @@
 import { useFormik } from 'formik'
 import { Dropdown } from 'primereact/dropdown'
 import { InputText } from 'primereact/inputtext'
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 import { validateMfaCode } from '../../../core/forms'
 import { safePanelPath } from '../../../core/paths'
 import { useCms, useT } from '../../client/context'
@@ -25,6 +25,7 @@ const MfaChallengeForm = ({ devices, next }: Props) => {
   const supabase = useBrowserSupabase()
   const [submitError, setSubmitError] = useState<string | null>(null)
   const [navigating, setNavigating] = useState(false)
+  const codeInput = useRef<HTMLInputElement>(null)
 
   const formik = useFormik<MfaCodeFormType>({
     initialValues: { factorId: devices[0]?.id ?? '', code: '' },
@@ -35,7 +36,8 @@ const MfaChallengeForm = ({ devices, next }: Props) => {
       setSubmitError(null)
       const { error } = await supabase.auth.mfa.challengeAndVerify({ factorId: values.factorId, code: values.code.trim() })
       if (error) {
-        formik.setFieldValue('code', '')
+        codeInput.current?.focus()
+        codeInput.current?.select()
         return setSubmitError(error.code === 'over_request_rate_limit' ? t('auth.mfa.rateLimit') : t('auth.mfa.wrongCode'))
       }
       const result = await actions.completeSecondFactor()
@@ -68,6 +70,7 @@ const MfaChallengeForm = ({ devices, next }: Props) => {
 
         <InputContainer label={t('auth.mfa.code')} htmlFor='code' error={formik.touched.code ? formik.errors.code : undefined}>
           <InputText
+            ref={codeInput}
             id='code'
             name='code'
             inputMode='numeric'
