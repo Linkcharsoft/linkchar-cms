@@ -275,6 +275,7 @@ const createDocuments = async (users, media) => {
   post(8, { ...postSlug('se-va-a-despublicar', 'about-to-be-unpublished'), published: true, visible: false, data: postData(both('Nota que se va a despublicar', 'Post about to be unpublished'), both('se-va-a-despublicar', 'about-to-be-unpublished')) })
   post(9, { ...postSlug('nota-en-papelera', 'post-in-trash'), published: true, deleted_at: ago(5), data: postData(both('Nota publicada que está en la papelera', 'Published post in the trash'), both('nota-en-papelera', 'post-in-trash')) })
   post(10, { ...postSlug('borrador-en-papelera'), deleted_at: ago(26), data: postData(both('Borrador descartado', ''), both('borrador-en-papelera', '')) })
+  post(49, { ...postSlug('presupuesto-estructura-metalica'), deleted_at: ago(40), data: postData(both('Presupuestoparaampliaciónconestructurametálicaylosaalivianada (borrador)', ''), both('presupuesto-estructura-metalica', '')) })
   for (let n = 11; n <= 48; n++) {
     const [es, en] = POST_TITLES[n % POST_TITLES.length]
     const suffix = Math.floor(n / POST_TITLES.length)
@@ -390,6 +391,7 @@ const createActivity = async (users, docs) => {
     else Object.assign(row, { action: 'document.create', document_id: post.id })
     rows.push(row)
   }
+  rows.push({ user_id: users.publisher, action: 'document.create', document_id: id('0003', 2), created_at: ago(0.5), details: { qa: true } })
   must('activity', await admin.from('activity_log').insert(rows))
 }
 
