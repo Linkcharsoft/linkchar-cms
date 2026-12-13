@@ -6,6 +6,21 @@
 @tailwind components;
 @tailwind utilities;
 
+/* Outside the layers, which drop classes the panel's sources never use: PrimeReact injects it only once mounted. */
+.p-hidden-accessible {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+  border: 0;
+  opacity: 0;
+  pointer-events: none;
+}
+
 @layer base {
   /* :where() keeps these element defaults below any component class. */
   .CmsRoot {
