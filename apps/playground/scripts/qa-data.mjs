@@ -367,7 +367,7 @@ const createPublishLog = async (users, published) => {
     { job_id: 'qa-2', requested_by: users.publisher, requested_at: ago(24 * 6), documents_count: 3, removed_count: 1, items: [...items.slice(0, 3), { id: id('0003', 9), type: 'posts', action: 'unpublish' }], build_status: 'success', finished_at: ago(24 * 6 - 0.1) },
     { job_id: 'qa-3', requested_by: users.publisher, requested_at: ago(24 * 4), documents_count: 2, items: items.slice(3, 5), build_status: 'failed', error_code: 'hook_refused', error_detail: 'HTTP 403', finished_at: ago(24 * 4) },
     { job_id: 'qa-4', requested_by: users.admin, requested_at: ago(24 * 2), documents_count: 2, items: items.slice(3, 5), build_status: 'success', finished_at: ago(24 * 2 - 0.1) },
-    { job_id: 'qa-5', requested_by: users.publisher, requested_at: ago(3), documents_count: 1, items: items.slice(5, 6), build_status: 'failed', error_code: 'build_failed', error_detail: 'Amplify job 4821: npm ERR! code ELIFECYCLE', finished_at: ago(2.8) }
+    { job_id: 'qa-5', requested_by: users.publisher, requested_at: ago(0.05), documents_count: 1, items: items.slice(5, 6), build_status: 'failed', error_code: 'build_failed', error_detail: 'Amplify job 4821: npm ERR! code ELIFECYCLE', finished_at: ago(0.04) }
   ]
   must('publish log', await admin.from('publish_log').insert(rows.map(row => ({ removed_count: 0, error_code: null, error_detail: null, ...row }))))
 }
