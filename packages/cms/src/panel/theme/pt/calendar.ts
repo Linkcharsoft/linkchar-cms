@@ -36,13 +36,21 @@ const calendar: CalendarPassThroughOptions = {
   previousButton: { className: NAV_BUTTON },
   nextButton: { className: NAV_BUTTON },
   title: { className: 'flex items-center gap-1 mx-auto' },
-  monthTitle: { className: 'px-1 cms-text-semibold-14 text-cms-ink-900 bg-transparent border-0 cursor-pointer hover:text-cms-primary' },
-  yearTitle: { className: 'px-1 cms-text-semibold-14 text-cms-ink-900 bg-transparent border-0 cursor-pointer hover:text-cms-primary' },
+  // Named by the month and year they show, not by a generic "choose" that speech input can't match.
+  monthTitle: { className: 'px-1 cms-text-semibold-14 text-cms-ink-900 bg-transparent border-0 cursor-pointer hover:text-cms-primary', 'aria-label': undefined },
+  yearTitle: { className: 'px-1 cms-text-semibold-14 text-cms-ink-900 bg-transparent border-0 cursor-pointer hover:text-cms-primary', 'aria-label': undefined },
   decadeTitle: { className: 'cms-text-semibold-14 text-cms-ink-900' },
   table: { className: 'w-full border-collapse my-1' },
   tableHeaderCell: { className: 'p-1' },
   weekDay: { className: 'cms-text-semibold-12 text-cms-ink-500' },
-  day: { className: 'p-0.5' },
+  // A full date that contains the day it shows ("1 de noviembre de 2026"), in the panel's language.
+  day: ({ context }: CalendarPassThroughMethodOptions) => {
+    const date = context.date as unknown as { day: number, month: number, year: number } | undefined
+    return {
+      className: 'p-0.5',
+      'aria-label': date && new Date(date.year, date.month, date.day).toLocaleDateString(document.documentElement.lang || undefined, { day: 'numeric', month: 'long', year: 'numeric' })
+    }
+  },
   dayLabel: ({ context }: CalendarPassThroughMethodOptions) => ({
     className: classNames(
       'flex items-center justify-center mx-auto w-9 h-9 rounded-full cms-text-regular-14 transition-colors',
@@ -53,7 +61,10 @@ const calendar: CalendarPassThroughOptions = {
         'bg-cms-primary text-cms-primary-contrast': context.selected && !context.disabled,
         'text-cms-ink-900 hover:bg-cms-primary-50': !context.selected && !context.disabled
       }
-    )
+    ),
+    // aria-selected is not allowed on a span: the chosen day is marked as the current date instead.
+    'aria-selected': undefined,
+    'aria-current': context.selected ? 'date' : undefined
   }),
   monthPicker: { className: 'my-2 grid grid-cols-3 gap-1' },
   month: ({ context }: CalendarPassThroughMethodOptions) => ({ className: pickerCell(context.selected) }),
