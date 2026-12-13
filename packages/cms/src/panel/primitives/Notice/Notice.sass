@@ -12,8 +12,9 @@
     margin-top: 2px
     flex-shrink: 0
 
+  // Never narrower than the line left beside the icon: only the action may wrap below.
   &__Body
-    flex: 1 1 240px
+    flex: 1 1 min(240px, calc(100% - 32px))
     min-width: 0
 
     ul
