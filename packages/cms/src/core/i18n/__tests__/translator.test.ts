@@ -43,6 +43,17 @@ describe('createTranslator', () => {
     const partial: MessagesType = { common: { yes: 'Ja', no: 'Nein', empty: '—', changed: 'Geändert' } }
     expect(partial).toBeTruthy()
   })
+
+  it('names each media button with the words it shows, for speech input', () => {
+    for (const locale of ['es', 'en'] as const) {
+      const { t } = createTranslator({ locale })
+      for (const kind of ['image', 'file', 'videoFile'] as const) {
+        expect(t(`mediaInput.${kind}.chooseFor`, { label: 'Portada' })).toContain(t(`mediaInput.${kind}.choose`))
+        expect(t(`mediaInput.${kind}.changeOf`, { label: 'Portada' })).toContain(t('mediaInput.change'))
+        expect(t(`mediaInput.${kind}.overrideOf`, { language: 'X', label: 'Portada' })).toContain(t(`mediaInput.${kind}.override`, { language: 'X' }))
+      }
+    }
+  })
 })
 
 describe('languageName', () => {

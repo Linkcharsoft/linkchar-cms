@@ -144,8 +144,8 @@ const media = {
     },
     videoFile: {
       choose: 'Choose video',
-      chooseFor: 'Choose a video for {label}',
-      changeOf: 'Change the video of {label}',
+      chooseFor: 'Choose video for {label}',
+      changeOf: 'Change video of {label}',
       override: 'Use another video for {language}',
       overrideOf: 'Use another video for {language} in {label}',
       restore: 'Back to the original',
