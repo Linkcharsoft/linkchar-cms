@@ -35,7 +35,7 @@ export const documentEditorRoute = (cms: CmsServerType) => {
     const document = await cms.queries.getDocument(entryId, id)
     if (!document) notFound()
 
-    const [{ data, references, state }, locale] = await Promise.all([loadEditorData(cms, entry, document), editingLocale(searchParams)])
+    const [{ data, references, state, missing }, locale] = await Promise.all([loadEditorData(cms, entry, document), editingLocale(searchParams)])
     const ctx = textContext(cms.config)
 
     return (
@@ -51,6 +51,7 @@ export const documentEditorRoute = (cms: CmsServerType) => {
             title={documentTitle(entry, data, ctx)}
             status={state?.status}
             incomplete={state?.incomplete}
+            initialMissing={missing}
             references={references}
             initialLocale={locale}
             toolbar={<DocumentActions key='actions' entryId={entryId} documentId={document.id} visible={state?.visible} canHide={!entry.referenceOnly} />}

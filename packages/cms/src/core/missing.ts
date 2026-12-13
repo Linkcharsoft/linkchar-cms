@@ -2,11 +2,13 @@ import { fieldDefinition } from './config'
 import { withDefaults } from './defaults'
 import { isRecord } from './kinds/shared'
 import { leafVariants } from './locales'
+import { isVideoMime } from './media'
 import { missingTranslations } from './translations'
 import { validateContent } from './validation'
 import { dataFields } from './walk'
 import type { CmsConfigType } from './config'
 import type { FieldsRecord } from './fields'
+import type { MediaItemType } from './media'
 import type { LocalizedTextType } from './text'
 
 export interface MissingContentType {
@@ -61,6 +63,12 @@ const missingPosters = (config: CmsConfigType, fields: FieldsRecord, data: unkno
     }
   })
 }
+
+// The checks over the files loaded with a document, the same on the server render and in the editor.
+export const loadedMediaChecks = (media: Record<string, Pick<MediaItemType, 'alt' | 'mime' | 'posterId'>>): MissingContentOptionsType => ({
+  mediaAlt: id => media[id]?.alt,
+  mediaPoster: id => (media[id] ? isVideoMime(media[id].mime) && !media[id].posterId : undefined)
+})
 
 // Everything that keeps a document out of the publication: required values, translations and alt texts.
 export const missingContent = async (

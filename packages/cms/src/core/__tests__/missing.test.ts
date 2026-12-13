@@ -3,7 +3,7 @@ import { defineCmsConfig } from '../config'
 import { buildDefaults } from '../defaults'
 import { button, email, gallery, image, list, section, text, videoFile } from '../fields'
 import { missingAltLocales } from '../media'
-import { countByLocale, countBySectionAndLocale, missingContent, splitLocale } from '../missing'
+import { countByLocale, countBySectionAndLocale, loadedMediaChecks, missingContent, splitLocale } from '../missing'
 
 const config = defineCmsConfig({ schema: {}, locales: ['es', 'en'] })
 
@@ -76,6 +76,19 @@ describe('missingContent', () => {
       contact: { es: 1, en: 0 },
       items: { es: 0, en: 1 }
     })
+  })
+})
+
+describe('loadedMediaChecks', () => {
+  it('reads alt texts and posters from the files loaded with the document', () => {
+    const checks = loadedMediaChecks({
+      [ID.a]: { alt: { es: 'Fachada' }, mime: 'image/webp', posterId: null },
+      [ID.b]: { alt: {}, mime: 'video/mp4', posterId: null }
+    })
+    expect(checks.mediaAlt?.(ID.a)).toEqual({ es: 'Fachada' })
+    expect(checks.mediaPoster?.(ID.a)).toBe(false)
+    expect(checks.mediaPoster?.(ID.b)).toBe(true)
+    expect(checks.mediaPoster?.('unknown')).toBeUndefined()
   })
 })
 
