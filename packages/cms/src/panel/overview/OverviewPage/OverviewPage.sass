@@ -8,6 +8,7 @@
 
   &__Grid
     display: grid
+    grid-template-columns: minmax(0, 1fr)
     align-items: start
     gap: 20px
     @apply lg:grid-cols-2
@@ -36,6 +37,7 @@
     @apply hover:bg-cms-neutral-50
 
   &__ItemTitle
+    overflow-wrap: anywhere
     @apply cms-text-semibold-16 text-cms-ink-900
 
   &__ItemMeta
