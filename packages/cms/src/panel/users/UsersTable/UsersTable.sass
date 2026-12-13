@@ -5,8 +5,11 @@
   flex-direction: column
   gap: 16px
 
+  // Seven columns only fit a wide content area: tablets and laptops with the sidebar get one card per user.
   &__Table
     @include cms.table()
+    @media (max-width: 1279px)
+      @include cms.table-stack
 
   &__User
     display: flex
