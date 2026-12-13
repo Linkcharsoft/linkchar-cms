@@ -409,7 +409,16 @@ const CmsForm = ({
             {listed.slice(0, MAX_MISSING_LISTED).map(([fieldName, item], index) => (
               <Fragment key={fieldName}>
                 {index > 0 && ', '}
-                <button type='button' className='CmsForm__MissingLink' onClick={() => showField(item.field, item.locale)}>{fieldName}</button>
+                <a
+                  href={`#${item.field}`}
+                  className='CmsForm__MissingLink'
+                  onClick={event => {
+                    event.preventDefault()
+                    showField(item.field, item.locale)
+                  }}
+                >
+                  {fieldName}
+                </a>
               </Fragment>
             ))}
             {extra > 0 ? t('editor.missingMore', { count: extra }) : ''}.

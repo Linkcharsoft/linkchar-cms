@@ -74,7 +74,7 @@ test.describe('page editor', () => {
 
     const missing = page.locator('[data-tour=missing]')
     await expect(missing).toContainText('Imagen de portada')
-    await missing.getByRole('button', { name: /Imagen de portada/ }).click()
+    await missing.getByRole('link', { name: /Imagen de portada/ }).click()
     await expect(page.locator('#section-hero')).toHaveClass(/PageSection--Open/)
     await expect(page.locator('#cms-hero-cover')).toBeFocused()
   })
