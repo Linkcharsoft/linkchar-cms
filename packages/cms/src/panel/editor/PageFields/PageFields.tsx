@@ -135,7 +135,7 @@ const PageFields = ({ fields, published, missing: missingItems, remounts, compac
 
   return (
     <div className={classNames('PageFields', { 'PageFields--Compact': compact })}>
-      <PageOutline items={items} active={active} onSelect={select} />
+      <PageOutline items={items} active={active ?? sections[0]?.key ?? null} onSelect={select} />
 
       <div className='PageFields__Sections' onFocus={event => {
         const section = (event.target as HTMLElement).closest('.PageSection')
