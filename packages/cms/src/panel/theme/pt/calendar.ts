@@ -43,14 +43,7 @@ const calendar: CalendarPassThroughOptions = {
   table: { className: 'w-full border-collapse my-1' },
   tableHeaderCell: { className: 'p-1' },
   weekDay: { className: 'cms-text-semibold-12 text-cms-ink-500' },
-  // A full date that contains the day it shows ("1 de noviembre de 2026"), in the panel's language.
-  day: ({ context }: CalendarPassThroughMethodOptions) => {
-    const date = context.date as unknown as { day: number, month: number, year: number } | undefined
-    return {
-      className: 'p-0.5',
-      'aria-label': date && new Date(date.year, date.month, date.day).toLocaleDateString(document.documentElement.lang || undefined, { day: 'numeric', month: 'long', year: 'numeric' })
-    }
-  },
+  day: { className: 'p-0.5' },
   dayLabel: ({ context }: CalendarPassThroughMethodOptions) => ({
     className: classNames(
       'flex items-center justify-center mx-auto w-9 h-9 rounded-full cms-text-regular-14 transition-colors',
