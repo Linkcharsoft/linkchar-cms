@@ -119,7 +119,10 @@ describe('PublishPanel', () => {
       canPublish
     />, { actions: { publishChanges } as never })
 
-    expect(screen.getAllByRole('checkbox')).toHaveLength(2)
+    expect(screen.getAllByRole('checkbox').filter(box => !(box as HTMLInputElement).disabled)).toHaveLength(2)
+    const blocked = screen.getByLabelText('Incluir "Rota" en esta publicación') as HTMLInputElement
+    expect(blocked.disabled).toBe(true)
+    expect(document.getElementById(blocked.getAttribute('aria-describedby')!)?.textContent).toMatch(/No se publica hasta completar: Título/)
     expect(screen.getByRole('button', { name: /Publicar cambios \(2\)/ })).toBeTruthy()
     fireEvent.click(screen.getByLabelText('Incluir "Reseñas" en esta publicación'))
     expect(screen.getByRole('button', { name: /Publicar cambios \(1\)/ })).toBeTruthy()
@@ -138,7 +141,9 @@ describe('PublishPanel', () => {
       canPublish
     />, { actions: { publishChanges } as never })
     expect(screen.getByText('La URL /blog/casa la usa "Casa vieja" en el sitio. Cambiá la URL de uno de los dos.')).toBeTruthy()
-    expect(screen.queryByLabelText('Incluir "Casa" en esta publicación')).toBeNull()
+    const blocked = screen.getByLabelText('Incluir "Casa" en esta publicación') as HTMLInputElement
+    expect(blocked.disabled).toBe(true)
+    expect(document.getElementById(blocked.getAttribute('aria-describedby')!)?.textContent).toMatch(/La URL \/blog\/casa la usa/)
 
     fireEvent.click(screen.getByRole('button', { name: /Publicar cambios \(2\)/ }))
     await waitFor(() => expect(publishChanges).toHaveBeenCalled())
