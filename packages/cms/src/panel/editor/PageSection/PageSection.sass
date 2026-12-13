@@ -50,11 +50,29 @@
     border-radius: 10px
     @apply bg-cms-primary-50 text-cms-primary
 
+  // The marks move under the title rather than leave it less than 60% of the row.
+  &__Main
+    display: flex
+    flex-wrap: wrap
+    align-items: center
+    gap: 4px 8px
+    flex: 1
+    min-width: 0
+
   &__Text
     display: flex
     flex-direction: column
-    flex: 1
+    flex: 1 1 60%
     min-width: 0
+
+  &__Marks
+    display: flex
+    flex-wrap: wrap
+    align-items: center
+    gap: 8px
+
+    &:empty
+      display: none
 
   &__Title
     @apply cms-text-bold-16

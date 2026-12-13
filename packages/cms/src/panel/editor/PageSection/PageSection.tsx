@@ -71,18 +71,22 @@ const PageSection = ({ sectionKey, label, icon, summary, open, onToggle, hideabl
             onClick={() => onToggle(!open)}
           >
             <i className={`pi ${icon ?? 'pi-file'} PageSection__Icon`} aria-hidden='true' />
-            <span className='PageSection__Text'>
-              <span className='PageSection__Title'>{label}</span>
-              {!open && summary && <span className='PageSection__Summary'>{summary}</span>}
-            </span>
-            {totalMissing(missing) > 0 && (
-              <span className='PageSection__Mark PageSection__Mark--Missing'>
-                {t('editor.page.missing')}
-                {config.locales.length > 1 && <LocaleCounts counts={missing} />}
+            <span className='PageSection__Main'>
+              <span className='PageSection__Text'>
+                <span className='PageSection__Title'>{label}</span>
+                {!open && summary && <span className='PageSection__Summary'>{summary}</span>}
               </span>
-            )}
-            {changed && <span className='PageSection__Mark PageSection__Mark--Changed'>{t('editor.page.changed')}</span>}
-            {hideable && hidden && <span className='PageSection__Mark'>{t('editor.page.hidden')}</span>}
+              <span className='PageSection__Marks'>
+                {totalMissing(missing) > 0 && (
+                  <span className='PageSection__Mark PageSection__Mark--Missing'>
+                    {t('editor.page.missing')}
+                    {config.locales.length > 1 && <LocaleCounts counts={missing} />}
+                  </span>
+                )}
+                {changed && <span className='PageSection__Mark PageSection__Mark--Changed'>{t('editor.page.changed')}</span>}
+                {hideable && hidden && <span className='PageSection__Mark'>{t('editor.page.hidden')}</span>}
+              </span>
+            </span>
             <i className={`pi ${open ? 'pi-chevron-up' : 'pi-chevron-down'} PageSection__Chevron`} aria-hidden='true' />
           </button>
         </h2>
