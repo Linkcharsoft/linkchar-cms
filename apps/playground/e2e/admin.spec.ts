@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test'
-import { QA } from './support/db'
-import { signIn, watchConsole } from './support/panel'
+import { enrollTotp, QA, resetQaUsers } from './support/db'
+import { signIn, toast, watchConsole } from './support/panel'
 
 test.describe('administration', () => {
   test('admins manage users, read the activity and open the project screen', async ({ page }) => {
@@ -32,5 +32,37 @@ test.describe('administration', () => {
     await expect(page.getByText('No tenés acceso a esa pantalla. Si la necesitás, pedíselo a un administrador.')).toBeVisible()
     await page.goto('/dashboard/estadisticas')
     await expect(page).toHaveURL(/\/dashboard\?error=sin-permiso$/)
+  })
+
+  test('an admin resets the two-step verification of someone who lost their phone', async ({ browser, page }) => {
+    await enrollTotp(QA.editor.email)
+    try {
+      const before = await browser.newPage()
+      await signIn(before, QA.editor.email)
+      await expect(before).toHaveURL(/\/dashboard\/verificacion/)
+      await before.close()
+
+      await signIn(page, QA.super.email)
+      await page.goto('/dashboard/usuarios')
+      const row = page.getByRole('row').filter({ hasText: QA.editor.email })
+      await expect(row).toContainText('Activada')
+      await row.getByRole('button', { name: `Acciones para ${QA.editor.name}` }).click()
+      await page.getByRole('menuitem', { name: 'Restablecer verificación en dos pasos' }).click()
+      await expect(page.getByRole('dialog')).toContainText('podrá entrar solo con la contraseña')
+      await page.getByRole('button', { name: 'Restablecer', exact: true }).click()
+      await toast(page, 'Verificación restablecida')
+      await expect(row).not.toContainText('Activada')
+
+      await page.goto('/dashboard/actividad')
+      await expect(page.getByRole('table')).toContainText('Restableció la verificación en dos pasos de')
+
+      const after = await browser.newPage()
+      await signIn(after, QA.editor.email)
+      await expect(after).not.toHaveURL(/verificacion/)
+      await expect(after.getByRole('heading', { level: 1 })).toBeVisible()
+      await after.close()
+    } finally {
+      await resetQaUsers()
+    }
   })
 })
