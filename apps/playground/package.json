@@ -14,7 +14,8 @@
     "db:sync": "linkchar-cms migrations sync",
     "routes": "linkchar-cms routes",
     "db:test": "supabase test db",
-    "test:e2e": "playwright test"
+    "test:e2e": "playwright test",
+    "qa:data": "node scripts/qa-data.mjs"
   },
   "dependencies": {
     "@linkcharsoft/cms": "workspace:*",
