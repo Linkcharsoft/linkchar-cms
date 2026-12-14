@@ -90,7 +90,7 @@ const lists = {
     failed: 'Not published',
     done: 'Publishing started',
     buildNotStarted: 'But we couldn\'t start the site update. Contact support.',
-    history: 'Publish history',
+    history: 'Publishing history',
     historyEmpty: 'Nothing has been published yet.',
     published: { one: '{count} published', other: '{count} published' },
     removed: { one: '{count} removed from the site', other: '{count} removed from the site' },

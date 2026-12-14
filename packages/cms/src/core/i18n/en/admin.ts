@@ -360,7 +360,7 @@ const admin = {
         description: 'Publishes everything at once. The site takes about 5 minutes to update; the status shows at the top, next to Publish.'
       },
       history: {
-        title: 'Publish history',
+        title: 'Publishing history',
         description: 'Who published, when, and whether it succeeded.'
       },
       after: {
