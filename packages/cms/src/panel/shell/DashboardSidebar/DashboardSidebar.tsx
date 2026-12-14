@@ -80,6 +80,7 @@ const DashboardSidebar = ({ groups, brand }: Props) => {
                         href={item.href as Route}
                         aria-current={active ? 'page' : undefined}
                         className={classNames('DashboardSidebar__Item', { 'DashboardSidebar__Item--Active': active })}
+                        prefetch={item.external ? false : undefined}
                         target={item.external ? '_blank' : undefined}
                         rel={item.external ? 'noopener noreferrer' : undefined}
                         onClick={() => setIsOpen(false)}
