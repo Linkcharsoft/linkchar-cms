@@ -170,6 +170,30 @@ describe('site readers', () => {
     expect(sitemap).toHaveLength(8)
   })
 
+  it('reads past the rows one response carries: every slug, URL and listed document', async () => {
+    db.maxRows = { published_documents: 1 }
+    expect(await readers().staticParams('posts', { locale: 'en' })).toEqual([{ slug: 'house' }, { slug: 'yard' }])
+    expect(await readers().sitemap()).toHaveLength(6)
+    expect((await readers().listDocuments('posts')).map(item => item.slug)).toEqual(['patio', 'casa'])
+    expect((await readers().listDocuments('posts', { limit: 1 })).map(item => item.slug)).toEqual(['patio'])
+    expect((await readers().listDocuments('posts', { offset: 1 })).map(item => item.slug)).toEqual(['casa'])
+  })
+
+  it('fails when the content cannot be read, instead of building the page without it', async () => {
+    const reads = [
+      () => readers().getEntryContent('home'),
+      () => readers().getDocumentBySlug('posts', 'casa'),
+      () => readers().listDocuments('posts'),
+      () => readers().getDocuments('posts', [ID(2)]),
+      () => readers().staticParams('posts'),
+      () => readers().sitemap()
+    ]
+    for (const read of reads) {
+      db.failNext = { table: 'published_documents', op: 'select', error: { code: '57014', message: 'canceling statement due to statement timeout' } }
+      await expect(read()).rejects.toThrow('statement timeout')
+    }
+  })
+
   it('refuses to build a sitemap without site.url', async () => {
     const relative = createSiteReaders({ config: defineCmsConfig({ schema, locales: ['es', 'en'] }), supabaseUrl: () => 'https://db.test', source: async () => source, published: () => fakeClient(db) })
     await expect(relative.sitemap()).rejects.toThrow('needs site.url')

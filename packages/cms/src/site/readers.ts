@@ -1,4 +1,4 @@
-import { inChunks } from '../core/chunks'
+import { allPages, inChunks } from '../core/chunks'
 import { withDefaults } from '../core/defaults'
 import { getCollection, getEntry } from '../core/entries'
 import { localMediaUrl, mediaItemFrom, mediaPublicUrl } from '../core/media'
@@ -140,14 +140,18 @@ export const createSiteReaders = ({ config, supabaseUrl, source, published, hasL
   }
 
   // A page or singleton in one locale; before its first publish it reads as the schema defaults.
+  const read = <T>(what: string, { data, error }: { data: T, error: { message: string } | null }) => {
+    if (error) throw new Error(`[@linkcharsoft/cms] Could not read ${what}: ${error.message}`)
+    return data
+  }
+
   const getEntryContent = async <K extends FixedEntryIdType>(id: K, options?: LocaleOptionsType): Promise<SiteDocumentType<K>> => {
     const locale = localeOf(options)
     if (entryOf(id).kind === 'collection') throw new Error(`[@linkcharsoft/cms] "${id}" is a collection: use getDocumentBySlug or listDocuments.`)
     const from = await source()
-    const { data } = from.draft
+    const row = read(`"${id}"`, from.draft
       ? await from.db.from('documents').select(DRAFT).eq('type', id).eq('key', id).is('deleted_at', null).maybeSingle()
-      : await from.db.from('published_documents').select(PUBLISHED).eq('type', id).eq('key', id).maybeSingle()
-    const row = data as RowType | null
+      : await from.db.from('published_documents').select(PUBLISHED).eq('type', id).eq('key', id).maybeSingle()) as RowType | null
     return toDocument(id, row, locale, from, await loadRefs(from, row ? [row] : []))
   }
 
@@ -166,8 +170,7 @@ export const createSiteReaders = ({ config, supabaseUrl, source, published, hasL
     const locale = localeOf(options)
     collectionOf(collection)
     const from = await source()
-    const { data } = await documentsQuery(from, collection).contains('slugs', { [locale]: slug }).limit(1)
-    const rows = (data ?? []) as RowType[]
+    const rows = (read(`"${collection}"`, await documentsQuery(from, collection).contains('slugs', { [locale]: slug }).limit(1)) ?? []) as RowType[]
     return rows.length > 0 ? (await documentsOf(collection, rows, locale, from))[0] : null
   }
 
@@ -176,12 +179,14 @@ export const createSiteReaders = ({ config, supabaseUrl, source, published, hasL
     const locale = localeOf(options)
     const entry = collectionOf(collection)
     const from = await source()
-    const query = documentsQuery(from, collection)
-    const ordered = entry.orderable
-      ? query.order('sort_order', { ascending: true })
-      : query.order(from.draft ? 'updated_at' : 'published_at', { ascending: false })
-    const { data } = await ordered.range(offset, offset + limit - 1)
-    return documentsOf(collection, (data ?? []) as RowType[], locale, from)
+    const ordered = () => {
+      const query = documentsQuery(from, collection)
+      return (entry.orderable
+        ? query.order('sort_order', { ascending: true })
+        : query.order(from.draft ? 'updated_at' : 'published_at', { ascending: false })).order('id')
+    }
+    const rows = read(`"${collection}"`, await allPages((start, end) => ordered().range(offset + start, offset + end), limit))
+    return documentsOf(collection, (rows ?? []) as RowType[], locale, from)
   }
 
   // Picked documents (a relation field), in the order they were picked; missing ones are left out.
@@ -190,8 +195,7 @@ export const createSiteReaders = ({ config, supabaseUrl, source, published, hasL
     collectionOf(collection)
     if (ids.length === 0) return []
     const from = await source()
-    const { data } = await documentsQuery(from, collection).in('id', [...ids])
-    const rows = (data ?? []) as RowType[]
+    const rows = (read(`"${collection}"`, await inChunks([...ids], chunk => documentsQuery(from, collection).in('id', chunk))) ?? []) as RowType[]
     const documents = await documentsOf(collection, rows, locale, from)
     return ids.flatMap(id => documents.filter(document => document.id === id))
   }
@@ -200,8 +204,8 @@ export const createSiteReaders = ({ config, supabaseUrl, source, published, hasL
   const staticParams = async (collection: CollectionIdType, options?: LocaleOptionsType): Promise<{ slug: string }[]> => {
     const locale = localeOf(options)
     collectionOf(collection)
-    const { data } = await published().from('published_documents').select('slugs').eq('type', collection)
-    return (data ?? []).flatMap(row => {
+    const rows = read(`"${collection}"`, await allPages<{ slugs: unknown }>((from, to) => published().from('published_documents').select('slugs').eq('type', collection).order('id').range(from, to)))
+    return (rows ?? []).flatMap(row => {
       const slug = strings(row.slugs)[locale]
       return slug ? [{ slug }] : []
     })
@@ -220,8 +224,9 @@ export const createSiteReaders = ({ config, supabaseUrl, source, published, hasL
     const listed = Object.entries(config.schema).filter(([, entry]) => entry.path && sitemapOf(entry) !== false).map(([id]) => id)
     if (listed.length === 0) return []
     const used = listed.flatMap(id => usesOf(entryOf(id)))
-    const { data } = await published().from('published_documents').select('type, slugs, paths, published_at').in('type', [...new Set([...listed, ...used])])
-    const rows = data ?? []
+    const types = [...new Set([...listed, ...used])]
+    const rows = read('the published URLs', await allPages<{ type: string, slugs: unknown, paths: unknown, published_at: string | null }>((from, to) =>
+      published().from('published_documents').select('type, slugs, paths, published_at').in('type', types).order('id').range(from, to))) ?? []
     const lastOf = new Map(used.map(id => [id, latest(rows.filter(row => row.type === id).map(row => row.published_at))]))
     return rows.filter(row => listed.includes(row.type)).flatMap(row => {
       const entry = entryOf(row.type)

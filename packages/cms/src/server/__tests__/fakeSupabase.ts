@@ -16,6 +16,8 @@ export interface FakeDbType {
   failNext: { table: string, op: 'select' | 'insert' | 'update' | 'delete', error: ErrorType } | null
   // PostgREST behind Kong: an in() with more values than this answers 414 URI too long, like the real gateway past ~8 KB.
   inLimit: number | null
+  // PostgREST answers at most max_rows rows (1000 on Supabase), whatever range the request asks for; here per table.
+  maxRows: Record<string, number>
   user: { id: string, factors?: unknown[] } | null
   claims: Row
   storageRemoved: string[]
@@ -204,6 +206,8 @@ class Query implements PromiseLike<Result> {
       }
       const count = rows.length
       if (this.window) rows = rows.slice(this.window[0], this.window[1] + 1)
+      const cap = this.db.maxRows[this.table]
+      if (cap !== undefined) rows = rows.slice(0, cap)
       return this.finish(rows, count)
     }
 
@@ -260,6 +264,7 @@ export const createFakeDb = (seed: Partial<Record<string, Row[]>> = {}): FakeDbT
   beforeWrite: null,
   failNext: null,
   inLimit: null,
+  maxRows: {},
   user: null,
   claims: {},
   storageRemoved: [],

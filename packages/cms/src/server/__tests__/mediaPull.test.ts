@@ -71,6 +71,13 @@ describe('publishedMedia', () => {
     expect(rows.find(item => item.id === ID(4))).toEqual({ id: ID(4), path: 'sitio/2026/brochure.pdf', mime: 'application/pdf', size: 300, hash: PDF_HASH })
   })
 
+  it('reads every published document, past the rows one response carries', async () => {
+    db.maxRows = { published_documents: 1 }
+    db.tables.published_documents.push({ id: ID(11), type: 'home', key: 'home', slug: null, slugs: {}, paths: {}, sort_order: 0, published_at: '2026-10-01T00:00:00Z', data: { hero: { cover: { es: ID(6) } } } })
+    const paths = (await publishedMedia(config, fakeClient(db))).map(item => item.path)
+    expect(paths).toEqual(expect.arrayContaining(['sitio/2026/cover.webp', 'sitio/2026/draft-only.webp']))
+  })
+
   it('fails when Supabase cannot be read', async () => {
     db.failNext = { table: 'published_documents', op: 'select', error: { code: '42501', message: 'permission denied' } }
     await expect(publishedMedia(config, fakeClient(db))).rejects.toThrow('permission denied')

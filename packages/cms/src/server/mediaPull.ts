@@ -1,7 +1,7 @@
 import { createHash } from 'node:crypto'
 import { mkdir, readdir, readFile, rename, rm, rmdir, stat, writeFile } from 'node:fs/promises'
 import { dirname, join, relative, sep } from 'node:path'
-import { inChunks } from '../core/chunks'
+import { allPages, inChunks } from '../core/chunks'
 import { withDefaults } from '../core/defaults'
 import { getEntry } from '../core/entries'
 import { isImageMime, isPullablePath, LOCAL_MEDIA_FOLDER, mediaPublicUrl } from '../core/media'
@@ -42,7 +42,7 @@ const rowsById = async (db: CmsClientType, ids: string[]) => {
 
 // The files of the published content, posters included: the same references the site readers resolve, read with the publishable key.
 export const publishedMedia = async (config: CmsConfigType, db: CmsClientType): Promise<PulledMediaRowType[]> => {
-  const { data, error } = await db.from('published_documents').select('id, type, data')
+  const { data, error } = await allPages<{ id: string, type: string, data: unknown }>((from, to) => db.from('published_documents').select('id, type, data').order('id').range(from, to))
   if (error) throw new Error(`[@linkcharsoft/cms] Could not read published_documents: ${error.message}`)
   const ids = new Set<string>()
   for (const row of data ?? []) {
