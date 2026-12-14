@@ -52,6 +52,6 @@ describe('MediaDetails', () => {
     await screen.findByText('Inicio › Portada')
     expect(trashButton().disabled).toBe(true)
     const reason = document.getElementById(trashButton().getAttribute('aria-describedby') ?? '')
-    expect(reason?.textContent).toBe('No se puede mandar a la papelera mientras se use: reemplazalo en estos lugares primero.')
+    expect(reason?.textContent).toBe('No se puede mandar a la papelera mientras se use: primero elegí otro archivo o quitalo en estos lugares.')
   })
 })
