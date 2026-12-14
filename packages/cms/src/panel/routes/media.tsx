@@ -11,7 +11,7 @@ export const mediaRoute = (cms: CmsServerType) => {
   const Page = async () => {
     const { profile } = await cms.queries.requireRole()
     await cms.queries.purgeExpiredMedia()
-    const { items, total } = await cms.queries.listMedia()
+    const { items, total, replaced } = await cms.queries.listMedia()
     const { t } = translatorFor(cms.config)
 
     return (
@@ -22,6 +22,7 @@ export const mediaRoute = (cms: CmsServerType) => {
             mode='manage'
             initialItems={items}
             initialTotal={total}
+            initialReplaced={replaced}
             canPurge={hasRole(profile.role, 'admin')}
           />
         </section>

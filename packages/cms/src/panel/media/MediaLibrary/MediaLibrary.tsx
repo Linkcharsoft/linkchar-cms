@@ -25,6 +25,8 @@ interface Props {
   header?: { title: string, subtitle: string }
   initialItems?: MediaItemType[]
   initialTotal?: number
+  // Items whose new file the site doesn't show yet.
+  initialReplaced?: string[]
   mode: 'manage' | 'pick'
   accept?: MediaTypeType | 'any'
   multiple?: boolean
@@ -44,6 +46,7 @@ const MediaLibrary = ({
   header,
   initialItems,
   initialTotal = 0,
+  initialReplaced = [],
   mode,
   accept = 'any',
   multiple = false,
@@ -61,6 +64,7 @@ const MediaLibrary = ({
   const [query, setQuery] = useState<MediaQueryType>({ type: fixedType, folder: mode === 'pick' ? defaultFolder : undefined })
   const [items, setItems] = useState<MediaItemType[]>(initialItems ?? [])
   const [total, setTotal] = useState(initialTotal)
+  const [replaced, setReplaced] = useState<ReadonlySet<string>>(() => new Set(initialReplaced))
   const [page, setPage] = useState(1)
   const [isLoading, setIsLoading] = useState(!initialItems)
   const [failed, setFailed] = useState(false)
@@ -98,6 +102,7 @@ const MediaLibrary = ({
       const result = await actions.searchMedia({ ...nextQuery, page: nextPage })
       if (id !== request.current) return
       setItems(current => (nextPage === 1 ? result.items : [...current, ...result.items]))
+      setReplaced(current => new Set([...(nextPage === 1 ? [] : current), ...result.replaced]))
       setTotal(result.total)
       setPage(nextPage)
     } catch {
@@ -261,6 +266,7 @@ const MediaLibrary = ({
             items={items}
             selectable={mode === 'pick'}
             selectedIds={selected.map(item => item.id)}
+            replacedIds={mode === 'manage' ? replaced : undefined}
             onActivate={activate}
           />
         ) : isLoading ? (
@@ -293,6 +299,13 @@ const MediaLibrary = ({
           key={opened.id}
           item={opened}
           canPurge={canPurge}
+          replacePending={replaced.has(opened.id)}
+          onReplaced={(changed, inUse) => setReplaced(current => {
+            const next = new Set(current)
+            if (inUse) next.add(changed.id)
+            else next.delete(changed.id)
+            return next
+          })}
           onHide={() => setOpened(null)}
           onChanged={changed => setItems(current => current.map(item => (item.id === changed.id ? changed : item)))}
           onRemoved={id => {

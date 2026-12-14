@@ -8,7 +8,8 @@ import { InputText } from 'primereact/inputtext'
 import { InputTextarea } from 'primereact/inputtextarea'
 import { useEffect, useId, useRef, useState } from 'react'
 import { languageInSentence } from '../../../core/i18n/translator'
-import { buildMediaPath, EGRESS_SAMPLE_PLAYS, egressGigabytes, formatBytes, formatDuration, isImageMime, isVideoMime, MAX_MEDIA_BYTES, missingAltLocales } from '../../../core/media'
+import { buildMediaPath, EGRESS_SAMPLE_PLAYS, egressGigabytes, formatBytes, formatDuration, isImageMime, isVideoMime, MAX_MEDIA_BYTES, mediaTypeOf, missingAltLocales } from '../../../core/media'
+import { panelPaths } from '../../../core/paths'
 import { useCms, useFormatDate, useT } from '../../client/context'
 import { useBrowserSupabase } from '../../client/supabase'
 import { useViewer } from '../../client/viewer'
@@ -24,9 +25,13 @@ import { capturePoster } from '../capturePoster'
 import FocalPointPicker from '../FocalPointPicker/FocalPointPicker'
 import MediaPicker from '../MediaPicker/MediaPicker'
 import { useMediaLocales } from '../mediaText'
+import { prepareReplacement } from '../prepareReplacement'
+import ReplaceMediaDialog from '../ReplaceMediaDialog/ReplaceMediaDialog'
+import { ACCEPT } from '../uploadChecks'
 import uploadToStorage from '../uploadToStorage'
 import type { MediaItemType } from '../../../core/media'
-import type { MediaUsageType } from '../../../server/media'
+import type { MediaUsageType, ReplaceMediaResultType } from '../../../server/media'
+import type { ReplacementType } from '../prepareReplacement'
 import type { Route } from 'next'
 
 interface Props {
@@ -37,13 +42,19 @@ interface Props {
   onHide: () => void
   // Opens on the alt text of this language: the one a field said was missing.
   focusLocale?: string
+  // Its file was replaced and the site doesn't show the new one yet.
+  replacePending?: boolean
+  onReplaced?: (item: MediaItemType, inUse: boolean) => void
 }
 
 // Mounted per opened item, so the form always starts from that item's values.
-const MediaDetails = ({ item, canPurge, onChanged, onRemoved, onHide, focusLocale }: Props) => {
+const MediaDetails = ({ item: opened, canPurge, onChanged, onRemoved, onHide, focusLocale, replacePending = false, onReplaced }: Props) => {
   const { t, translate } = useT()
   const { config, actions, supabase } = useCms()
-  const { technical } = useViewer()
+  const { technical, canPublish } = useViewer()
+  // The item as the replacement left it, whatever the parent still holds.
+  const [replaced, setReplaced] = useState<{ item: MediaItemType, inUse: boolean } | null>(null)
+  const item = replaced?.item ?? opened
   const notify = useNotify()
   const confirm = useConfirm()
   const formatDate = useFormatDate()
@@ -64,6 +75,10 @@ const MediaDetails = ({ item, canPurge, onChanged, onRemoved, onHide, focusLocal
   const [isMoving, setIsMoving] = useState(false)
   // null while loading; 'failed' when the lookup broke (the server still refuses to trash a file in use).
   const [usage, setUsage] = useState<MediaUsageType[] | null | 'failed'>(null)
+  const [replacement, setReplacement] = useState<ReplacementType | null>(null)
+  const [isPreparing, setIsPreparing] = useState(false)
+  const replaceInput = useRef<HTMLInputElement>(null)
+  const replaceBlockedId = useId()
   const isImage = isImageMime(item.mime)
   const isVideo = isVideoMime(item.mime)
   const inTrash = !!item.deletedAt
@@ -175,6 +190,27 @@ const MediaDetails = ({ item, canPurge, onChanged, onRemoved, onHide, focusLocal
     }
   }
 
+  const pickReplacement = async (file: File) => {
+    setIsPreparing(true)
+    const prepared = await prepareReplacement(file, item, { t, translate }).finally(() => setIsPreparing(false))
+    if (!prepared.ok) {
+      notify({ severity: 'error', summary: prepared.message, life: 8000 })
+      return
+    }
+    setReplacement(prepared.replacement)
+  }
+
+  const finishReplacement = (result: Extract<ReplaceMediaResultType, { ok: true }>) => {
+    setReplacement(null)
+    setReplaced({ item: result.item, inUse: result.inUse })
+    notify({ severity: 'success', summary: t('media.replace.done'), detail: t(result.inUse ? 'media.replace.doneDetail' : 'media.replace.doneUnused') })
+    onChanged(result.item)
+    onReplaced?.(result.item, result.inUse)
+  }
+
+  const pendingSince = (replaced ? replaced.inUse : replacePending) && item.replacedAt
+  const replacedDate = item.replacedAt ? formatDate(item.replacedAt, 'date') : ''
+
   const meta = [
     formatBytes(item.size),
     item.width && item.height ? t('media.details.dimensions', { width: item.width, height: item.height }) : null,
@@ -203,6 +239,17 @@ const MediaDetails = ({ item, canPurge, onChanged, onRemoved, onHide, focusLocal
           <CustomButton
             type='button'
             variant='secondary'
+            disabled={inTrash || !usageKnown}
+            loading={isPreparing}
+            onClick={() => replaceInput.current?.click()}
+            {...(inTrash ? { tooltip: t('media.replace.blocked'), 'aria-describedby': replaceBlockedId } : {})}
+          >
+            <i className='pi pi-sync' aria-hidden='true' />
+            {t('media.replace.button')}
+          </CustomButton>
+          <CustomButton
+            type='button'
+            variant='secondary'
             disabled={!inTrash && (!usageKnown || inUse)}
             loading={isMoving}
             onClick={toggleTrash}
@@ -215,6 +262,27 @@ const MediaDetails = ({ item, canPurge, onChanged, onRemoved, onHide, focusLocal
         </DialogFooter>
       )}
     >
+      <input
+        ref={replaceInput}
+        type='file'
+        hidden
+        accept={ACCEPT[mediaTypeOf(item.mime)]}
+        aria-label={t('media.replace.inputLabel')}
+        onChange={event => {
+          const file = event.target.files?.[0]
+          event.target.value = ''
+          if (file) void pickReplacement(file)
+        }}
+      />
+      {inTrash && <span id={replaceBlockedId} hidden>{t('media.replace.blocked')}</span>}
+      {pendingSince && (
+        <Notice
+          className='MediaDetails__Replaced'
+          action={canPublish && <Link href={panelPaths(config).publish as Route} className='MediaDetails__UsageLink'>{t('media.replace.goToPublish')}</Link>}
+        >
+          {t(canPublish ? 'media.replace.notice' : 'media.replace.noticeNoPublish', { date: replacedDate })}
+        </Notice>
+      )}
       <div className='MediaDetails__Layout'>
         <div className='MediaDetails__Preview'>
           {isImage && item.width && item.height ? (
@@ -379,6 +447,16 @@ const MediaDetails = ({ item, canPurge, onChanged, onRemoved, onHide, focusLocal
           </InputContainer>
         </div>
       </div>
+
+      {replacement && (
+        <ReplaceMediaDialog
+          item={item}
+          replacement={replacement}
+          usageCount={Array.isArray(usage) ? usage.length : null}
+          onHide={() => setReplacement(null)}
+          onReplaced={finishReplacement}
+        />
+      )}
 
       {isPickingPoster && (
         <MediaPicker

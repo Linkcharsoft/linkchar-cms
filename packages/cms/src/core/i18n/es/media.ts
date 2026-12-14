@@ -118,6 +118,35 @@ const media = {
       copied: 'URL copiada',
       copyFailed: 'No pudimos copiar la URL. Seleccionala y copiala a mano.'
     },
+    replace: {
+      button: 'Reemplazar archivo',
+      blocked: 'Recuperalo para poder reemplazarlo.',
+      inputLabel: 'Elegir el archivo nuevo',
+      types: {
+        image: 'imagen',
+        document: 'PDF',
+        video: 'video'
+      },
+      title: 'Reemplazar "{name}"',
+      current: 'Archivo actual',
+      next: 'Archivo nuevo',
+      body: { one: 'El archivo nuevo ocupa su lugar en el lugar donde se usa. Se mantienen el texto alternativo, el epígrafe y el encuadre: revisalos si el archivo nuevo muestra otra cosa.', other: 'El archivo nuevo ocupa su lugar en los {count} lugares donde se usa. Se mantienen el texto alternativo, el epígrafe y el encuadre: revisalos si el archivo nuevo muestra otra cosa.' },
+      bodyUnused: 'Se mantienen el texto alternativo, el epígrafe y el encuadre.',
+      siteLine: 'El sitio sigue mostrando el archivo anterior hasta la próxima publicación.',
+      unusedLine: 'No se usa en el sitio, así que no hace falta publicar.',
+      shapeImage: 'La imagen nueva tiene otra proporción: en el sitio puede recortarse distinto.',
+      shapeVideo: 'El video nuevo tiene otra proporción: en el sitio puede recortarse distinto.',
+      posterKept: 'La portada se mantiene: revisala si el video cambió.',
+      accept: 'Reemplazar',
+      uploading: 'Subiendo… {percent} %',
+      done: 'Archivo reemplazado',
+      doneDetail: 'El sitio lo muestra después de la próxima publicación.',
+      doneUnused: 'No se usa en el sitio.',
+      notice: 'Reemplazado el {date}. Sale con la próxima publicación.',
+      noticeNoPublish: 'Reemplazado el {date}. Sale con la próxima publicación, que hace un administrador.',
+      goToPublish: 'Ir a Publicar',
+      tag: 'Reemplazado'
+    },
     focalPoint: 'Centro del encuadre: {x}% horizontal, {y}% vertical. Tocá la imagen o usá las flechas para moverlo.'
   },
   mediaInput: {

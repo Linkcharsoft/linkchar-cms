@@ -121,6 +121,35 @@ const media = {
       copied: 'URL copied',
       copyFailed: 'We couldn\'t copy the URL. Select it and copy it manually.'
     },
+    replace: {
+      button: 'Replace file',
+      blocked: 'Restore it to replace it.',
+      inputLabel: 'Choose the new file',
+      types: {
+        image: 'image',
+        document: 'PDF',
+        video: 'video'
+      },
+      title: 'Replace "{name}"',
+      current: 'Current file',
+      next: 'New file',
+      body: { one: 'The new file takes its place where it\'s used. Alt text, caption and focal point are kept: check them if the new file shows something different.', other: 'The new file takes its place in the {count} places where it\'s used. Alt text, caption and focal point are kept: check them if the new file shows something different.' },
+      bodyUnused: 'Alt text, caption and focal point are kept.',
+      siteLine: 'The site keeps showing the previous file until the next time changes are published.',
+      unusedLine: 'It isn\'t used on the site, so there\'s nothing to publish.',
+      shapeImage: 'The new image has a different shape: it may be cropped differently on the site.',
+      shapeVideo: 'The new video has a different shape: it may be cropped differently on the site.',
+      posterKept: 'The poster is kept: check it if the video changed.',
+      accept: 'Replace',
+      uploading: 'Uploading… {percent}%',
+      done: 'File replaced',
+      doneDetail: 'The site shows it after the next time changes are published.',
+      doneUnused: 'It isn\'t used on the site.',
+      notice: 'Replaced on {date}. It goes live the next time changes are published.',
+      noticeNoPublish: 'Replaced on {date}. It goes live the next time an administrator publishes changes.',
+      goToPublish: 'Go to Publish',
+      tag: 'Replaced'
+    },
     focalPoint: 'Focal point: {x}% horizontal, {y}% vertical. Click or use the arrow keys to move it.'
   },
   mediaInput: {

@@ -12,10 +12,12 @@ interface Props {
   items: MediaItemType[]
   selectable?: boolean
   selectedIds?: string[]
+  // Replaced files the site doesn't show yet: they go out with the next publish.
+  replacedIds?: ReadonlySet<string>
   onActivate: (item: MediaItemType) => void
 }
 
-const MediaGrid = ({ items, selectable = false, selectedIds = [], onActivate }: Props) => {
+const MediaGrid = ({ items, selectable = false, selectedIds = [], replacedIds, onActivate }: Props) => {
   const { t } = useT()
   const { config } = useCms()
   const mediaText = useMediaText()
@@ -59,6 +61,7 @@ const MediaGrid = ({ items, selectable = false, selectedIds = [], onActivate }: 
                 {selected && <i className='pi pi-check MediaGrid__Check' aria-hidden='true' />}
               </span>
               <span className='MediaGrid__Name'>{item.filename || alt || t('media.untitled')}</span>
+              {replacedIds?.has(item.id) && <span className='MediaGrid__Replaced'>{t('media.replace.tag')}</span>}
               {lacking.length > 0 && (
                 <span className='MediaGrid__Missing' title={missingIn}>
                   <span aria-hidden='true'>{t('media.library.altMissingShort')}</span>
