@@ -13,7 +13,7 @@ import { Tag } from 'primereact/tag'
 import { useRef, useState } from 'react'
 import { NAME_MAX_LENGTH, validateInviteUser, validateUserAccess } from '../../../core/forms'
 import { assignableRoles, canManageUser, ROLES } from '../../../core/roles'
-import { useCms, useT } from '../../client/context'
+import { useCms, useFormatDate, useT } from '../../client/context'
 import { useFormValidation } from '../../forms/formik'
 import { useConfirm } from '../../primitives/ConfirmAction/ConfirmAction'
 import CustomButton from '../../primitives/CustomButton/CustomButton'
@@ -127,6 +127,7 @@ const UserDialog = ({ user, roles, onHide, onSaved }: { user?: PanelUserType, ro
 
 const UsersTable = ({ title, users, currentUserId, currentRole }: Props) => {
   const { t, translate } = useT()
+  const formatDate = useFormatDate()
   const { actions } = useCms()
   const router = useRouter()
   const notify = useNotify()
@@ -223,7 +224,29 @@ const UsersTable = ({ title, users, currentUserId, currentRole }: Props) => {
 
   const statusTemplate = (user: PanelUserType) => <Tag value={t(`userStatus.${user.status}`)} severity={STATUS_SEVERITIES[user.status]} />
 
-  const lastSignInTemplate = (user: PanelUserType) => <DateCell value={user.lastSignInAt} empty={t('ui.never')} />
+  // Each cell carries its table value and the sentence the card reads below 1280 px ("Editor · No publica").
+  const publishesTemplate = (user: PanelUserType) => (
+    <>
+      <span className='UsersTable__Wide'>{user.canPublish ? t('common.yes') : t('common.no')}</span>
+      <span className='UsersTable__Narrow'>{user.canPublish ? t('usersScreen.card.publishes') : t('usersScreen.card.noPublish')}</span>
+    </>
+  )
+
+  const lastSignInTemplate = (user: PanelUserType) => (
+    <>
+      <span className='UsersTable__Wide'><DateCell value={user.lastSignInAt} empty={t('ui.never')} /></span>
+      <span className='UsersTable__Narrow'>
+        {[
+          user.status === 'invited'
+            ? t('usersScreen.card.invitedOn', { date: formatDate(user.createdAt, 'dayMonth') })
+            : user.lastSignInAt
+              ? t('usersScreen.card.lastSignIn', { date: formatDate(user.lastSignInAt, 'shortDateTime') })
+              : t('usersScreen.card.neverSignedIn'),
+          ...(user.mfa ? [t('usersScreen.card.mfaOn')] : [])
+        ].join(' · ')}
+      </span>
+    </>
+  )
 
   const actionsTemplate = (user: PanelUserType) => (!canManageUser(actor, user) ? null : (
     <CustomButton
@@ -273,12 +296,16 @@ const UsersTable = ({ title, users, currentUserId, currentRole }: Props) => {
         emptyMessage={<EmptyState compact icon='pi pi-users' title={t('usersScreen.noMatches')} />}
         className='UsersTable__Table'
       >
-        <Column header={t('usersScreen.columns.user')} body={userTemplate} />
-        <Column header={t('usersScreen.columns.role')} body={(user: PanelUserType) => t(`roles.${user.role}`)} />
-        <Column header={t('usersScreen.columns.publishes')} body={(user: PanelUserType) => (user.canPublish ? t('common.yes') : t('common.no'))} />
-        <Column header={t('usersScreen.columns.status')} body={statusTemplate} />
-        <Column header={<span title={t('account.mfaTitle')}>{t('usersScreen.columns.mfa')}</span>} body={(user: PanelUserType) => (user.mfa ? t('common.yes') : t('common.no'))} />
-        <Column header={t('usersScreen.columns.lastSignIn')} body={lastSignInTemplate} />
+        <Column header={t('usersScreen.columns.user')} body={userTemplate} bodyClassName='UsersTable__UserCell' />
+        <Column header={t('usersScreen.columns.role')} body={(user: PanelUserType) => t(`roles.${user.role}`)} bodyClassName='UsersTable__RoleCell' />
+        <Column header={t('usersScreen.columns.publishes')} body={publishesTemplate} bodyClassName='UsersTable__PublishesCell' />
+        <Column header={t('usersScreen.columns.status')} body={statusTemplate} bodyClassName='UsersTable__StatusCell' />
+        <Column
+          header={<span title={t('account.mfaTitle')}>{t('usersScreen.columns.mfa')}</span>}
+          body={(user: PanelUserType) => (user.mfa ? t('common.yes') : t('common.no'))}
+          bodyClassName='UsersTable__MfaCell'
+        />
+        <Column header={t('usersScreen.columns.lastSignIn')} body={lastSignInTemplate} bodyClassName='UsersTable__SignInCell' />
         <Column header={<span className='sr-only'>{t('usersScreen.columns.actions')}</span>} body={actionsTemplate} className='UsersTable__Actions' />
       </DataTable>
 

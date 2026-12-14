@@ -5,11 +5,18 @@
   flex-direction: column
   gap: 16px
 
-  // Seven columns only fit a wide content area: tablets and laptops with the sidebar get one card per user.
   &__Table
     @include cms.table()
     @media (max-width: 1279px)
       @include cms.table-stack
+
+  &__Narrow
+    @media (min-width: 1280px)
+      display: none
+
+  &__Wide
+    @media (max-width: 1279px)
+      display: none
 
   &__User
     display: flex
@@ -46,3 +53,98 @@
   &__Switch
     cursor: pointer
     @apply cms-text-regular-14 text-cms-ink-700
+
+// Seven columns only fit a wide content area: below 1280 px each user is a card, two per row from 640 px.
+// Stronger than DashboardLayout's stacked-table rules for the same rows.
+.UsersTable .UsersTable__Table[data-pc-name="datatable"]
+  @media (max-width: 1279px)
+    overflow: visible
+    border: 0
+    background: transparent
+
+    tbody
+      display: grid
+      grid-template-columns: minmax(0, 1fr)
+      gap: 12px
+
+      @media (min-width: 640px)
+        grid-template-columns: repeat(2, minmax(0, 1fr))
+
+    // Card lines: who and the menu; role · publish · status; last sign-in and verification.
+    tbody > tr
+      display: flex
+      flex-wrap: wrap
+      align-content: flex-start
+      align-items: center
+      gap: 0 6px
+      padding: 10px 8px 10px 16px
+      border-radius: 16px
+      @apply bg-cms-surface border border-cms-border
+
+      &::after, &::before
+        content: ""
+        flex-basis: 100%
+        height: 0
+
+      &::after
+        order: 2
+
+      &::before
+        order: 6
+
+    tbody > tr > td
+      width: auto
+      padding: 0
+      @apply cms-text-regular-14 text-cms-ink-700
+
+      > [data-pc-section="columntitle"]
+        display: none
+
+    tbody > tr > td.UsersTable__UserCell
+      flex: 1 1 0
+      min-width: 0
+
+    .UsersTable__Name
+      display: -webkit-box
+      overflow: hidden
+      -webkit-line-clamp: 2
+      -webkit-box-orient: vertical
+      overflow-wrap: anywhere
+
+    .UsersTable__Email
+      word-break: break-all
+
+    tbody > tr > td.UsersTable__Actions
+      order: 1
+      width: auto
+      align-self: flex-start
+
+    tbody > tr > td.UsersTable__RoleCell
+      order: 3
+
+    tbody > tr > td.UsersTable__RoleCell, tbody > tr > td.UsersTable__PublishesCell, tbody > tr > td.UsersTable__StatusCell, tbody > tr > td.UsersTable__SignInCell
+      margin-top: 2px
+
+    tbody > tr > td.UsersTable__PublishesCell
+      order: 4
+
+    tbody > tr > td.UsersTable__StatusCell
+      order: 5
+
+    tbody > tr > td.UsersTable__SignInCell
+      order: 7
+      max-width: calc(100% - 52px)
+
+    // Its "Sí/No" joins the last line as "Verificación activada".
+    tbody > tr > td.UsersTable__MfaCell
+      display: none
+
+    // The lines under the name start where the name does, past the avatar.
+    tbody > tr > td.UsersTable__RoleCell, tbody > tr > td.UsersTable__SignInCell
+      margin-left: 52px
+
+    tbody > tr > td.UsersTable__PublishesCell, tbody > tr > td.UsersTable__StatusCell
+      gap: 6px
+
+      &::before
+        content: "·"

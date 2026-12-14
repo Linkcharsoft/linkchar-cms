@@ -100,6 +100,14 @@ const admin = {
       actions: 'Acciones'
     },
     mfaOn: 'Activada',
+    card: {
+      publishes: 'Publica',
+      noPublish: 'No publica',
+      lastSignIn: 'Último ingreso {date}',
+      neverSignedIn: 'Nunca ingresó',
+      invitedOn: 'Invitado el {date}',
+      mfaOn: 'Verificación activada'
+    },
     noName: 'Sin nombre',
     you: '{name} (vos)',
     actionsFor: 'Acciones para {name}',

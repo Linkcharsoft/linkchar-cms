@@ -103,6 +103,14 @@ const admin = {
       actions: 'Actions'
     },
     mfaOn: 'On',
+    card: {
+      publishes: 'Can publish',
+      noPublish: 'Can\'t publish',
+      lastSignIn: 'Last sign-in {date}',
+      neverSignedIn: 'Never signed in',
+      invitedOn: 'Invited on {date}',
+      mfaOn: 'Verification on'
+    },
     noName: 'No name',
     you: '{name} (you)',
     actionsFor: 'Actions for {name}',
