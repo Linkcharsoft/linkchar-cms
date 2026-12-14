@@ -108,7 +108,7 @@ describe('site readers', () => {
     expect(content.find(item => item.title === 'Caso 20')?.photos[11].src).toBe(`https://db.test/storage/v1/object/public/media/casos/${total - 1}.webp`)
 
     db.failNext = { table: 'media', op: 'select', error: { code: '414', message: 'URI too long' } }
-    await expect(readers().getEntryContent('home')).rejects.toThrow('Could not read the media of the content: URI too long')
+    await expect(readers().getEntryContent('home')).rejects.toThrow('getEntryContent("home") could not read the media of the content from Supabase: URI too long')
   })
 
   it('reads a published page in one locale, with its media and its URLs', async () => {
@@ -179,18 +179,18 @@ describe('site readers', () => {
     expect((await readers().listDocuments('posts', { offset: 1 })).map(item => item.slug)).toEqual(['casa'])
   })
 
-  it('fails when the content cannot be read, instead of building the page without it', async () => {
-    const reads = [
-      () => readers().getEntryContent('home'),
-      () => readers().getDocumentBySlug('posts', 'casa'),
-      () => readers().listDocuments('posts'),
-      () => readers().getDocuments('posts', [ID(2)]),
-      () => readers().staticParams('posts'),
-      () => readers().sitemap()
+  it('fails when the content cannot be read, naming the reader, instead of building the page without it', async () => {
+    const reads: [string, () => Promise<unknown>][] = [
+      ['getEntryContent("home") could not read the document', () => readers().getEntryContent('home')],
+      ['getDocumentBySlug("posts", "casa") could not read the document', () => readers().getDocumentBySlug('posts', 'casa')],
+      ['listDocuments("posts") could not read the documents', () => readers().listDocuments('posts')],
+      ['getDocuments("posts") could not read the documents', () => readers().getDocuments('posts', [ID(2)])],
+      ['staticParams("posts") could not read the published slugs', () => readers().staticParams('posts')],
+      ['sitemap() could not read the published URLs', () => readers().sitemap()]
     ]
-    for (const read of reads) {
+    for (const [message, read] of reads) {
       db.failNext = { table: 'published_documents', op: 'select', error: { code: '57014', message: 'canceling statement due to statement timeout' } }
-      await expect(read()).rejects.toThrow('statement timeout')
+      await expect(read()).rejects.toThrow(`[@linkcharsoft/cms] ${message} from Supabase: canceling statement due to statement timeout`)
     }
   })
 
