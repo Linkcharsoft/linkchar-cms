@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import calendar, { calendarFor } from '../pt/calendar'
 import dropdown from '../pt/dropdown'
+import multiselect from '../pt/multiselect'
 
 type PtFunction = (options: unknown) => Record<string, unknown>
 
@@ -24,5 +25,10 @@ describe('pass-through ARIA', () => {
     const english = (calendarFor('en').day as PtFunction)({ context: { date } })
     expect(spanish).toMatchObject({ 'aria-label': '1 de noviembre de 2026', className: 'p-0.5' })
     expect(english).toHaveProperty('aria-label', 'November 1, 2026')
+  })
+
+  it('keeps one checkbox in the multiple select header and leaves the option checkboxes out of focus', () => {
+    expect(multiselect.headerCheckbox).toMatchObject({ root: { role: undefined, 'aria-checked': undefined } })
+    expect(multiselect.checkboxContainer).toHaveProperty('inert', true)
   })
 })

@@ -1,7 +1,7 @@
 import { cleanup, fireEvent, screen, waitFor } from '@testing-library/react'
 import { useFormikContext } from 'formik'
 import { afterEach, describe, expect, it } from 'vitest'
-import { select } from '../../../../core/fields'
+import { multiSelect, select } from '../../../../core/fields'
 import { renderField } from '../../../__tests__/render'
 import SelectInput from '../SelectInput'
 
@@ -53,5 +53,12 @@ describe('SelectInput as cards', () => {
     renderField(<SelectInput name='tone' field={select({ label: 'Tono', options: [{ label: 'Claro', value: 'light' }] })} />, { values: { tone: null } })
     expect(screen.queryByRole('radiogroup')).toBeNull()
     expect(document.querySelector('[data-pc-name=dropdown]')).toBeTruthy()
+  })
+
+  it('names the select-all checkbox of a multiple select', async () => {
+    const topics = multiSelect({ label: 'Temas', options: [{ label: 'Casas', value: 'casas' }, { label: 'Luz', value: 'luz' }] })
+    renderField(<SelectInput name='topics' field={topics} />, { values: { topics: [] } })
+    fireEvent.click(document.querySelector('[data-pc-name=multiselect]')!)
+    expect(await screen.findByLabelText('Todas las opciones')).toHaveProperty('type', 'checkbox')
   })
 })

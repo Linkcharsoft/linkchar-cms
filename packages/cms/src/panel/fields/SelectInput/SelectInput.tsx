@@ -63,6 +63,7 @@ const SelectInput = ({ name, field }: Props) => {
           display='chip'
           placeholder={t('fields.chooseMany')}
           selectionLimit={field.max}
+          pt={{ headerCheckbox: { input: { 'aria-label': t('fields.allOptions') } } }}
           onChange={event => {
             setValue(event.value ?? [], true)
             setTouched(true, false)

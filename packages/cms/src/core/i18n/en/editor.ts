@@ -144,6 +144,7 @@ const editor = {
     },
     chooseOne: 'Choose an option',
     chooseMany: 'Choose one or more options',
+    allOptions: 'All options',
     regenerateSlug: 'Generate again',
     slugPublished: 'This address is live: changing it leaves a redirect from the old one.',
     issues: { one: '{count} field to review', other: '{count} fields to review' },

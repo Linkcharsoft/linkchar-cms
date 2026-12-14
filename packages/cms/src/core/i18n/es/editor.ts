@@ -141,6 +141,7 @@ const editor = {
     },
     chooseOne: 'Elegí una opción',
     chooseMany: 'Elegí una o más opciones',
+    allOptions: 'Todas las opciones',
     regenerateSlug: 'Generar de nuevo',
     slugPublished: 'La dirección ya está publicada: cambiarla deja un redireccionamiento desde la anterior.',
     issues: { one: '{count} campo por revisar', other: '{count} campos por revisar' },
