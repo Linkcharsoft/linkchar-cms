@@ -13,6 +13,12 @@ const pickerCell = (selected?: boolean) => classNames(
   selected ? 'bg-cms-primary text-cms-primary-contrast' : 'text-cms-ink-900 hover:bg-cms-primary-50'
 )
 
+interface DayCell {
+  day: number
+  month: number
+  year: number
+}
+
 const calendar: CalendarPassThroughOptions = {
   root: ({ props }: CalendarPassThroughMethodOptions) => ({
     className: classNames('relative inline-flex max-w-full', { [DISABLED]: props.disabled })
@@ -67,6 +73,18 @@ const calendar: CalendarPassThroughOptions = {
   todayButton: { root: 'min-h-[36px] px-3 rounded-lg cms-text-semibold-14 text-cms-primary bg-transparent hover:bg-cms-primary-50' },
   clearButton: { root: 'min-h-[36px] px-3 rounded-lg cms-text-semibold-14 text-cms-ink-700 bg-transparent hover:bg-cms-primary-50' },
   transition: TRANSITIONS.overlay
+}
+
+// PrimeReact names a day "01/11/2026" while it shows "1"; the name has to contain what it shows (speech input).
+export const calendarFor = (panelLocale: string): CalendarPassThroughOptions => {
+  const format = new Intl.DateTimeFormat(panelLocale, { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' })
+  return {
+    ...calendar,
+    day: ({ context }: CalendarPassThroughMethodOptions) => {
+      const { day, month, year } = context.date as unknown as DayCell
+      return { className: 'p-0.5', 'aria-label': format.format(Date.UTC(year, month, day)) }
+    }
+  }
 }
 
 export default calendar

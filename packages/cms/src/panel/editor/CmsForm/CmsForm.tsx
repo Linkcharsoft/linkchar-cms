@@ -3,11 +3,10 @@ import './CmsForm.sass'
 import { FormikProvider, getIn, setIn, useFormik } from 'formik'
 import { usePathname, useRouter } from 'next/navigation'
 import { Dropdown } from 'primereact/dropdown'
-import { Tag } from 'primereact/tag'
 import { classNames } from 'primereact/utils'
 import { Fragment, useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { documentTitle, getEntry } from '../../../core/entries'
-import { languageName } from '../../../core/i18n/translator'
+import { languageInSentence, languageName } from '../../../core/i18n/translator'
 import { changedKeys, pickKeys, rebase, sameContent } from '../../../core/merge'
 import { countByLocale, loadedMediaChecks, missingContent } from '../../../core/missing'
 import { pageSections } from '../../../core/pages'
@@ -18,13 +17,14 @@ import { validateContent } from '../../../core/validation'
 import { fieldLabel } from '../../../core/walk'
 import { useCms, usePaths, useT, useTextContext } from '../../client/context'
 import { announceSaved } from '../../client/savedEvent'
+import { useViewer } from '../../client/viewer'
 import { EntryContext } from '../../fields/entryContext'
 import { fieldId } from '../../fields/fieldUtils'
 import { errorPaths, FormFocusContext } from '../../fields/formFocusContext'
 import { MediaRegistryContext, ReferencesContext } from '../../fields/referencesContext'
 import { RemountContext } from '../../fields/remountContext'
 import VersionHistory from '../../history/VersionHistory/VersionHistory'
-import { DOCUMENT_SEVERITIES } from '../../lists/documentStatus'
+import DocumentStatusTag from '../../lists/DocumentStatusTag/DocumentStatusTag'
 import { useConfirm } from '../../primitives/ConfirmAction/ConfirmAction'
 import CustomButton from '../../primitives/CustomButton/CustomButton'
 import DashboardPageHeader from '../../primitives/DashboardPageHeader/DashboardPageHeader'
@@ -33,8 +33,10 @@ import { useNotify } from '../../providers/notify'
 import AutosaveStatus from '../AutosaveStatus/AutosaveStatus'
 import CmsFields from '../CmsFields/CmsFields'
 import ConflictDialog from '../ConflictDialog/ConflictDialog'
+import EditorMoreMenu, { EditorMenuContext } from '../EditorMoreMenu/EditorMoreMenu'
 import PageFields from '../PageFields/PageFields'
 import PreviewPane from '../PreviewPane/PreviewPane'
+import PreviewResizer, { PREVIEW_SHARE } from '../PreviewResizer/PreviewResizer'
 import useAutosave from '../useAutosave'
 import type { MissingContentType } from '../../../core/missing'
 import type { DocumentStatusType } from '../../../core/status'
@@ -42,9 +44,11 @@ import type { ContentErrorsType } from '../../../core/validation'
 import type { ReplaceDraftResultType } from '../../../server/versions'
 import type { RevealType } from '../../fields/formFocusContext'
 import type { MediaRegistryType, ResolvedReferencesType } from '../../fields/referencesContext'
+import type { VersionHistoryHandleType } from '../../history/VersionHistory/VersionHistory'
 import type { AutosaveOutcomeType } from '../useAutosave'
 import type { FormikErrors, FormikTouched } from 'formik'
 import type { Route } from 'next'
+import type { MenuItem } from 'primereact/menuitem'
 import type { ReactNode } from 'react'
 
 type DataRecord = Record<string, unknown>
@@ -84,6 +88,7 @@ const CmsForm = ({
 }: Props) => {
   const { t } = useT()
   const { config, actions } = useCms()
+  const { canPublish } = useViewer()
   const paths = usePaths()
   const textCtx = useTextContext()
   const router = useRouter()
@@ -96,12 +101,14 @@ const CmsForm = ({
   // Last state confirmed by the server, per top-level key: saves send only what changed since then.
   const base = useRef(initialData)
   const [locale, setLocale] = useState(initialLocale && config.locales.includes(initialLocale) ? initialLocale : config.defaultLocale)
-  const [conflict, setConflict] = useState<{ data: DataRecord, updatedAt: string, keys: string[] } | null>(null)
+  const [conflict, setConflict] = useState<{ data: DataRecord, updatedAt: string, updatedBy: string | null, keys: string[] } | null>(null)
   const [remounts, setRemounts] = useState<Record<string, number>>({})
   const [missing, setMissing] = useState<MissingContentType[] | null>(initialMissing ?? null)
   const [anchor, setAnchor] = useState<string | null>(entry?.anchor ?? null)
   const [edited, setEdited] = useState(false)
   const [previewOpen, setPreviewOpen] = useState(false)
+  const [previewShare, setPreviewShare] = useState(PREVIEW_SHARE.initial)
+  const [resizing, setResizing] = useState(false)
   const [reveal, setReveal] = useState<RevealType | null>(null)
   const [media, setMedia] = useState(references.media)
   const registry = useMemo<MediaRegistryType>(() => ({
@@ -125,6 +132,7 @@ const CmsForm = ({
   })
 
   const bar = useRef<HTMLDivElement>(null)
+  const history = useRef<VersionHistoryHandleType>(null)
   // The outline and the preview pane stick under the bar, whose height follows the title and the actions.
   useEffect(() => {
     const element = bar.current
@@ -183,7 +191,7 @@ const CmsForm = ({
         return 'invalid'
       case 'conflict':
         document.current = { id: result.id, revision: result.revision }
-        setConflict({ data: result.data, updatedAt: result.updatedAt, keys: result.keys })
+        setConflict({ data: result.data, updatedAt: result.updatedAt, updatedBy: result.updatedBy, keys: result.keys })
         return 'conflict'
       default:
         return 'error'
@@ -308,7 +316,7 @@ const CmsForm = ({
   const multilingual = config.locales.length > 1
   const missingLabel = (item: MissingContentType) => {
     const name = item.kind === 'alt' ? t('validation.altOf', { field: label(item.field) }) : item.kind === 'poster' ? t('validation.posterOf', { field: label(item.field) }) : label(item.field)
-    return multilingual && item.locale && item.locale !== locale ? `${name} (${languageName(item.locale, config.panelLocale)})` : name
+    return multilingual && item.locale && item.locale !== locale ? `${name} (${languageInSentence(item.locale, config.panelLocale)})` : name
   }
   const known = missing ?? []
   const isIncomplete = missing ? missing.length > 0 : incomplete
@@ -333,6 +341,17 @@ const CmsForm = ({
   const previewPath = entryPath(config, entry.previewPath ? { kind: 'singleton', path: entry.previewPath } : entry, { locale, slug: slugsOf(config, entry, formik.values)[locale] })
   const showActions = toolbar || documentId || entry.path || entry.previewPath
   const showPreview = previewOpen && !!previewPath
+  const hasPreview = !!(entry.path || entry.previewPath)
+  const hasChanges = shownStatus === 'new' || shownStatus === 'changed' || shownStatus === 'unpublishing'
+  const menuItems: MenuItem[] = [
+    ...(hasPreview ? [{
+      label: showPreview ? t('editor.closePreview') : t('editor.preview'),
+      icon: 'pi pi-eye',
+      disabled: !previewPath,
+      command: () => setPreviewOpen(open => !open)
+    }] : []),
+    ...(documentId ? [{ label: t('editor.history.open'), icon: 'pi pi-history', command: () => history.current?.open() }] : [])
+  ]
 
   return (
     <FormikProvider value={formik}>
@@ -344,7 +363,7 @@ const CmsForm = ({
             title={shownTitle}
             meta={(
               <>
-                {shownStatus && <Tag value={t(`documentStatus.${displayStatus(shownStatus, isIncomplete)}`)} severity={DOCUMENT_SEVERITIES[displayStatus(shownStatus, isIncomplete)]} />}
+                {shownStatus && <DocumentStatusTag status={displayStatus(shownStatus, isIncomplete)} />}
                 <AutosaveStatus status={autosave.status} savedAt={autosave.savedAt} onRetry={autosave.retry} />
                 {multilingual && (
                   <Dropdown
@@ -364,15 +383,16 @@ const CmsForm = ({
             )}
             actions={showActions && (
               <>
-                {(entry.path || entry.previewPath) && (
+                {hasPreview && (
                   <CustomButton
                     type='button'
                     variant={previewOpen ? 'primary' : 'secondary'}
                     size='sm'
+                    className='CmsForm__Wide'
                     aria-pressed={previewOpen}
                     data-tour='preview'
                     disabled={!previewPath}
-                    tooltip={previewPath ? undefined : multilingual ? t('editor.previewNeedsUrlIn', { language: languageName(locale, config.panelLocale) }) : t('editor.previewNeedsUrl')}
+                    tooltip={previewPath ? undefined : multilingual ? t('editor.previewNeedsUrlIn', { language: languageInSentence(locale, config.panelLocale) }) : t('editor.previewNeedsUrl')}
                     onClick={() => setPreviewOpen(open => !open)}
                   >
                     <i className='pi pi-eye' aria-hidden='true' />
@@ -381,6 +401,7 @@ const CmsForm = ({
                 )}
                 {documentId && (
                   <VersionHistory
+                    ref={history}
                     entryId={entryId}
                     documentId={documentId}
                     canDiscard={shownStatus === 'changed'}
@@ -389,13 +410,22 @@ const CmsForm = ({
                     flush={autosave.flush}
                   />
                 )}
-                {documentId && (shownStatus === 'new' || shownStatus === 'changed' || shownStatus === 'unpublishing') && (
-                  <CustomButton type='button' size='sm' onClick={reviewAndPublish}>
+                {documentId && shownStatus && canPublish && (
+                  // Kept in place with nothing to publish, so the header doesn't jump at the first edit.
+                  <CustomButton type='button' size='sm' className='CmsForm__Primary' disabled={!hasChanges} onClick={reviewAndPublish}>
                     <i className='pi pi-send' aria-hidden='true' />
-                    {t('editor.reviewAndPublish')}
+                    {hasChanges ? t('editor.reviewAndPublish') : t('editor.noChangesToPublish')}
                   </CustomButton>
                 )}
-                {toolbar}
+                {!canPublish && listed.length > 0 && (
+                  <CustomButton type='button' size='sm' variant='secondary' className='CmsForm__Primary' onClick={() => showField(listed[0][1].field, listed[0][1].locale)}>
+                    <i className='pi pi-exclamation-circle' aria-hidden='true' />
+                    {t('editor.seeMissing')}
+                  </CustomButton>
+                )}
+                {toolbar
+                  ? <EditorMenuContext.Provider value={menuItems}>{toolbar}</EditorMenuContext.Provider>
+                  : <EditorMoreMenu items={menuItems} />}
               </>
             )}
           />
@@ -423,7 +453,10 @@ const CmsForm = ({
           </Notice>
         )}
 
-        <div className={classNames({ CmsForm__Split: showPreview && !isPage, 'CmsForm__Page': isPage, 'CmsForm__Page--Preview': isPage && showPreview })}>
+        <div
+          className={classNames({ CmsForm__Split: showPreview && !isPage, 'CmsForm__Page': isPage, 'CmsForm__Page--Preview': isPage && showPreview, 'CmsForm--Resizing': resizing })}
+          style={showPreview ? { gridTemplateColumns: `minmax(0, ${1 - previewShare}fr) 12px minmax(0, ${previewShare}fr)` } : undefined}
+        >
           <form
             className={isPage ? 'CmsForm__PageBody' : 'CmsForm__Body'}
             data-tour='form'
@@ -454,15 +487,21 @@ const CmsForm = ({
               </EntryContext>
             </FormFocusContext>
           </form>
-          {showPreview && previewPath && <PreviewPane path={previewPath} savedAt={autosave.savedAt} anchor={anchor} language={multilingual ? languageName(locale, config.panelLocale) : undefined} />}
+          {showPreview && <PreviewResizer share={previewShare} onChange={setPreviewShare} onDragging={setResizing} />}
+          {showPreview && previewPath && <PreviewPane path={previewPath} savedAt={autosave.savedAt} anchor={anchor} language={multilingual ? languageInSentence(locale, config.panelLocale) : undefined} />}
         </div>
       </div>
 
       <ConflictDialog
         visible={!!conflict}
         updatedAt={conflict?.updatedAt ?? null}
+        updatedBy={conflict?.updatedBy ?? null}
         parts={conflict?.keys.map(label) ?? []}
         onLoadCurrent={loadCurrent}
+        onSeeMine={documentId ? () => {
+          loadCurrent()
+          history.current?.open()
+        } : undefined}
       />
     </FormikProvider>
   )

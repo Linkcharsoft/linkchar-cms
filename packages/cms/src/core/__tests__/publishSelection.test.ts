@@ -17,7 +17,7 @@ describe('selectionWarnings', () => {
   })
 
   it('warns about a live page that keeps using a removed item when its fix was left out', () => {
-    expect(selectionWarnings(change, new Set(['cat']), t)).toEqual(['ya avisado', 'Blog › Casa lo usa y sigue en el sitio: va a quedar sin este contenido.'])
+    expect(selectionWarnings(change, new Set(['cat']), t)).toEqual(['ya avisado', 'Lo usa Blog › Casa, que sigue en el sitio: al publicar va a quedar sin esto.'])
   })
 
   it('asks to tick the document that frees a live URL, and lists the conflicts nothing frees', () => {

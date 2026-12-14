@@ -6,7 +6,12 @@ const ui = {
     clearSearch: 'Borrar la búsqueda',
     loading: 'Cargando…',
     retry: 'Reintentar',
-    never: 'Nunca'
+    never: 'Nunca',
+    filters: 'Filtros',
+    filtersCount: 'Filtros ({count})',
+    showResults: 'Ver resultados',
+    clearFilters: 'Limpiar filtros',
+    clearSearchAndFilters: 'Limpiar búsqueda y filtros'
   }
 } as const
 

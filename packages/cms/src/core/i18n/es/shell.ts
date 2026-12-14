@@ -26,6 +26,7 @@ const shell = {
     signingOut: 'Cerrando sesión…',
     someone: 'Usuario',
     publish: 'Publicar',
+    pending: 'Pendientes',
     pendingChanges: { one: '{count} cambio pendiente', other: '{count} cambios pendientes' },
     incompleteChanges: { one: '{count} cambio incompleto: no sale hasta completarlo', other: '{count} cambios incompletos: no salen hasta completarlos' },
     loading: 'Cargando…',
@@ -36,9 +37,9 @@ const shell = {
     },
     error: {
       title: 'Algo salió mal',
-      description: 'No pudimos mostrar esta pantalla. Probá de nuevo; si sigue pasando, avisá a soporte.',
-      reference: 'Referencia: {digest}',
-      retry: 'Probar de nuevo',
+      description: 'No pudimos mostrar esta pantalla. Intentá de nuevo; si sigue pasando, avisá a soporte.',
+      reference: 'Código para soporte: {digest}',
+      retry: 'Reintentar',
       home: 'Ir al resumen'
     }
   }

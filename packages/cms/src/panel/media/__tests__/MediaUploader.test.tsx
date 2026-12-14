@@ -42,7 +42,7 @@ describe('MediaUploader', () => {
     const onUploaded = vi.fn()
     renderPanel(<MediaUploader onUploaded={onUploaded} />, { actions: { findMediaByHash: async () => existing } as never })
     pick()
-    expect(await screen.findByText('Ya existe en la librería como "Fachada de ladrillo".')).toBeTruthy()
+    expect(await screen.findByText('Ya está en Medios como "Fachada de ladrillo".')).toBeTruthy()
     fireEvent.click(screen.getByRole('button', { name: 'Usar el archivo existente' }))
     await waitFor(() => expect(onUploaded).toHaveBeenCalledWith([existing], 0))
   })
@@ -50,7 +50,7 @@ describe('MediaUploader', () => {
   it('keeps the upload button for the file while its duplicate waits for a decision', async () => {
     renderPanel(<MediaUploader onUploaded={vi.fn()} />, { actions: { findMediaByHash: async () => existing } as never })
     pick()
-    await screen.findByText(/Ya existe en la librería/)
+    await screen.findByText(/Ya está en Medios/)
     const upload = screen.getByRole('button', { name: 'Subir archivo' }) as HTMLButtonElement
     expect(upload.disabled).toBe(true)
   })
@@ -59,15 +59,15 @@ describe('MediaUploader', () => {
     renderPanel(<MediaUploader onUploaded={vi.fn()} />, { actions: { findMediaByHash: async () => existing } as never })
     pick()
     fireEvent.click(await screen.findByRole('button', { name: 'Subir igual' }))
-    expect(screen.queryByText(/Ya existe en la librería/)).toBeNull()
+    expect(screen.queryByText(/Ya está en Medios/)).toBeNull()
     expect(screen.getByText('Para subir, completá el texto alternativo de cada imagen.')).toBeTruthy()
   })
 
   it('treats a file nobody has as new', async () => {
     renderPanel(<MediaUploader onUploaded={vi.fn()} />, { actions: { findMediaByHash: async () => null } as never })
     pick()
-    await waitFor(() => expect(screen.queryByText('Revisando si ya está en la librería…')).toBeNull())
-    expect(screen.queryByText(/Ya existe en la librería/)).toBeNull()
+    await waitFor(() => expect(screen.queryByText('Revisando si ya está en Medios…')).toBeNull())
+    expect(screen.queryByText(/Ya está en Medios/)).toBeNull()
     expect(screen.getByRole('button', { name: 'Subir archivo' })).toBeTruthy()
   })
 
@@ -75,8 +75,8 @@ describe('MediaUploader', () => {
     let calls = 0
     renderPanel(<MediaUploader onUploaded={vi.fn()} />, { actions: { findMediaByHash: async () => (calls++ === 0 ? existing : null) } as never })
     pick(pdf('a.pdf'), pdf('b.pdf'), pdf('c.pdf'))
-    await screen.findByText(/Ya existe en la librería/)
-    await waitFor(() => expect(screen.queryByText('Revisando si ya está en la librería…')).toBeNull())
+    await screen.findByText(/Ya está en Medios/)
+    await waitFor(() => expect(screen.queryByText('Revisando si ya está en Medios…')).toBeNull())
     expect(screen.getByRole('button', { name: 'Subir 2 archivos' })).toBeTruthy()
   })
 
@@ -118,7 +118,7 @@ describe('MediaUploader', () => {
     gate()
 
     await waitFor(() => expect(onUploaded).toHaveBeenCalledWith([registered('a.pdf')], 1))
-    expect(screen.getByText('No se pudo subir el archivo.')).toBeTruthy()
+    expect(screen.getByText('No pudimos subir el archivo. Volvé a intentar; si sigue fallando, probá con otro archivo o avisá a soporte.')).toBeTruthy()
     expect((screen.getByRole('button', { name: 'Quitar b.pdf' }) as HTMLButtonElement).disabled).toBe(false)
   })
 })

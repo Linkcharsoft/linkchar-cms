@@ -57,7 +57,7 @@ describe('defineSchema', () => {
     expect(schema.settings).toMatchObject({ kind: 'singleton', anchor: 'pie' })
     expect(schema.home).toMatchObject({ kind: 'page', path: '/', sitemap: { priority: 1, changeFrequency: 'weekly' } })
     expect(schema.posts).toMatchObject({ kind: 'collection', titleField: 'title', slugField: 'slug', orderable: false, tabLabel: 'Artículos', referenceOnly: false })
-    expect(collectionNewLabel(schema.posts, textContext(config))).toBe('Nuevo artículo')
+    expect(collectionNewLabel(schema.posts, textContext(config))).toBe('Crear artículo')
     expect(schema.categories.under).toBe('posts')
   })
 

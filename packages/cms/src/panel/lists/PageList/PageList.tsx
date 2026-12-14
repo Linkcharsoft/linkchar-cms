@@ -8,7 +8,7 @@ import { useT } from '../../client/context'
 import CustomButton from '../../primitives/CustomButton/CustomButton'
 import DateCell from '../../primitives/DateCell/DateCell'
 import InlineList from '../../primitives/InlineList/InlineList'
-import { DOCUMENT_SEVERITIES } from '../documentStatus'
+import DocumentStatusTag from '../DocumentStatusTag/DocumentStatusTag'
 import type { PageListItemType } from '../../../server/pages'
 import type { Route } from 'next'
 
@@ -38,7 +38,7 @@ const PageList = ({ pages }: Props) => {
   )
 
   const statusTemplate = (page: PageListItemType) => (page.status
-    ? <Tag value={t(`documentStatus.${page.status}`)} severity={DOCUMENT_SEVERITIES[page.status]} />
+    ? <DocumentStatusTag status={page.status} />
     : <Tag value={t('pagesList.noContent')} severity='secondary' />)
 
   const editedTemplate = (page: PageListItemType) => (

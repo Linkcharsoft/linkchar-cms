@@ -79,15 +79,17 @@ test.describe('page editor', () => {
     await expect(page.locator('#cms-hero-cover')).toBeFocused()
   })
 
-  test('on a phone the preview opens below the form and comes into view', async ({ page }) => {
+  test('on a phone the preview opens from the actions menu, below the form, and comes into view', async ({ page }) => {
     await page.setViewportSize({ width: 390, height: 844 })
     await signIn(page, QA.super.email)
     await page.goto('/dashboard/paginas/home')
     await page.waitForLoadState('networkidle')
-    await page.getByRole('button', { name: 'Vista previa' }).click()
+    await expect(page.getByRole('button', { name: 'Vista previa' })).toBeHidden()
+    await page.getByRole('button', { name: 'Más acciones' }).click()
+    await page.getByRole('menuitem', { name: 'Vista previa' }).click()
     const pane = page.locator('.PreviewPane')
     await expect(pane).toBeInViewport()
-    expect(await page.locator('form[data-tour=form] + .PreviewPane').count()).toBe(1)
+    expect(await page.locator('form[data-tour=form] ~ .PreviewPane').count()).toBe(1)
   })
 
   test('a list keeps an item error after adding another and collapses from its legend', async ({ page }) => {
@@ -108,9 +110,9 @@ test.describe('page editor', () => {
     await expect(list.locator('.SortableItem')).toHaveCount(before + 2)
     await expect(list.getByText('Ingresá una URL que empiece con https://')).toBeVisible()
 
-    await list.getByRole('button', { name: 'Colapsar todo' }).click()
+    await list.getByRole('button', { name: 'Cerrar todo' }).click()
     await expect(list.locator('.SortableItem__Body')).toHaveCount(0)
-    await list.getByRole('button', { name: 'Expandir todo' }).click()
+    await list.getByRole('button', { name: 'Abrir todo' }).click()
     await expect(list.locator('.SortableItem__Body')).toHaveCount(before + 2)
   })
 

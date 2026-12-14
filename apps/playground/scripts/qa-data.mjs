@@ -174,6 +174,7 @@ const createMedia = async (users) => {
   await add('video', { name: 'recorrido-casa-patio', ext: 'mp4', mime: 'video/mp4', body: readFileSync('e2e/fixtures/clip.mp4'), width: 320, height: 240, folder: 'proyectos', poster, duration: 2, alt: both('Recorrido por la Casa Patio', 'Patio House walkthrough') })
   await add('video-sin-portada', { name: 'obra-en-curso-timelapse', ext: 'webm', mime: 'video/webm', body: readFileSync('e2e/fixtures/clip.webm'), width: 320, height: 240, folder: 'proyectos', duration: 1 })
   await add('ficha', { name: 'ficha-tecnica-casa-patio', ext: 'pdf', mime: 'application/pdf', body: pdf('Ficha tecnica Casa Patio'), folder: 'proyectos' })
+  await image('sin-uso', 'logo-alternativo', 600, 600, 3, { folder: 'sitio', alt: both('Logo en una tinta', 'One-colour logo') })
   await image('borrada-1', 'render-descartado', 800, 600, 2, { folder: 'proyectos', deleted: 30 })
   await image('borrada-2', 'foto-movida', 800, 600, 4, { folder: 'blog', deleted: 70, alt: { es: 'Foto movida' } })
   await image('borrada-3', 'logo-viejo', 400, 400, 5, { folder: 'sitio', deleted: 200 })
@@ -275,6 +276,13 @@ const createDocuments = async (users, media) => {
   post(8, { ...postSlug('se-va-a-despublicar', 'about-to-be-unpublished'), published: true, visible: false, data: postData(both('Nota que se va a despublicar', 'Post about to be unpublished'), both('se-va-a-despublicar', 'about-to-be-unpublished')) })
   post(9, { ...postSlug('nota-en-papelera', 'post-in-trash'), published: true, deleted_at: ago(5), data: postData(both('Nota publicada que está en la papelera', 'Published post in the trash'), both('nota-en-papelera', 'post-in-trash')) })
   post(10, { ...postSlug('borrador-en-papelera'), deleted_at: ago(26), data: postData(both('Borrador descartado', ''), both('borrador-en-papelera', '')) })
+  post(50, {
+    ...postSlug('reciclar-ladrillo-de-demolicion', 'reusing-demolition-brick'), published: true,
+    data: postData(both('Reciclar ladrillo de demolición en una obra nueva', 'Reusing demolition brick in a new build'), both('reciclar-ladrillo-de-demolicion', 'reusing-demolition-brick'), {
+      excerpt: both('Qué ladrillos se pueden reusar y cómo limpiarlos.', 'Which bricks can be reused and how to clean them.'), body: both(doc(p('Texto revisado del artículo.')), null)
+    }),
+    live: postData(both('Reciclar ladrillo de demolición en una obra nueva', 'Reusing demolition brick in a new build'), both('reciclar-ladrillo-de-demolicion', 'reusing-demolition-brick'))
+  })
   post(49, { ...postSlug('presupuesto-estructura-metalica'), deleted_at: ago(40), data: postData(both('Presupuestoparaampliaciónconestructurametálicaylosaalivianada (borrador)', ''), both('presupuesto-estructura-metalica', '')) })
   for (let n = 11; n <= 48; n++) {
     const [es, en] = POST_TITLES[n % POST_TITLES.length]
@@ -343,7 +351,7 @@ const PATHS = {
 }
 
 const insertDocuments = async ({ docs, versions }, users) => {
-  const columns = row => Object.fromEntries(Object.entries(row).filter(([key]) => !['published', 'changed', 'age'].includes(key)))
+  const columns = row => Object.fromEntries(Object.entries(row).filter(([key]) => !['published', 'changed', 'age', 'live'].includes(key)))
   const rows = docs.map(row => ({
     key: null, slug: null, sort_order: 0, deleted_at: null, ...columns(row),
     slugs: row.slugs ?? {}, created_at: ago((row.age ?? 24 * 30) + 2), updated_at: ago(row.age ?? 24 * 2)
@@ -352,7 +360,7 @@ const insertDocuments = async ({ docs, versions }, users) => {
   const published = docs.filter(row => row.published).map(row => ({
     id: row.id, type: row.type, key: row.key ?? null, slug: row.slug ?? null, slugs: row.slugs ?? {}, sort_order: row.sort_order ?? 0,
     paths: PATHS[row.type]?.(row) ?? {},
-    data: row.changed ? { ...row.data, excerpt: both('Resumen de la versión publicada, anterior al cambio.', 'Excerpt of the published version.') } : row.data,
+    data: row.live ?? (row.changed ? { ...row.data, excerpt: both('Resumen de la versión publicada, anterior al cambio.', 'Excerpt of the published version.') } : row.data),
     published_at: ago((row.age ?? 24 * 3) + 1), published_by: users.admin
   }))
   must('published', await admin.from('published_documents').insert(published))
@@ -370,6 +378,32 @@ const createPublishLog = async (users, published) => {
     { job_id: 'qa-5', requested_by: users.publisher, requested_at: ago(0.05), documents_count: 1, items: items.slice(5, 6), build_status: 'failed', error_code: 'build_failed', error_detail: 'Amplify job 4821: npm ERR! code ELIFECYCLE', finished_at: ago(0.04) }
   ]
   must('publish log', await admin.from('publish_log').insert(rows.map(row => ({ removed_count: 0, error_code: null, error_detail: null, ...row }))))
+}
+
+// Through the same function the panel calls, as qa-editor: retrato went live with qa-4, the rest wait for the next publish.
+const createReplacements = async (users, media) => {
+  const editor = createClient(url, process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY ?? '', { auth })
+  must('sign in qa-editor', await editor.auth.signInWithPassword({ email: 'qa-editor@local.test', password: PASSWORD }))
+  const replace = async (key, { name, ext = 'png', mime = 'image/png', body, width = null, height = null }) => {
+    const path = `qa/${key}-v2.${ext}`
+    must(`upload ${path}`, await admin.storage.from('media').upload(path, body, { contentType: mime, upsert: true }))
+    must(`replace ${key}`, await editor.rpc('replace_media', { p_id: media[key], p_path: path, p_filename: `${name}.${ext}`, p_mime: mime, p_size: body.length, p_width: width, p_height: height }))
+    return { id: media[key], name: `${name}.${ext}`, path }
+  }
+  const live = await replace('retrato', { name: 'retrato-equipo-2026', body: png(600, 600, COLORS[4], COLORS[0]), width: 600, height: 600 })
+  must('backdate retrato', await admin.from('media').update({ replaced_at: ago(24 * 3) }).eq('id', live.id))
+  must('backdate retired', await admin.from('media_retired').update({ retired_at: ago(24 * 3) }).eq('media_id', live.id))
+  must('publish with retrato', await admin.from('publish_log').update({ media: [{ id: live.id, name: live.name }] }).eq('job_id', 'qa-4'))
+  const pending = [
+    await replace('fachada', { name: 'fachada-principal-2026', body: png(1600, 900, COLORS[2], COLORS[5]), width: 1600, height: 900 }),
+    await replace('ficha', { name: 'ficha-tecnica-casa-patio-rev-b', ext: 'pdf', mime: 'application/pdf', body: pdf('Ficha tecnica Casa Patio rev B') }),
+    await replace('sin-uso', { name: 'logo-alternativo-v2', body: png(600, 600, COLORS[5], COLORS[1]), width: 600, height: 600 })
+  ]
+  const rows = [[live, ago(24 * 3)], ...pending.map(item => [item, ago(0)])]
+  must('replace activity', await admin.from('activity_log').insert(rows.map(([item, at]) => ({
+    user_id: users.editor, action: 'media.replace', created_at: at, details: { qa: true, mediaId: item.id, path: item.path, name: item.name }
+  }))))
+  await editor.auth.signOut()
 }
 
 const createActivity = async (users, docs) => {
@@ -411,6 +445,7 @@ if (command === 'totp') {
   const published = await insertDocuments(content, ids)
   await createPublishLog(ids, published)
   await createActivity(ids, content.docs)
+  await createReplacements(ids, media)
   writeFileSync(STATE, JSON.stringify({ secret, users: ids }, null, 2))
   console.log(`QA data ready: ${content.docs.length} documents, ${Object.keys(media).length} media, ${USERS.length + 1} extra accounts. TOTP secret for qa-mfa: ${secret}`)
 } else {

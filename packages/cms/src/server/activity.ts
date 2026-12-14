@@ -41,6 +41,8 @@ export interface ActivityQueryType {
   from?: string
   to?: string
   page?: number
+  // Sign-ins outnumber everything else, so the list leaves them out unless asked.
+  logins?: boolean
 }
 
 export interface ActivityRowType {
@@ -77,18 +79,33 @@ export const listActivity = async (ctx: CmsContextType, query: ActivityQueryType
 
   let request = ctx.db.from('activity_log')
     .select('id, action, details, created_at, document_id, profiles(name), documents(id, type, data, deleted_at)', { count: 'exact' })
+  let logins = ctx.db.from('activity_log').select('id', { count: 'exact', head: true }).eq('action', 'auth.login')
   if (query.group) request = request.in('action', actionsInGroup(query.group))
-  if (query.userId) request = request.eq('user_id', query.userId)
+  if (!query.logins) request = request.neq('action', 'auth.login')
+  if (query.userId) {
+    request = request.eq('user_id', query.userId)
+    logins = logins.eq('user_id', query.userId)
+  }
   const from = query.from ? dayRange(query.from, ctx.config.timeZone) : null
   const to = query.to ? dayRange(query.to, ctx.config.timeZone) : null
-  if (from) request = request.gte('created_at', from.from)
-  if (to) request = request.lte('created_at', to.to)
+  if (from) {
+    request = request.gte('created_at', from.from)
+    logins = logins.gte('created_at', from.from)
+  }
+  if (to) {
+    request = request.lte('created_at', to.to)
+    logins = logins.lte('created_at', to.to)
+  }
 
   const [{ data, count, error }, { data: users }] = await Promise.all([
     request.order('created_at', { ascending: false }).range(start, start + ACTIVITY_PAGE_SIZE - 1),
     ctx.db.from('profiles').select('id, name').order('name')
   ])
   if (error) ctx.logger.error('[activity] list failed:', error.code ?? error.message)
+  // An empty list that sign-ins would fill offers to include them.
+  const loginsHidden = !query.logins && (count ?? 0) === 0 && (!query.group || query.group === 'account')
+    ? ((await logins).count ?? 0) > 0
+    : false
 
   const items = (data ?? []).map((row): ActivityRowType => {
     const details = asRecord(row.details)
@@ -104,5 +121,5 @@ export const listActivity = async (ctx: CmsContextType, query: ActivityQueryType
     }
   })
 
-  return { items, total: count ?? 0, page, users: (users ?? []).map(user => ({ id: user.id, name: user.name })) }
+  return { items, total: count ?? 0, page, loginsHidden, users: (users ?? []).map(user => ({ id: user.id, name: user.name })) }
 }

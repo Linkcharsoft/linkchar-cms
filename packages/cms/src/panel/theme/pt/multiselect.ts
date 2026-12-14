@@ -22,6 +22,8 @@ const multiselect: MultiSelectPassThroughOptions = {
   panel: { className: OVERLAY },
   header: { className: 'flex items-center gap-2 p-2 border-b border-cms-border' },
   headerCheckboxContainer: { className: 'relative inline-flex shrink-0' },
+  // PrimeReact puts the checkbox role on the wrapper too, nesting a checkbox in another; the input is the control.
+  headerCheckbox: { root: { role: undefined, 'aria-checked': undefined } },
   filterContainer: { className: 'relative flex-auto' },
   filterInput: { root: { className: classNames(fieldClasses({}), 'w-full pr-9') } },
   filterIcon: { className: 'absolute top-1/2 right-3 -translate-y-1/2 text-cms-ink-500' },
@@ -31,7 +33,8 @@ const multiselect: MultiSelectPassThroughOptions = {
   item: ({ context }: ItemOptions) => ({
     className: optionClasses({ focused: context.focused, disabled: context.disabled })
   }),
-  checkboxContainer: { className: 'relative inline-flex shrink-0' },
+  // The option already says it is selected: its checkbox is a picture, out of focus and of screen readers.
+  checkboxContainer: { className: 'relative inline-flex shrink-0', inert: true },
   itemGroup: { className: 'm-0 px-3 pt-3 pb-1 cms-text-semibold-12 uppercase tracking-wide text-cms-ink-500 cursor-auto' },
   emptyMessage: { className: 'px-3 py-2.5 cms-text-regular-14 text-cms-ink-600' },
   transition: TRANSITIONS.overlay

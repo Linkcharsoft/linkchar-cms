@@ -68,8 +68,8 @@ describe('validateContent', () => {
       site: 'Ingresá una URL que empiece con https://',
       clip: 'Pegá un link de YouTube o Vimeo',
       'areas.0': 'Elegí una opción válida',
-      category: 'Referencia inválida',
-      'more.href': 'Los links internos empiezan con /'
+      category: 'El contenido elegido ya no está disponible. Elegí otro.',
+      'more.href': 'La URL tiene que empezar con / (por ejemplo /contacto)'
     })
   })
 
@@ -104,7 +104,7 @@ describe('validateContent', () => {
 
     expect(errors).toMatchObject({
       'hours.days.0.to': 'El cierre no puede ser a la misma hora que la apertura',
-      'content.0': 'Tipo de bloque desconocido'
+      'content.0': 'Este bloque ya no existe: borralo para poder guardar.'
     })
   })
 
@@ -135,9 +135,9 @@ describe('validateContent', () => {
       'photos.es': 'Elegí al menos 2 imágenes'
     })
     expect((await validateContent(config, media, { cover: 'x', photos: [id(), id(), id(), id()], pdf: 'y' }, { mode: 'draft' })).errors).toMatchObject({
-      'cover.es': 'Archivo inválido',
+      'cover.es': 'Elegí otro archivo',
       'photos.es': 'Podés elegir hasta 3 imágenes',
-      'pdf.es': 'Archivo inválido'
+      'pdf.es': 'Elegí otro archivo'
     })
   })
 

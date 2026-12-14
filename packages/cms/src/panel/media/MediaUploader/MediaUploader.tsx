@@ -6,19 +6,20 @@ import { InputText } from 'primereact/inputtext'
 import { ProgressBar } from 'primereact/progressbar'
 import { classNames } from 'primereact/utils'
 import { useEffect, useRef, useState } from 'react'
-import { languageName } from '../../../core/i18n/translator'
-import { buildMediaPath, formatBytes, isImageMime, isVideoMime, MAX_MEDIA_BYTES, MAX_RAW_IMAGE_BYTES, MAX_VIDEO_BYTES, maxBytesFor, MEDIA_MIME_TYPES, mediaTypeOf } from '../../../core/media'
+import { languageInSentence } from '../../../core/i18n/translator'
+import { buildMediaPath, formatBytes, isImageMime, isVideoMime, maxBytesFor, mediaTypeOf } from '../../../core/media'
 import { useCms, useT } from '../../client/context'
 import { useBrowserSupabase } from '../../client/supabase'
 import { useText } from '../../fields/fieldUtils'
 import CustomButton from '../../primitives/CustomButton/CustomButton'
 import InputContainer from '../../primitives/InputContainer/InputContainer'
 import Notice from '../../primitives/Notice/Notice'
+import { navItems } from '../../shell/navigation'
 import { sha256Hex } from '../hashBlob'
 import { probeVideo } from '../probeVideo'
 import processImage from '../processImage'
+import { ACCEPT, MAX_MB, MAX_RAW_IMAGE_MB, MAX_VIDEO_MB, rejectReason, UPLOAD_ERRORS } from '../uploadChecks'
 import uploadToStorage, { UploadError } from '../uploadToStorage'
-import type { MessageKeyType } from '../../../core/i18n/types'
 import type { MediaItemType, MediaTypeType } from '../../../core/media'
 import type { DragEvent } from 'react'
 
@@ -44,48 +45,14 @@ interface QueueItemType {
   video: { width: number | null, height: number | null, duration: number | null } | null
 }
 
-const MAX_MB = MAX_MEDIA_BYTES / 1024 / 1024
-
-const MAX_RAW_IMAGE_MB = MAX_RAW_IMAGE_BYTES / 1024 / 1024
-
-const MAX_VIDEO_MB = MAX_VIDEO_BYTES / 1024 / 1024
-
-const ACCEPT = {
-  image: 'image/jpeg,image/png,image/webp,image/avif,image/gif',
-  document: 'application/pdf',
-  video: 'video/mp4,video/webm',
-  any: MEDIA_MIME_TYPES.join(',')
-}
-
-const ONLY: Record<MediaTypeType, MessageKeyType> = {
-  image: 'media.uploader.errors.onlyImages',
-  document: 'media.uploader.errors.onlyDocuments',
-  video: 'media.uploader.errors.onlyVideos'
-}
-
 const PREVIEW_ICON: Record<MediaTypeType, string> = { image: '', document: 'pi pi-file-pdf MediaUploader__PdfIcon', video: 'pi pi-video MediaUploader__VideoIcon' }
 
-const UPLOAD_ERRORS = {
-  tooLarge: 'media.uploader.errors.storageTooLarge',
-  failed: 'media.uploader.errors.failed',
-  network: 'media.uploader.errors.network'
-} as const
-
 class ReadableError extends Error {}
-
-const rejectReason = (file: File, accept: NonNullable<Props['accept']>): { key: MessageKeyType, max?: number } | null => {
-  if (!MEDIA_MIME_TYPES.includes(file.type)) return { key: 'media.uploader.errors.invalidType' }
-  const type = mediaTypeOf(file.type)
-  if (accept !== 'any' && accept !== type) return { key: ONLY[accept] }
-  if (type === 'image' && file.size > MAX_RAW_IMAGE_BYTES) return { key: 'media.uploader.errors.tooLarge', max: MAX_RAW_IMAGE_MB }
-  if (type === 'video' && file.size > MAX_VIDEO_BYTES) return { key: 'media.uploader.errors.videoTooLarge', max: MAX_VIDEO_MB }
-  if (type === 'document' && file.size > MAX_MEDIA_BYTES) return { key: 'media.uploader.errors.tooLarge', max: MAX_MB }
-  return null
-}
 
 const MediaUploader = ({ defaultFolder, accept = 'any', onUploaded }: Props) => {
   const { t, translate } = useT()
   const { config, actions, supabase } = useCms()
+  const library = navItems(config).media.label
   const browserSupabase = useBrowserSupabase()
   const text = useText()
   const [folder, setFolder] = useState(defaultFolder ?? config.mediaFolders[0]?.value ?? '')
@@ -103,7 +70,7 @@ const MediaUploader = ({ defaultFolder, accept = 'any', onUploaded }: Props) => 
   const latestQueue = useRef<QueueItemType[]>([])
   const folderOptions = config.mediaFolders.map(option => ({ value: option.value, label: text(option.label) }))
   const altLabel = config.locales.length > 1
-    ? t('media.texts.altIn', { language: languageName(config.defaultLocale, config.panelLocale) })
+    ? t('media.texts.altIn', { language: languageInSentence(config.defaultLocale, config.panelLocale) })
     : t('media.texts.alt')
 
   useEffect(() => () => previewUrls.current.forEach(url => URL.revokeObjectURL(url)), [])
@@ -351,10 +318,10 @@ const MediaUploader = ({ defaultFolder, accept = 'any', onUploaded }: Props) => 
                         />
                       </InputContainer>
                     )}
-                    {item.status === 'checking' && <p className='MediaUploader__Meta'>{t('media.uploader.checking')}</p>}
+                    {item.status === 'checking' && <p className='MediaUploader__Meta'>{t('media.uploader.checking', { media: library })}</p>}
                     {item.status === 'duplicate' && item.existing && (
                       <div className='MediaUploader__Duplicate'>
-                        <p>{t('media.uploader.duplicate', { name: item.existing.alt[config.defaultLocale] || item.existing.filename })}</p>
+                        <p>{t('media.uploader.duplicate', { name: item.existing.alt[config.defaultLocale] || item.existing.filename, media: library })}</p>
                         <div className='MediaUploader__DuplicateActions'>
                           <CustomButton type='button' size='xs' onClick={() => keepExisting(item)}>{t('media.uploader.useExisting')}</CustomButton>
                           <CustomButton type='button' size='xs' variant='secondary' onClick={() => patch(item.key, { status: 'ready' })}>{t('media.uploader.uploadAnyway')}</CustomButton>

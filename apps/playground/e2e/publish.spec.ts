@@ -1,6 +1,6 @@
-import { expect, test } from '@playwright/test'
 import { admin, QA } from './support/db'
 import { autosaved, signIn, toast, watchConsole } from './support/panel'
+import { expect, test } from './support/test'
 
 const QUESTION = 'E2E ¿Hacen reformas?'
 
@@ -21,7 +21,7 @@ test('publishes the pending changes and follows the build', async ({ page }) => 
   await page.locator('.ProseMirror').first().click()
   await page.keyboard.type('Sí, también reformas y ampliaciones.')
   await autosaved(page)
-  await page.getByText('Mostrar en el sitio').click()
+  await page.getByText('Mostrar en el sitio', { exact: true }).click()
   await toast(page, 'Se va a mostrar en el sitio')
   await expect(page.getByText('Incompleto', { exact: true })).toBeVisible()
   await expect(page.getByTestId('publish-count')).toHaveCount(0)
@@ -40,12 +40,12 @@ test('publishes the pending changes and follows the build', async ({ page }) => 
   await expect(page.locator('[data-tour=publish-pending]')).toContainText(QUESTION)
   await page.locator('[data-tour=publish-button]').click()
   await page.locator('.ConfirmAction').getByRole('button', { name: 'Publicar' }).click()
-  await toast(page, 'Cambios publicados')
+  await toast(page, 'Publicación en marcha')
 
   const status = page.getByTestId('build-status')
   await expect(status).toContainText('Publicando')
   await expect(status).toBeHidden({ timeout: 30_000 })
-  await expect(page.locator('[data-tour=publish-history]')).toContainText('Listo')
+  await expect(page.locator('[data-tour=publish-history]')).toContainText('Publicada')
 
   await page.goto(editorUrl)
   await page.waitForLoadState('networkidle')
@@ -71,7 +71,7 @@ test('publishes only the ticked changes', async ({ page }) => {
   await expect(dialog).toContainText(goes.question)
   await expect(dialog).not.toContainText(stays.question)
   await dialog.getByRole('button', { name: 'Publicar' }).click()
-  await toast(page, 'Cambios publicados')
+  await toast(page, 'Publicación en marcha')
   await expect(page.locator('[data-tour=publish-pending]')).toContainText(stays.question)
   await expect(page.locator('[data-tour=publish-pending]')).not.toContainText(goes.question)
   await expect(page.getByTestId('build-status')).toBeHidden({ timeout: 30_000 })
@@ -80,10 +80,27 @@ test('publishes only the ticked changes', async ({ page }) => {
   await admin.from('documents').delete().in('id', [goes.id, stays.id])
 })
 
-test('an editor without permission sees the changes but cannot publish', async ({ page }) => {
+test('an editor without permission reads what is pending and goes to what is missing', async ({ page, cleanup }) => {
+  const doc = (text: string) => ({ type: 'doc', content: [{ type: 'paragraph', content: [{ type: 'text', text }] }] })
+  const { data: rows } = await admin.from('documents').insert({
+    type: 'posts', visible: true,
+    data: { title: { es: 'E2E Nota sin inglés', en: '' }, slug: { es: 'e2e-nota-sin-ingles', en: 'e2e-post-without-english' }, body: { es: doc('Hola'), en: doc('Hi') } }
+  }).select('id')
+  const id = rows![0].id
+  cleanup(async () => { await admin.from('documents').delete().eq('id', id) })
   await signIn(page, QA.editor.email)
+
   await page.goto('/dashboard/publicar')
-  await expect(page.locator('[data-tour=publish-button]')).toBeDisabled()
+  await expect(page.getByRole('heading', { level: 1, name: 'Cambios pendientes' })).toBeVisible()
+  await expect(page.locator('[data-tour=publish-button]')).toHaveCount(0)
+  await expect(page.locator('[data-tour=publish-pending] input[type=checkbox]')).toHaveCount(0)
+
+  await page.goto(`/dashboard/colecciones/posts/${id}`)
+  await page.waitForLoadState('networkidle')
+  await expect(page.getByRole('button', { name: 'Revisar y publicar' })).toHaveCount(0)
+  await page.getByRole('button', { name: 'Ver qué falta' }).click()
+  await expect(page.getByTestId('editor-locale')).toContainText('Inglés')
+  await expect(page.locator('#cms-title')).toBeFocused()
 })
 
 test('retries a failed build from the publish screen', async ({ page }) => {
@@ -99,7 +116,8 @@ test('retries a failed build from the publish screen', async ({ page }) => {
 
   const latest = page.locator('[data-tour=publish-history] li').first()
   await expect(latest).toContainText('Reintento')
-  await expect(latest).toContainText('Listo', { timeout: 30_000 })
+  await expect(latest).toContainText('Publicada', { timeout: 30_000 })
+  await expect(page.locator('[data-tour=publish-history] li').nth(1)).toContainText('Se resolvió con el reintento de las')
   await expect(page.locator('[data-tour=publish-history]').getByRole('button', { name: 'Reintentar' })).toHaveCount(0)
 
   await admin.from('publish_log').delete().or(`id.eq.${failed!.id},retry_of.eq.${failed!.id}`)
@@ -128,12 +146,12 @@ test('warns where an item is used before it leaves the site', async ({ page }) =
   await expect(dialog).toContainText('Lo usan estos contenidos, que al publicar van a quedar sin él:')
   await expect(dialog).toContainText('Blog › E2E Post con autora')
   await dialog.getByRole('button', { name: 'Mandar a la papelera' }).click()
-  await toast(page, 'Enviado a la papelera')
+  await toast(page, 'Se mandó a la papelera')
 
   await page.goto('/dashboard/publicar')
   await page.waitForLoadState('networkidle')
   await expect(page.locator('[data-tour=publish-pending]'))
-    .toContainText('Blog › E2E Post con autora lo usa y sigue en el sitio: va a quedar sin este contenido.')
+    .toContainText('Lo usa Blog › E2E Post con autora, que sigue en el sitio: al publicar va a quedar sin esto.')
 
   const ids = [member!.id, live!.id]
   await admin.from('published_documents').delete().in('id', ids)

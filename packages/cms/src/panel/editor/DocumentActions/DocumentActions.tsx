@@ -2,11 +2,13 @@
 import './DocumentActions.sass'
 import { useRouter } from 'next/navigation'
 import { InputSwitch } from 'primereact/inputswitch'
-import { useState } from 'react'
+import { Menu } from 'primereact/menu'
+import { useRef, useState } from 'react'
 import { useCms, usePaths, useT, useTextContext } from '../../client/context'
 import { useConfirm } from '../../primitives/ConfirmAction/ConfirmAction'
 import CustomButton from '../../primitives/CustomButton/CustomButton'
 import { useNotify } from '../../providers/notify'
+import EditorMoreMenu, { useEditorMenu } from '../EditorMoreMenu/EditorMoreMenu'
 import type { Route } from 'next'
 
 interface Props {
@@ -32,6 +34,8 @@ const DocumentActions = ({ entryId, documentId, title, visible = true, canHide =
   const [shown, setShown] = useState(visible)
   const [lastVisible, setLastVisible] = useState(visible)
   const [duplicating, setDuplicating] = useState(false)
+  const menuRef = useRef<Menu>(null)
+  const editorMenu = useEditorMenu()
 
   if (visible !== lastVisible) {
     setLastVisible(visible)
@@ -86,6 +90,7 @@ const DocumentActions = ({ entryId, documentId, title, visible = true, canHide =
       ),
       acceptLabel: t('editor.document.trashHeader'),
       tone: 'danger',
+      scrollable: usage.length > 0,
       accept: async () => {
         const result = await actions.trashDocument(entryId, documentId)
         if (!result.ok) {
@@ -99,27 +104,53 @@ const DocumentActions = ({ entryId, documentId, title, visible = true, canHide =
     })
   }
 
+  // Rows show two quiet icons on a wide screen and one menu on a phone; red is kept for the trash's hover and focus.
   if (compact) {
     return (
       <div className='DocumentActions DocumentActions--Compact'>
+        <span className='DocumentActions__Icons'>
+          <CustomButton
+            type='button'
+            variant='ghost'
+            size='md'
+            iconOnly
+            icon='pi pi-copy'
+            className='DocumentActions__Icon'
+            tooltip={t('editor.document.duplicate')}
+            aria-label={title ? t('editor.document.duplicateNamed', { name: title }) : t('editor.document.duplicate')}
+            loading={duplicating}
+            onClick={duplicate}
+          />
+          <CustomButton
+            type='button'
+            variant='ghost'
+            size='md'
+            iconOnly
+            icon='pi pi-trash'
+            className='DocumentActions__Icon DocumentActions__Icon--Trash'
+            tooltip={t('editor.document.trashHeader')}
+            aria-label={t('editor.document.trashNamed', { name: title ?? t('editor.document.thisContent') })}
+            onClick={askTrash}
+          />
+        </span>
         <CustomButton
           type='button'
           variant='ghost'
           size='md'
           iconOnly
-          icon='pi pi-copy'
-          aria-label={title ? t('editor.document.duplicateNamed', { name: title }) : t('editor.document.duplicate')}
-          loading={duplicating}
-          onClick={duplicate}
+          icon='pi pi-ellipsis-h'
+          className='DocumentActions__More'
+          aria-label={t('listColumns.actionsFor', { title: title ?? t('editor.document.thisContent') })}
+          aria-haspopup='menu'
+          onClick={event => menuRef.current?.toggle(event)}
         />
-        <CustomButton
-          type='button'
-          variant='danger-ghost'
-          size='md'
-          iconOnly
-          icon='pi pi-trash'
-          aria-label={t('editor.document.trashNamed', { name: title ?? t('editor.document.thisContent') })}
-          onClick={askTrash}
+        <Menu
+          popup
+          ref={menuRef}
+          model={[
+            { label: t('editor.document.duplicate'), icon: 'pi pi-copy', disabled: duplicating, command: () => void duplicate() },
+            { label: t('editor.document.trashHeader'), icon: 'pi pi-trash', className: 'CmsMenuDanger', command: () => void askTrash() }
+          ]}
         />
       </div>
     )
@@ -133,14 +164,23 @@ const DocumentActions = ({ entryId, documentId, title, visible = true, canHide =
           <label htmlFor={`${documentId}-visible`} className='DocumentActions__Label'>{t('editor.document.showOnSite')}</label>
         </div>
       )}
-      <CustomButton type='button' variant='secondary' size='sm' loading={duplicating} onClick={duplicate}>
+      <CustomButton type='button' variant='secondary' size='sm' className='DocumentActions__Wide' loading={duplicating} onClick={duplicate}>
         <i className='pi pi-copy' aria-hidden='true' />
         {t('editor.document.duplicate')}
       </CustomButton>
-      <CustomButton type='button' variant='danger-ghost' size='sm' onClick={askTrash}>
+      <CustomButton type='button' variant='danger-ghost' size='sm' className='DocumentActions__Wide' onClick={askTrash}>
         <i className='pi pi-trash' aria-hidden='true' />
         {t('editor.document.trash')}
       </CustomButton>
+      {editorMenu && (
+        <EditorMoreMenu
+          items={[
+            ...editorMenu,
+            { label: t('editor.document.duplicate'), icon: 'pi pi-copy', disabled: duplicating, command: () => void duplicate() },
+            { label: t('editor.document.trashHeader'), icon: 'pi pi-trash', className: 'CmsMenuDanger', command: () => void askTrash() }
+          ]}
+        />
+      )}
     </div>
   )
 }

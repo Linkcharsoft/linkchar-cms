@@ -17,13 +17,13 @@ import EmptyState from '../../primitives/EmptyState/EmptyState'
 import SearchInput from '../../primitives/SearchInput/SearchInput'
 import { useNotify } from '../../providers/notify'
 import { DOCUMENT_SEVERITIES, DOCUMENT_STATUS_LIST } from '../documentStatus'
+import DocumentStatusTag from '../DocumentStatusTag/DocumentStatusTag'
 import type { DocumentDisplayStatusType } from '../../../core/status'
 import type { CollectionItemType, CollectionSortType } from '../../../server/documents'
 import type { Route } from 'next'
 
 interface Props {
   entryId: string
-  singularLabel: string
   orderable: boolean
   items: CollectionItemType[]
   total: number
@@ -37,8 +37,8 @@ interface Props {
 // PrimeReact shows an empty Dropdown for '', so "no filter" needs its own value.
 const ALL = 'all'
 
-const CollectionTable = ({ entryId, singularLabel, orderable, items, total, page, pageSize, sort, search, status }: Props) => {
-  const { t, translate, locale } = useT()
+const CollectionTable = ({ entryId, orderable, items, total, page, pageSize, sort, search, status }: Props) => {
+  const { t, translate } = useT()
   const { actions } = useCms()
   const router = useRouter()
   const pathname = usePathname()
@@ -57,12 +57,21 @@ const CollectionTable = ({ entryId, singularLabel, orderable, items, total, page
     { label: t('collectionList.allStatuses'), value: ALL },
     ...DOCUMENT_STATUS_LIST.map(value => ({ label: t(`documentStatus.${value}`), value }))
   ]
+  // The filter doubles as the legend: each status with what it means for the site.
+  const statusOption = (option: { label: string, value: DocumentDisplayStatusType | typeof ALL }) => (option.value === ALL ? option.label : (
+    <span className='CollectionTable__StatusOption'>
+      <Tag value={option.label} severity={DOCUMENT_SEVERITIES[option.value]} />
+      <span className='CollectionTable__StatusHelp'>{t(`documentStatusHelp.${option.value}`)}</span>
+    </span>
+  ))
   const sortOptions = [
     ...(orderable ? [{ label: t('collectionList.sorts.manual'), value: 'manual' }] : []),
     { label: t('collectionList.sorts.updated'), value: 'updated' },
     { label: t('collectionList.sorts.title'), value: 'title' }
   ]
   const canReorder = orderable && sort === 'manual' && !search && !status
+  const activeFilters = (status ? 1 : 0) + (sort !== (orderable ? 'manual' : 'updated') ? 1 : 0)
+  const clearAll = () => updateQuery({ q: undefined, sort: undefined, status: undefined, page: undefined })
 
   const updateQuery = (changes: Record<string, string | undefined>) => {
     const params = new URLSearchParams(searchParams.toString())
@@ -99,11 +108,15 @@ const CollectionTable = ({ entryId, singularLabel, orderable, items, total, page
   )
 
   const statusTemplate = (item: CollectionItemType) => (
-    <Tag value={t(`documentStatus.${item.status}`)} severity={DOCUMENT_SEVERITIES[item.status]} />
+    <DocumentStatusTag status={item.status} />
   )
 
+  // A phone's card has room for the short date only ("13/12, 19:50").
   const dateTemplate = (item: CollectionItemType) => (
-    <DateCell value={item.updatedAt} />
+    <>
+      <span className='CollectionTable__DateLong'><DateCell value={item.updatedAt} /></span>
+      <span className='CollectionTable__DateShort'><DateCell value={item.updatedAt} style='shortDateTime' /></span>
+    </>
   )
 
   const actionsTemplate = (item: CollectionItemType) => (
@@ -120,33 +133,42 @@ const CollectionTable = ({ entryId, singularLabel, orderable, items, total, page
 
   return (
     <div className='CollectionTable'>
-      <DashboardToolbar>
+      <DashboardToolbar
+        activeFilters={activeFilters}
+        onClearFilters={() => updateQuery({ sort: undefined, status: undefined, page: undefined })}
+        filters={(
+          <>
+            <Dropdown
+              inputId={`${entryId}-sort`}
+              aria-label={t('collectionList.sortBy')}
+              value={sort}
+              options={sortOptions}
+              onChange={event => updateQuery({ sort: event.value, page: undefined })}
+            />
+            <Dropdown
+              inputId={`${entryId}-status`}
+              aria-label={t('collectionList.filterStatus')}
+              value={status ?? ALL}
+              options={statusOptions}
+              itemTemplate={statusOption}
+              scrollHeight='min(640px, calc(100dvh - 96px))'
+              onChange={event => updateQuery({ status: event.value === ALL ? undefined : event.value, page: undefined })}
+            />
+          </>
+        )}
+      >
         <SearchInput
           key={search}
           initialValue={search || undefined}
           placeholder={t('collectionList.searchPlaceholder')}
           onChange={value => updateQuery({ q: value?.trim() || undefined, page: undefined })}
         />
-        <Dropdown
-          inputId={`${entryId}-sort`}
-          aria-label={t('collectionList.sortBy')}
-          value={sort}
-          options={sortOptions}
-          onChange={event => updateQuery({ sort: event.value, page: undefined })}
-        />
-        <Dropdown
-          inputId={`${entryId}-status`}
-          aria-label={t('collectionList.filterStatus')}
-          value={status ?? ALL}
-          options={statusOptions}
-          onChange={event => updateQuery({ status: event.value === ALL ? undefined : event.value, page: undefined })}
-        />
       </DashboardToolbar>
 
       {orderable && !canReorder && (
         <p className='CollectionTable__Hint'>
           {t('collectionList.reorderHint')}
-          <CustomButton type='button' variant='ghost' size='xs' onClick={() => updateQuery({ q: undefined, sort: undefined, status: undefined, page: undefined })}>
+          <CustomButton type='button' variant='ghost' size='xs' onClick={clearAll}>
             {t('collectionList.backToManual')}
           </CustomButton>
         </p>
@@ -161,22 +183,29 @@ const CollectionTable = ({ entryId, singularLabel, orderable, items, total, page
         reorderableRows={canReorder}
         onRowReorder={event => void applyOrder(event.value as CollectionItemType[])}
         emptyMessage={search || status
-          ? <EmptyState compact icon='pi pi-filter-slash' title={t('collectionList.noResults')} />
+          ? (
+            <EmptyState
+              compact
+              icon='pi pi-filter-slash'
+              title={t('collectionList.noResults')}
+              action={<CustomButton type='button' variant='secondary' size='sm' onClick={clearAll}>{t('ui.clearSearchAndFilters')}</CustomButton>}
+            />
+          )
           : (
             <EmptyState
               compact
               icon='pi pi-file'
               title={t('collectionList.empty')}
-              description={t('collectionList.emptyHelp', { name: singularLabel.toLocaleLowerCase(locale) })}
+              description={t('collectionList.emptyHelp')}
             />
           )}
         className='CollectionTable__Table'
         pt={{ bodyRow: { 'data-tour': 'collection-row' } }}
       >
         {canReorder && <Column rowReorder className='CollectionTable__Handle' header={<span className='sr-only'>{t('listColumns.reorder')}</span>} />}
-        <Column header={t('collectionList.title')} body={titleTemplate} />
-        <Column header={t('listColumns.status')} body={statusTemplate} />
-        <Column header={t('listColumns.edited')} body={dateTemplate} />
+        <Column header={t('collectionList.title')} body={titleTemplate} bodyClassName='CollectionTable__TitleCell' />
+        <Column header={t('listColumns.status')} body={statusTemplate} bodyClassName='CollectionTable__StatusCell' />
+        <Column header={t('listColumns.edited')} body={dateTemplate} bodyClassName='CollectionTable__DateCell' />
         <Column header={<span className='sr-only'>{t('listColumns.actions')}</span>} body={actionsTemplate} className='CollectionTable__Actions' />
       </DataTable>
 

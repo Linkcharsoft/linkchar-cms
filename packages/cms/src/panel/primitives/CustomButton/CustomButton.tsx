@@ -110,6 +110,8 @@ const CustomButton = ({
       <Link
         href={(disabled ? '#' : href) as Route}
         replace={replace}
+        // A new tab never uses the prefetch, and prefetching the site preloads its CSS the panel never applies.
+        prefetch={target === '_blank' ? false : undefined}
         target={target}
         rel={rel ?? (target === '_blank' ? 'noopener noreferrer' : undefined)}
         className={classes}

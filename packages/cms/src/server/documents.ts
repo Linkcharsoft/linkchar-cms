@@ -49,7 +49,8 @@ export const COLLECTION_PAGE_SIZE = 20
 export const ORDERABLE_PAGE_SIZE = 100
 // "Incompleto" is not a column of the view: those filters read the candidates and pick in memory, up to this many.
 const DERIVED_STATUS_LIMIT = 200
-const DERIVED_STATUSES: readonly DocumentDisplayStatusType[] = ['new', 'changed', 'incomplete']
+// Statuses that depend on content as well: the stored status narrows the rows, completeness decides.
+const DERIVED_STATUSES: Partial<Record<DocumentDisplayStatusType, string>> = { new: 'new', incomplete: 'new', changed: 'changed', changedIncomplete: 'changed' }
 
 export interface TrashItemType {
   id: string
@@ -102,11 +103,12 @@ export const listCollection = async (ctx: CmsContextType, entryId: string, query
   const sort = query.sort ?? (entry.orderable ? 'manual' : 'updated')
   const pageSize = sort === 'manual' ? ORDERABLE_PAGE_SIZE : COLLECTION_PAGE_SIZE
   const title = titleColumn(ctx, entry)
-  const derived = !!query.status && DERIVED_STATUSES.includes(query.status)
+  const stored = query.status ? DERIVED_STATUSES[query.status] : undefined
+  const derived = stored !== undefined
 
   const request = () => {
     let builder = ctx.db.from('document_status').select(LIST_COLUMNS, { count: 'exact' }).eq('type', entryId).is('deleted_at', null)
-    if (query.status) builder = derived ? builder.in('status', query.status === 'incomplete' ? ['new', 'changed'] : [query.status]) : builder.eq('status', query.status)
+    if (query.status) builder = builder.eq('status', stored ?? query.status)
     if (query.search?.trim()) builder = builder.ilike(title, `%${escapeLike(query.search.trim())}%`)
     return sort === 'manual'
       ? builder.order('sort_order').order('created_at')

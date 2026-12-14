@@ -31,13 +31,13 @@ test('creates, edits, trashes and restores a collection item', async ({ page }) 
   await page.waitForLoadState('networkidle')
   await page.getByRole('button', { name: 'Papelera' }).click()
   await page.locator('.ConfirmAction').getByRole('button', { name: 'Mandar a la papelera' }).click()
-  await toast(page, 'Enviado a la papelera')
+  await toast(page, 'Se mandó a la papelera')
   await expect(page).toHaveURL(/\/dashboard\/colecciones\/faq$/)
 
   await page.goto('/dashboard/papelera')
   const row = page.getByRole('row').filter({ hasText: QUESTION })
-  await row.getByRole('button', { name: 'Restaurar' }).click()
-  await toast(page, 'Restaurado')
+  await row.getByRole('button', { name: 'Recuperar' }).click()
+  await toast(page, 'Recuperado')
 
   await page.goto('/dashboard/colecciones/faq')
   await expect(page.getByRole('link', { name: QUESTION })).toBeVisible()
@@ -68,7 +68,7 @@ test('generates the slug from the title in each language', async ({ page }) => {
   await signIn(page, QA.super.email)
   await page.goto('/dashboard/colecciones/posts')
   await page.waitForLoadState('networkidle')
-  await page.getByRole('button', { name: 'Nuevo artículo' }).click()
+  await page.getByRole('button', { name: 'Crear artículo' }).click()
   await page.waitForURL(/\/dashboard\/colecciones\/posts\/[0-9a-f-]{36}$/)
   await page.waitForLoadState('networkidle')
 
@@ -84,7 +84,7 @@ test('a repeated title saves the post with a free URL, and a URL typed by hand k
   const newPost = async () => {
     await page.goto('/dashboard/colecciones/posts')
     await page.waitForLoadState('networkidle')
-    await page.getByRole('button', { name: 'Nuevo artículo' }).click()
+    await page.getByRole('button', { name: 'Crear artículo' }).click()
     await page.waitForURL(/\/dashboard\/colecciones\/posts\/[0-9a-f-]{36}$/)
     await page.waitForLoadState('networkidle')
     return page.url().split('/').pop()!
@@ -119,7 +119,7 @@ test('the relation search ends with an option that creates what was typed', asyn
   await signIn(page, QA.super.email)
   await page.goto('/dashboard/colecciones/posts')
   await page.waitForLoadState('networkidle')
-  await page.getByRole('button', { name: 'Nuevo artículo' }).click()
+  await page.getByRole('button', { name: 'Crear artículo' }).click()
   await page.waitForURL(/\/dashboard\/colecciones\/posts\/[0-9a-f-]{36}$/)
   await page.waitForLoadState('networkidle')
   const id = page.url().split('/').pop()!

@@ -8,6 +8,23 @@
     align-items: center
     gap: 4px
 
+  &__Icons
+    display: inline-flex
+    gap: 4px
+
+    @media (max-width: 639px)
+      display: none
+
+    .DocumentActions__Icon
+      @apply text-cms-ink-600
+
+    .DocumentActions__Icon--Trash:hover, .DocumentActions__Icon--Trash:focus-visible
+      @apply bg-cms-danger-50 text-cms-danger-700
+
+  &__More
+    @media (min-width: 640px)
+      display: none
+
   &__Visibility
     display: flex
     align-items: center

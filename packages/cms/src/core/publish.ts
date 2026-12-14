@@ -92,6 +92,10 @@ export const UNCONFIRMED_HEADER_MS = 24 * 60 * 60 * 1000
 export const publishMinutes = (requestedAt: string, now = Date.now()) => Math.max(0, Math.floor((now - Date.parse(requestedAt)) / 60_000))
 
 // What the header shows about the latest publish; null when there's nothing to say.
+// Only a failure asks for an action: who can't publish is told who can retry it.
+export const publishHelpKey = (status: PublishDisplayStatusType, canPublish: boolean): PublishDisplayStatusType | 'failedNoPublish' =>
+  status === 'failed' && !canPublish ? 'failedNoPublish' : status
+
 export const headerPublishStatus = (timing: PublishTimingType, now = Date.now()) => {
   const status = publishDisplayStatus(timing, now)
   if (status === 'success') return null

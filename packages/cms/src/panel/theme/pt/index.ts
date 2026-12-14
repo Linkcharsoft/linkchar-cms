@@ -1,6 +1,6 @@
 import autocomplete from './autocomplete'
 import button from './button'
-import calendar from './calendar'
+import calendar, { calendarFor } from './calendar'
 import checkbox from './checkbox'
 import confirmdialog from './confirmdialog'
 import datatable from './datatable'
@@ -61,5 +61,7 @@ const PRIME_PT: PrimeReactPTOptions = {
   toast,
   tooltip
 }
+
+export const primePt = (panelLocale: string): PrimeReactPTOptions => ({ ...PRIME_PT, calendar: calendarFor(panelLocale) })
 
 export default PRIME_PT

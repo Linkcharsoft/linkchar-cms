@@ -1,7 +1,7 @@
 import { fieldDefinition, textContext } from './config'
 import { withDefaults } from './defaults'
 import { isStructural } from './fields'
-import { languageName } from './i18n/translator'
+import { languageInSentence } from './i18n/translator'
 import { issue } from './kinds/registry'
 import { isRecord } from './kinds/shared'
 import { fieldLocalize, leafVariants, missingInLeaf } from './locales'
@@ -135,7 +135,7 @@ export const validateFields = async (config: CmsConfigType, fields: FieldsRecord
 
 export const issueMessage = (found: IssueType, ctx: TextContextType): string => {
   if (found.message) return resolveText(found.message, ctx)
-  const language = found.locale ? languageName(found.locale, ctx.locale) : ''
+  const language = found.locale ? languageInSentence(found.locale, ctx.locale) : ''
   return ctx.translator.translate(`validation.${found.code}`, { language, ...found.params })
 }
 

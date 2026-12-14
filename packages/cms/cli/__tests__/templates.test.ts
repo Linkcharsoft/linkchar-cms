@@ -24,7 +24,7 @@ describe('syncTemplates', () => {
 
     const invite = await read('templates/invite.html')
     expect(invite).toContain('<a href="{{ .SiteURL }}/cms/auth/confirm?token_hash={{ .TokenHash }}&amp;type=invite" style=')
-    expect(invite).toContain('>Crear mi usuario</a>')
+    expect(invite).toContain('>Crear mi cuenta</a>')
     expect(invite).toContain('Inferencia <span style="color:#b4adc4;font-size:14px;font-weight:400;">&middot; Estudio &lt;Norte&gt;</span>')
     expect(await read('templates/recovery.html')).toContain(confirmLink('/cms', 'recovery'))
     const toml = await read('config.toml')
@@ -53,7 +53,7 @@ describe('syncTemplates', () => {
     await syncTemplates({ supabaseDir, basePath: '/cms', t: await translatorOf({ panelLocale: 'en', messages: { en: { emails: { invite: { action: 'Join Acme' } } } } }) })
     const invite = await read('templates/invite.html')
     expect(invite).toContain('>Join Acme</a>')
-    expect(invite).toContain('>You are invited to the content panel</h1>')
+    expect(invite).toContain('>You\'re invited to the content panel</h1>')
   })
 
   it('brands the emails 0.10 wrote and the project never edited', async () => {
@@ -79,6 +79,20 @@ describe('syncTemplates', () => {
     await syncTemplates({ supabaseDir, basePath: '/cms', t, product: 'Norte' })
     expect(await read('templates/invite.html')).toContain('&middot; Norte')
     expect(await read('templates/recovery.html')).toContain('Nuestro texto')
+  })
+
+  it('recognizes an English email as 0.10 wrote it, after the catalog moved on', async () => {
+    await mkdir(join(supabaseDir, 'templates'))
+    await writeFile(join(supabaseDir, 'templates', 'recovery.html'), [
+      '<h2>Choose a new password</h2>',
+      '<p>You asked to recover your password for the content panel. Use this link to choose a new one:</p>',
+      `<p><a href="${confirmLink('/cms', 'recovery')}">Choose a new password</a></p>`,
+      '<p>If it was not you, ignore this email: your password stays the same.</p>',
+      ''
+    ].join('\n'))
+
+    const planned = await syncTemplates({ supabaseDir, basePath: '/cms', t: await translatorOf('en'), write: false })
+    expect(planned.find(change => change.file === 'templates/recovery.html')?.status).toBe('updated')
   })
 
   it('needs the Supabase folder of the project', async () => {

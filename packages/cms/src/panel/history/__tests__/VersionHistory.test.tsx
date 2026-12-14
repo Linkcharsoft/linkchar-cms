@@ -36,7 +36,7 @@ describe('VersionHistory', () => {
   it('groups the versions by day in the site time zone, newest day first', async () => {
     await open()
     expect(screen.getAllByRole('heading', { level: 3 }).map(heading => heading.textContent)).toEqual(['Hoy', '30 de septiembre de 2026'])
-    expect(screen.getAllByText(/Guardado automático|Versión publicada|Versión no guardada por un conflicto/)).toHaveLength(3)
+    expect(screen.getAllByText(/Guardado automático|Versión publicada|Tu versión, guardada aparte/)).toHaveLength(3)
     expect(screen.getByText('12:00 · Ana')).toBeTruthy()
     expect(screen.getByText('15:00')).toBeTruthy()
   })

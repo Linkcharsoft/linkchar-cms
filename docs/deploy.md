@@ -114,7 +114,7 @@ Projects on `linkchar-frontend-workflows` pass the package token and the Supabas
 - Sign in at `https://acme.com/<basePath>` with the superadmin.
 - Invite a user from Usuarios: the email arrives and its link opens the invitation screen on the site's domain.
 - Edit a page and open the preview: the draft shows, and "Salir" leaves Draft Mode.
-- Publish: the build starts, Publicar shows "Publicando · desplegando" when it ends and "Listo" once the site serves the new build, without reloading.
+- Publish: the build starts, Publicar shows "Publicando · casi listo" when it ends and "Publicada" once the site serves the new build, without reloading.
 
 ## Free plan
 

@@ -1,0 +1,27 @@
+@use '../../theme/mixins' as cms
+
+.PreviewResizer
+  display: none
+  position: relative
+  align-self: stretch
+  border-radius: 4px
+  cursor: col-resize
+  touch-action: none
+  @include cms.focus-ring
+
+  &::after
+    content: ''
+    position: absolute
+    top: 0
+    bottom: 0
+    left: 50%
+    width: 4px
+    border-radius: 2px
+    transform: translateX(-50%)
+    @apply bg-cms-border
+
+  &:hover::after
+    @apply bg-cms-primary
+
+  @media (min-width: 1280px)
+    display: block

@@ -19,10 +19,10 @@ const inputs = {
     insertVideo: 'Insert video',
     undo: 'Undo',
     redo: 'Redo',
-    linkLabel: 'Address',
+    linkLabel: 'Link',
     linkPlaceholder: 'https://… or /contact',
     linkRequired: 'Enter a link',
-    linkInvalid: 'Use a link that starts with https://, /, mailto: or tel:',
+    linkInvalid: 'Paste a full link (https://…) or a site page (/contact). For an email, type mailto:name@domain.com, and for a phone, tel:+1…',
     videoLabel: 'YouTube or Vimeo link',
     videoInvalid: 'Paste a YouTube or Vimeo link'
   },
@@ -36,14 +36,14 @@ const inputs = {
     empty: 'No results',
     create: 'Create "{name}"',
     gone: 'Deleted content',
-    goneNotice: 'The chosen content no longer exists: it won\'t appear on the site.'
+    goneNotice: 'The chosen item no longer exists: it won\'t appear on the site.'
   },
   createRelated: {
     titleLabel: 'Name',
     required: 'Fill in {label}.',
     failed: 'We couldn\'t create it. Check your connection and try again.',
     create: 'Create',
-    help: 'It\'s created with this and selected right away. You can fill in the rest later in {place}.'
+    help: 'It\'s created with this name and selected right away. You can fill in the rest later in {place}.'
   },
   openingHoursInput: {
     open: 'Open',

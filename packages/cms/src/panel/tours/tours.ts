@@ -26,6 +26,8 @@ interface PlacementType {
 export interface TourStepType extends PlacementType {
   // data-tour anchor; a step without one (or whose anchor isn't on screen) shows as a centered card.
   anchor?: string
+  // Where the step goes when the layout hides its anchor: the sidebar's step points at the menu button on a phone.
+  fallback?: { anchor: string } & PlacementType
   title: string
   description: string
 }
@@ -74,7 +76,8 @@ const findField = (fields: FieldsRecord, test: (field: DataField) => boolean): D
 }
 
 // Tours follow the schema: entry ids, tabs and menu places come from it, so they hold for any project.
-export const buildTours = (config: CmsConfigType): TourType[] => {
+// Who can't publish reads who does it; the publish button's step has no anchor for them and is skipped.
+export const buildTours = (config: CmsConfigType, { canPublish = true }: { canPublish?: boolean } = {}): TourType[] => {
   const ctx = textContext(config)
   const { locale } = ctx
   const { t, translate } = ctx.translator
@@ -84,6 +87,8 @@ export const buildTours = (config: CmsConfigType): TourType[] => {
   const listOf = (values: string[]) => new Intl.ListFormat(locale, { type: 'conjunction' }).format(values)
   const step = (key: StepKeyType, anchor?: string, placement: PlacementType = BELOW): TourStepType =>
     ({ ...(anchor ? { anchor, ...placement } : {}), title: translate(`tours.${key}.title`), description: translate(`tours.${key}.description`) })
+  // Preview and history fold into the editor's "⋯" menu on a phone.
+  const phoneMenu = (tourStep: TourStepType): TourStepType => ({ ...tourStep, fallback: { anchor: 'editor-more', ...BELOW_END } })
 
   const pages = entries.filter((pair): pair is [string, PageEntry] => pair[1].kind === 'page')
   const singletons = entries.filter(([, entry]) => entry.kind === 'singleton')
@@ -117,6 +122,7 @@ export const buildTours = (config: CmsConfigType): TourType[] => {
         {
           anchor: 'nav',
           ...RIGHT,
+          fallback: { anchor: 'nav-menu', ...BELOW_END },
           title: t('tours.welcome.nav.title'),
           description: [...navSentence('content', contentGroup), ...navSentence('site', siteGroup)].join(' ')
         },
@@ -132,7 +138,7 @@ export const buildTours = (config: CmsConfigType): TourType[] => {
           }]
           : []),
         step('welcome.recent', 'overview-recent'),
-        step('welcome.publish', 'publish', BELOW_END),
+        canPublish ? step('welcome.publish', 'publish', BELOW_END) : { ...step('welcome.publish', 'publish', BELOW_END), description: t('tours.welcome.publish.descriptionNoPublish') },
         step('welcome.viewSite', 'view-site', BELOW_END),
         { anchor: 'account', ...BELOW, title: t('tours.welcome.account.title'), description: t('tours.welcome.account.description', { account: t('shell.account') }) },
         { anchor: 'help', ...BELOW_END, title: t('tours.welcome.help.title'), description: t('tours.welcome.help.description', { help: t('help.button') }) }
@@ -160,8 +166,8 @@ export const buildTours = (config: CmsConfigType): TourType[] => {
         step('pageEditor.form', 'section'),
         step('pageEditor.autosave', 'autosave'),
         step('pageEditor.missing', 'missing'),
-        step('pageEditor.preview', 'preview', BELOW_END),
-        step('pageEditor.history', 'history', BELOW_END),
+        phoneMenu(step('pageEditor.preview', 'preview', BELOW_END)),
+        phoneMenu(step('pageEditor.history', 'history', BELOW_END)),
         step('publish.after', 'publish', BELOW_END)
       ]
     } : null,
@@ -170,7 +176,7 @@ export const buildTours = (config: CmsConfigType): TourType[] => {
       title: t('tours.site.title'),
       path: paths.site(singletons[0][0]),
       matches: depthUnder(paths.site(''), 1),
-      steps: [step('site.form', 'field'), step('site.autosave', 'autosave'), step('site.history', 'history', BELOW_END), step('publish.after', 'publish', BELOW_END)]
+      steps: [step('site.form', 'field'), step('site.autosave', 'autosave'), phoneMenu(step('site.history', 'history', BELOW_END)), step('publish.after', 'publish', BELOW_END)]
     } : null,
     collections.length > 0 ? {
       id: 'document',
@@ -190,8 +196,8 @@ export const buildTours = (config: CmsConfigType): TourType[] => {
           ].join(' ')
         },
         step('document.autosave', 'autosave'),
-        step('document.preview', 'preview', BELOW_END),
-        step('document.history', 'history', BELOW_END)
+        phoneMenu(step('document.preview', 'preview', BELOW_END)),
+        phoneMenu(step('document.history', 'history', BELOW_END))
       ]
     } : null,
     listed.length > 0 ? {

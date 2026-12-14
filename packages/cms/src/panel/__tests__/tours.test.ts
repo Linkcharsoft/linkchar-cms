@@ -14,6 +14,20 @@ const tour = (id: string) => tours.find(item => item.id === id)!
 const descriptions = (id: string) => tour(id).steps.map(step => step.description).join(' ')
 
 describe('guided tours', () => {
+  it('tell who can\'t publish that an administrator publishes', () => {
+    const publishStep = (tours: ReturnType<typeof buildTours>) => tours.find(tour => tour.id === 'welcome')?.steps.find(step => step.anchor === 'publish')
+    expect(publishStep(buildTours(cmsConfig))?.description).toContain('publicás todo junto')
+    expect(publishStep(buildTours(cmsConfig, { canPublish: false }))?.description).toBe('Acá ves qué cambios esperan y qué les falta. Los publica un administrador; el sitio se actualiza en unos 5 minutos.')
+  })
+
+  it('point the preview and history steps at the editor\'s "⋯" when a phone folds them into it', () => {
+    const folded = (id: string) => tour(id).steps.filter(step => step.anchor === 'preview' || step.anchor === 'history')
+    for (const id of ['page-editor', 'site', 'document']) {
+      expect(folded(id).length).toBeGreaterThan(0)
+      expect(folded(id).every(step => step.fallback?.anchor === 'editor-more')).toBe(true)
+    }
+  })
+
   it('count only the steps the screen shows', () => {
     expect(tourProgress([true, false, true, true], 0)).toEqual({ current: 1, total: 3 })
     expect(tourProgress([true, false, true, true], 2)).toEqual({ current: 2, total: 3 })
@@ -81,7 +95,7 @@ describe('guided tours', () => {
 
   it('speak the panel language', () => {
     const english = buildTours({ ...cmsConfig, panelLocale: 'en' })
-    expect(english[0].title).toBe('First tour of the panel')
+    expect(english[0].title).toBe('A quick tour of the panel')
     expect(english[0].steps.find(step => step.anchor === 'nav')?.description).toContain('Pages')
   })
 

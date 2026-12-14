@@ -13,7 +13,7 @@
     gap: 12px
     min-width: 0
 
-    > *
+    > *, > .DashboardToolbar__Folding > *
       flex: 1 1 200px
       min-width: 0
       max-width: 280px
@@ -21,6 +21,25 @@
       @media (max-width: 639px)
         max-width: none
         flex-basis: 100%
+
+    // Only the search stays in its row on a phone, next to the button.
+    > .DashboardToolbar__Folding
+      display: contents
+      flex: none
+      max-width: none
+
+      @media (max-width: 639px)
+        display: none
+
+    > .DashboardToolbar__FiltersButton
+      flex: 0 0 auto
+
+      @media (min-width: 640px)
+        display: none
+
+    @media (max-width: 639px)
+      &:has(> .DashboardToolbar__FiltersButton) > :first-child
+        flex-basis: 0
 
     [data-pc-name="dropdown"],
     [data-pc-name="multiselect"],
@@ -38,3 +57,23 @@
     @media (max-width: 639px)
       width: 100%
       margin-left: 0
+
+  &__Sheet[data-pc-name="sidebar"]
+    height: auto
+    max-height: 85dvh
+    border-radius: 16px 16px 0 0
+
+  &__SheetFilters
+    display: flex
+    flex-direction: column
+    gap: 12px
+
+    [data-pc-name="dropdown"]
+      width: 100%
+      min-height: 44px
+
+  &__SheetActions
+    display: flex
+    flex-direction: column
+    gap: 8px
+    margin-top: 20px

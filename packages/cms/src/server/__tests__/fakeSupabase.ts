@@ -64,11 +64,11 @@ const DEFAULTS: Record<string, (db: FakeDbType) => Row> = {
   }),
   document_versions: db => ({ id: crypto.randomUUID(), created_at: new Date().toISOString(), created_by: db.user?.id ?? null }),
   activity_log: db => ({ id: db.tables.activity_log.length + 1, user_id: db.user?.id ?? null, document_id: null, details: {}, created_at: new Date().toISOString() }),
-  media: () => ({ id: crypto.randomUUID(), filename: '', folder: '', alt: {}, caption: {}, hash: null, duration: null, poster_id: null, deleted_at: null, created_at: new Date().toISOString() }),
+  media: () => ({ id: crypto.randomUUID(), filename: '', folder: '', alt: {}, caption: {}, hash: null, duration: null, poster_id: null, deleted_at: null, created_at: new Date().toISOString(), replaced_at: null, replaced_by: null }),
   publish_log: db => ({
     id: Math.max(0, ...db.tables.publish_log.map(row => row.id as number)) + 1, requested_by: null, requested_at: new Date().toISOString(),
     documents_count: 0, removed_count: 0, items: [], build_status: 'pending', job_id: null, finished_at: null, error_code: null,
-    error_detail: null, retry_of: null, build_stamp: null, built_at: null, app_id: null, branch: null, region: null, commit: null
+    error_detail: null, retry_of: null, build_stamp: null, built_at: null, app_id: null, branch: null, region: null, commit: null, media: []
   })
 }
 
@@ -140,6 +140,7 @@ class Query implements PromiseLike<Result> {
     return this
   }
   lt (column: string, value: string) { this.filters.push(row => String(read(row, column)) < value); return this }
+  gt (column: string, value: string) { this.filters.push(row => String(read(row, column)) > value); return this }
   gte (column: string, value: string) { this.filters.push(row => String(read(row, column)) >= value); return this }
   lte (column: string, value: string) { this.filters.push(row => String(read(row, column)) <= value); return this }
   like (column: string, pattern: string) { this.filters.push(row => likeToRegExp(pattern, '').test(String(read(row, column) ?? ''))); return this }
@@ -252,7 +253,7 @@ class Query implements PromiseLike<Result> {
 export const createFakeDb = (seed: Partial<Record<string, Row[]>> = {}): FakeDbType => ({
   tables: {
     documents: [], published_documents: [], document_versions: [], activity_log: [], media: [], profiles: [],
-    publish_log: [], redirects: [],
+    publish_log: [], redirects: [], media_retired: [],
     ...clone(seed) as Record<string, Row[]>
   },
   rpc: {},

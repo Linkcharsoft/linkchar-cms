@@ -17,13 +17,13 @@ test.describe('sign in', () => {
     const console = watchConsole(page)
     await page.goto('/dashboard/login')
     await page.waitForLoadState('networkidle')
-    await page.getByRole('button', { name: 'Ingresar' }).click()
+    await page.getByRole('button', { name: 'Iniciar sesión' }).click()
     await expect(page.locator('form').getByText('Ingresá el email')).toBeVisible()
     await expect(page.locator('form').getByText('Ingresá tu contraseña')).toBeVisible()
 
     await page.locator('#email').fill(QA.super.email)
     await page.locator('#password').fill('nope-nope-1')
-    await page.getByRole('button', { name: 'Ingresar' }).click()
+    await page.getByRole('button', { name: 'Iniciar sesión' }).click()
     await expect(page.locator('.Notice')).toHaveText('Email o contraseña incorrectos.')
     console.expectClean()
   })
@@ -42,7 +42,7 @@ test.describe('sign in', () => {
 
   test('explains why the session ended', async ({ page }) => {
     await page.goto('/dashboard/login?error=sesion')
-    await expect(page.locator('.Notice')).toHaveText('Tu sesión se cerró. Volvé a ingresar.')
+    await expect(page.locator('.Notice')).toHaveText('Tu sesión se cerró. Volvé a iniciar sesión.')
   })
 
   test('answers a recovery request the same way for any email', async ({ page }) => {

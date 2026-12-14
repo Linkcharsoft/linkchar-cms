@@ -2,7 +2,7 @@
 import './MediaLibrary.sass'
 import { Dropdown } from 'primereact/dropdown'
 import { useEffect, useRef, useState } from 'react'
-import { languageName } from '../../../core/i18n/translator'
+import { languageInSentence } from '../../../core/i18n/translator'
 import { useCms, useT } from '../../client/context'
 import { useText } from '../../fields/fieldUtils'
 import CustomButton from '../../primitives/CustomButton/CustomButton'
@@ -13,6 +13,7 @@ import Notice from '../../primitives/Notice/Notice'
 import SearchInput from '../../primitives/SearchInput/SearchInput'
 import SkeletonBlock from '../../primitives/SkeletonBlock/SkeletonBlock'
 import { useNotify } from '../../providers/notify'
+import { navItems } from '../../shell/navigation'
 import MediaDetails from '../MediaDetails/MediaDetails'
 import MediaGrid from '../MediaGrid/MediaGrid'
 import MediaUploader from '../MediaUploader/MediaUploader'
@@ -24,6 +25,8 @@ interface Props {
   header?: { title: string, subtitle: string }
   initialItems?: MediaItemType[]
   initialTotal?: number
+  // Items whose new file the site doesn't show yet.
+  initialReplaced?: string[]
   mode: 'manage' | 'pick'
   accept?: MediaTypeType | 'any'
   multiple?: boolean
@@ -43,6 +46,7 @@ const MediaLibrary = ({
   header,
   initialItems,
   initialTotal = 0,
+  initialReplaced = [],
   mode,
   accept = 'any',
   multiple = false,
@@ -56,9 +60,11 @@ const MediaLibrary = ({
   const notify = useNotify()
   const text = useText()
   const fixedType = accept === 'any' ? undefined : accept
+  const [searchKey, setSearchKey] = useState(0)
   const [query, setQuery] = useState<MediaQueryType>({ type: fixedType, folder: mode === 'pick' ? defaultFolder : undefined })
   const [items, setItems] = useState<MediaItemType[]>(initialItems ?? [])
   const [total, setTotal] = useState(initialTotal)
+  const [replaced, setReplaced] = useState<ReadonlySet<string>>(() => new Set(initialReplaced))
   const [page, setPage] = useState(1)
   const [isLoading, setIsLoading] = useState(!initialItems)
   const [failed, setFailed] = useState(false)
@@ -85,7 +91,7 @@ const MediaLibrary = ({
   const otherLocales = config.locales.filter(locale => locale !== config.defaultLocale)
   const altOptions = [
     { label: t('media.library.altAll'), value: ALL },
-    ...otherLocales.map(locale => ({ value: locale, label: t('media.library.altMissingIn', { languages: languageName(locale, config.panelLocale) }) }))
+    ...otherLocales.map(locale => ({ value: locale, label: t('media.library.altMissingIn', { languages: languageInSentence(locale, config.panelLocale) }) }))
   ]
 
   const load = async (nextQuery: MediaQueryType, nextPage = 1) => {
@@ -96,6 +102,7 @@ const MediaLibrary = ({
       const result = await actions.searchMedia({ ...nextQuery, page: nextPage })
       if (id !== request.current) return
       setItems(current => (nextPage === 1 ? result.items : [...current, ...result.items]))
+      setReplaced(current => new Set([...(nextPage === 1 ? [] : current), ...result.replaced]))
       setTotal(result.total)
       setPage(nextPage)
     } catch {
@@ -162,7 +169,7 @@ const MediaLibrary = ({
           onClick={() => update({ trash: !query.trash })}
         >
           <i className='pi pi-trash' aria-hidden='true' />
-          {query.trash ? t('media.library.backToLibrary') : t('media.library.trash')}
+          {query.trash ? t('media.library.backToLibrary', { media: navItems(config).media.label }) : t('media.library.trash')}
         </CustomButton>
       )}
       {!query.trash && (
@@ -179,40 +186,61 @@ const MediaLibrary = ({
     </>
   )
 
+
+  const initialFolder = mode === 'pick' ? defaultFolder : undefined
+  const activeFilters = (query.folder !== initialFolder ? 1 : 0) + (!fixedType && query.type ? 1 : 0) + (query.missingAlt ? 1 : 0)
+  const clearFilters = () => update({ folder: initialFolder, type: fixedType, missingAlt: undefined })
+  // The search box keeps its own text: a new key empties it along with the query.
+  const clearAll = () => {
+    clearFilters()
+    update({ search: undefined })
+    setSearchKey(key => key + 1)
+  }
+  const filterControls = (
+    <>
+      <Dropdown
+        inputId={`${mode}-media-folder`}
+        aria-label={t('media.texts.folder')}
+        value={query.folder ?? ALL}
+        options={folderOptions}
+        onChange={event => update({ folder: event.value === ALL ? undefined : event.value })}
+      />
+      {!fixedType && (
+        <Dropdown
+          inputId={`${mode}-media-type`}
+          aria-label={t('media.library.fileType')}
+          value={query.type ?? ALL}
+          options={typeOptions}
+          onChange={event => update({ type: event.value === ALL ? undefined : event.value })}
+        />
+      )}
+      {otherLocales.length > 0 && (accept === 'any' || accept === 'image') && (
+        <Dropdown
+          inputId={`${mode}-media-alt`}
+          aria-label={t('media.library.altFilter')}
+          value={query.missingAlt ?? ALL}
+          options={altOptions}
+          onChange={event => update({ missingAlt: event.value === ALL ? undefined : event.value })}
+        />
+      )}
+    </>
+  )
   return (
     <div className='MediaLibrary'>
       {header && <DashboardPageHeader title={header.title} subtitle={header.subtitle} actions={toolbarActions} />}
 
-      <DashboardToolbar data-tour={mode === 'manage' ? 'media-toolbar' : undefined} actions={header ? undefined : toolbarActions}>
+      <DashboardToolbar
+        data-tour={mode === 'manage' ? 'media-toolbar' : undefined}
+        actions={header ? undefined : toolbarActions}
+        {...(mode === 'manage' ? { filters: filterControls, activeFilters, onClearFilters: clearFilters } : {})}
+      >
         <SearchInput
+          key={searchKey}
           placeholder={t('media.library.searchPlaceholder')}
+          compactPlaceholder={mode === 'manage' ? t('ui.search') : undefined}
           onChange={value => update({ search: value?.trim() || undefined })}
         />
-        <Dropdown
-          inputId={`${mode}-media-folder`}
-          aria-label={t('media.texts.folder')}
-          value={query.folder ?? ALL}
-          options={folderOptions}
-          onChange={event => update({ folder: event.value === ALL ? undefined : event.value })}
-        />
-        {!fixedType && (
-          <Dropdown
-            inputId={`${mode}-media-type`}
-            aria-label={t('media.library.fileType')}
-            value={query.type ?? ALL}
-            options={typeOptions}
-            onChange={event => update({ type: event.value === ALL ? undefined : event.value })}
-          />
-        )}
-        {otherLocales.length > 0 && (accept === 'any' || accept === 'image') && (
-          <Dropdown
-            inputId={`${mode}-media-alt`}
-            aria-label={t('media.library.altFilter')}
-            value={query.missingAlt ?? ALL}
-            options={altOptions}
-            onChange={event => update({ missingAlt: event.value === ALL ? undefined : event.value })}
-          />
-        )}
+        {mode === 'pick' && filterControls}
       </DashboardToolbar>
 
       {showUploader && !query.trash && (
@@ -238,6 +266,7 @@ const MediaLibrary = ({
             items={items}
             selectable={mode === 'pick'}
             selectedIds={selected.map(item => item.id)}
+            replacedIds={mode === 'manage' ? replaced : undefined}
             onActivate={activate}
           />
         ) : isLoading ? (
@@ -249,6 +278,9 @@ const MediaLibrary = ({
             <EmptyState
               icon={query.trash ? 'pi pi-trash' : 'pi pi-images'}
               title={query.trash ? t('media.library.trashEmpty') : t('media.library.noMatches')}
+              action={!query.trash && (query.search || activeFilters > 0)
+                ? <CustomButton type='button' variant='secondary' size='sm' onClick={clearAll}>{t('ui.clearSearchAndFilters')}</CustomButton>
+                : undefined}
             />
           )
         )}
@@ -267,6 +299,13 @@ const MediaLibrary = ({
           key={opened.id}
           item={opened}
           canPurge={canPurge}
+          replacePending={replaced.has(opened.id)}
+          onReplaced={(changed, inUse) => setReplaced(current => {
+            const next = new Set(current)
+            if (inUse) next.add(changed.id)
+            else next.delete(changed.id)
+            return next
+          })}
           onHide={() => setOpened(null)}
           onChanged={changed => setItems(current => current.map(item => (item.id === changed.id ? changed : item)))}
           onRemoved={id => {

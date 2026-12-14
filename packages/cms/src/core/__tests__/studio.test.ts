@@ -61,7 +61,7 @@ describe('the home page', () => {
     expect(sections.map(({ key, mark }) => [key, mark?.anchor ?? null])).toEqual([
       ['hero', 'inicio'], ['services', 'servicios'], ['projects', 'proyectos'], ['extra', null], ['seo', null]
     ])
-    expect(usedEntries(cmsConfig, sections)).toEqual([{ id: 'projects', kind: 'collection', label: 'Proyectos' }])
+    expect(usedEntries(cmsConfig, sections)).toEqual([{ id: 'projects', kind: 'collection', label: { es: 'Proyectos', en: 'Projects' } }])
   })
 
   it('blocks publishing until the required fields and translations are there', async () => {
@@ -69,7 +69,7 @@ describe('the home page', () => {
     data.hero.intro = { es: 'Diseñamos casas y espacios de trabajo.', en: '' }
     expect((await validateContent(cmsConfig, fields, data, { mode: 'publish' })).errors).toEqual({
       'hero.cover.es': 'Este campo es obligatorio',
-      'hero.intro.en': 'Falta en Inglés'
+      'hero.intro.en': 'Falta en inglés'
     })
 
     data.hero.cover = { es: ID(1) }
@@ -91,8 +91,8 @@ describe('collections', () => {
   it('name their create buttons in the panel language', () => {
     const posts = getCollection(cmsConfig, 'posts')!
     const categories = getCollection(cmsConfig, 'categories')!
-    expect(collectionNewLabel(posts, textContext(cmsConfig))).toBe('Nuevo artículo')
-    expect(collectionNewLabel(posts, textContext(cmsConfig, 'en'))).toBe('New post')
+    expect(collectionNewLabel(posts, textContext(cmsConfig))).toBe('Crear artículo')
+    expect(collectionNewLabel(posts, textContext(cmsConfig, 'en'))).toBe('Create post')
     expect(collectionNewLabel(categories, textContext(cmsConfig))).toBe('Nueva categoría')
   })
 
@@ -117,7 +117,7 @@ describe('collections', () => {
 
     const changed = { ...project, year: 2024, title: { ...project.title, en: 'The Lake House' } }
     expect(diffContent(cmsConfig, fields, project, changed, { media: {} })).toEqual([
-      { path: 'title.en', label: 'Nombre (Inglés)', current: 'Lake House', version: 'The Lake House' },
+      { path: 'title.en', label: 'Nombre (inglés)', current: 'Lake House', version: 'The Lake House' },
       { path: 'year', label: 'Año', current: '—', version: '2024' }
     ])
   })

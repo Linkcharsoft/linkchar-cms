@@ -9,6 +9,11 @@ vi.mock('../../client/supabase', () => ({ useBrowserSupabase: () => ({ auth: { m
 afterEach(cleanup)
 
 describe('MfaChallengeForm', () => {
+  it('starts with the focus on the code, the only thing the screen asks for', () => {
+    renderPanel(<MfaChallengeForm devices={[{ id: 'factor-1', name: 'Teléfono', createdAt: '2026-12-01T00:00:00Z' }]} />)
+    expect(document.activeElement?.id).toBe('code')
+  })
+
   it('keeps a wrong code selected in its field, with the server notice and no required error', async () => {
     renderPanel(<MfaChallengeForm devices={[{ id: 'factor-1', name: 'Teléfono', createdAt: '2026-12-01T00:00:00Z' }]} />)
     const input = document.getElementById('code') as HTMLInputElement

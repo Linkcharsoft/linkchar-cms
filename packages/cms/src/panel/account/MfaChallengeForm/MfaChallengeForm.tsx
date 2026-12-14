@@ -2,7 +2,7 @@
 import { useFormik } from 'formik'
 import { Dropdown } from 'primereact/dropdown'
 import { InputText } from 'primereact/inputtext'
-import { useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { validateMfaCode } from '../../../core/forms'
 import { safePanelPath } from '../../../core/paths'
 import { useCms, useT } from '../../client/context'
@@ -26,6 +26,9 @@ const MfaChallengeForm = ({ devices, next }: Props) => {
   const [submitError, setSubmitError] = useState<string | null>(null)
   const [navigating, setNavigating] = useState(false)
   const codeInput = useRef<HTMLInputElement>(null)
+
+  // The code is the only thing this screen asks for.
+  useEffect(() => codeInput.current?.focus(), [])
 
   const formik = useFormik<MfaCodeFormType>({
     initialValues: { factorId: devices[0]?.id ?? '', code: '' },

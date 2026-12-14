@@ -1,0 +1,65 @@
+@use '../../theme/mixins' as cms
+
+.ReplaceMediaDialog
+  @include cms.dialog-width(md)
+
+  &__Body
+    display: flex
+    flex-direction: column
+    gap: 12px
+
+  &__Files
+    display: grid
+    grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr)
+    align-items: start
+    gap: 12px
+
+  &__File
+    display: flex
+    flex-direction: column
+    gap: 6px
+    min-width: 0
+    margin: 0
+
+  &__Thumb
+    position: relative
+    display: flex
+    align-items: center
+    justify-content: center
+    aspect-ratio: 4 / 3
+    overflow: hidden
+    border-radius: 12px
+    @include cms.checkerboard()
+
+  &__Image
+    object-fit: contain
+
+  &__Icon
+    font-size: 32px
+    @apply text-cms-primary
+
+  &__Arrow
+    align-self: center
+    margin-bottom: 40px
+    @apply text-cms-ink-400
+
+  &__Caption
+    display: flex
+    flex-direction: column
+    gap: 2px
+    min-width: 0
+
+  &__Name
+    overflow-wrap: anywhere
+    @apply cms-text-semibold-14 text-cms-ink-900
+
+  &__Meta
+    @apply cms-text-regular-12 text-cms-ink-600
+
+  &__Text
+    @apply cms-text-regular-14 text-cms-ink-700
+
+  &__Progress
+    display: flex
+    flex-direction: column
+    gap: 6px

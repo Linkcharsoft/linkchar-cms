@@ -1,5 +1,5 @@
 import { fieldDefinition, textContext } from './config'
-import { languageName } from './i18n/translator'
+import { languageInSentence } from './i18n/translator'
 import { isRecord } from './kinds/shared'
 import { fieldLocalize, leafVariants } from './locales'
 import { sameContent } from './merge'
@@ -37,7 +37,7 @@ const itemSummary = (fields: FieldsRecord, item: unknown, ctx: SummaryContextTyp
 const pick = (value: unknown, parts: string[] | null) =>
   (parts === null ? value : Object.fromEntries(parts.map(part => [part, asRecord(value)[part]])))
 
-// Localized fields differ per locale: "Portada › Título (Inglés)". Shared parts of a button show once.
+// Localized fields differ per locale: "Portada › Título (inglés)". Shared parts of a button show once.
 const leafDiffs = (field: LeafField, a: unknown, b: unknown, ctx: SummaryContextType, path: string, label: string): FieldDiffType[] => {
   const { config } = ctx
   const many = fieldLocalize(config, field) !== false && config.locales.length > 1
@@ -53,7 +53,7 @@ const leafDiffs = (field: LeafField, a: unknown, b: unknown, ctx: SummaryContext
     const current = summarize(field, valueA, ctx)
     const version = summarize(field, valueB, ctx)
     const suffix = many && !(variant.primary && variant.parts === null && typeof fieldLocalize(config, field) === 'object')
-      ? ` (${languageName(locale, config.panelLocale)})`
+      ? ` (${languageInSentence(locale, config.panelLocale)})`
       : ''
     return [{
       path: join(path, variant.path(variant.parts?.length === 1 ? variant.parts[0] : '')),

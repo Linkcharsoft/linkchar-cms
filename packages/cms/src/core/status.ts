@@ -1,12 +1,12 @@
 export type DocumentStatusType = 'hidden' | 'new' | 'published' | 'changed' | 'unpublishing'
 
-// What the panel shows: a pending document that missing content keeps out of the publication reads "Incompleto".
-export type DocumentDisplayStatusType = DocumentStatusType | 'incomplete'
+// What the panel shows: missing content keeps a new document off the site, and a published one as it was.
+export type DocumentDisplayStatusType = DocumentStatusType | 'incomplete' | 'changedIncomplete'
 
-export const DISPLAY_STATUSES: readonly DocumentDisplayStatusType[] = ['hidden', 'new', 'incomplete', 'published', 'changed', 'unpublishing']
+export const DISPLAY_STATUSES: readonly DocumentDisplayStatusType[] = ['hidden', 'new', 'incomplete', 'published', 'changed', 'changedIncomplete', 'unpublishing']
 
 export const displayStatus = (status: DocumentStatusType, incomplete: boolean): DocumentDisplayStatusType =>
-  ((status === 'new' || status === 'changed') && incomplete ? 'incomplete' : status)
+  !incomplete ? status : status === 'new' ? 'incomplete' : status === 'changed' ? 'changedIncomplete' : status
 
 export const isDisplayStatus = (value: unknown): value is DocumentDisplayStatusType =>
   typeof value === 'string' && (DISPLAY_STATUSES as readonly string[]).includes(value)

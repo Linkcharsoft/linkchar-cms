@@ -27,7 +27,7 @@ const deferred = <T,>() => {
   return { promise, resolve, reject }
 }
 
-type ResultType = { items: MediaItemType[], total: number, page: number }
+type ResultType = { items: MediaItemType[], total: number, page: number, replaced: string[] }
 
 const observers: { callback: IntersectionObserverCallback, element: Element | null }[] = []
 
@@ -55,7 +55,7 @@ afterEach(() => {
 })
 
 // Toggling the trash changes the query, which starts a new search.
-const toggleTrash = () => fireEvent.click(screen.getByRole('button', { name: /Papelera|Volver a la librer/ }))
+const toggleTrash = () => fireEvent.click(screen.getByRole('button', { name: /Papelera|Volver a Medios/ }))
 
 describe('MediaLibrary', () => {
   it('shows a skeleton while the picker loads for the first time', async () => {
@@ -63,7 +63,7 @@ describe('MediaLibrary', () => {
     const { container } = renderPanel(<MediaLibrary mode='pick' accept='image' />, { actions: { searchMedia: () => first.promise } as never })
     expect(container.querySelector('.MediaLibrary__Skeleton')).toBeTruthy()
     expect(screen.queryByText('No hay archivos que coincidan.')).toBeNull()
-    await act(async () => first.resolve({ items: [], total: 0, page: 1 }))
+    await act(async () => first.resolve({ items: [], total: 0, page: 1, replaced: [] }))
     expect(container.querySelector('.MediaLibrary__Skeleton')).toBeNull()
     expect(screen.getByText('No hay archivos que coincidan.')).toBeTruthy()
   })
@@ -75,8 +75,23 @@ describe('MediaLibrary', () => {
     expect(live.querySelector('.MediaGrid')).toBeNull()
   })
 
+  it('tags the replaced files the site doesn\'t show yet, and only while managing', async () => {
+    const searchMedia = vi.fn(async () => ({ items: [media(1), media(2)], total: 2, page: 1, replaced: [media(1).id] }))
+    renderPanel(<MediaLibrary mode='manage' initialItems={[media(1), media(2)]} initialTotal={2} initialReplaced={[media(2).id]} />, { actions: { searchMedia } as never })
+    const tagged = () => [...document.querySelectorAll('.MediaGrid__Replaced')].map(tag => tag.closest('button')?.querySelector('.MediaGrid__Name')?.textContent)
+    expect(tagged()).toEqual(['foto-2.webp'])
+    expect(screen.getByRole('button', { name: /Reemplazado/ }).textContent).toContain('foto-2.webp')
+
+    fireEvent.change(screen.getByPlaceholderText('Buscar por nombre o descripción'), { target: { value: 'foto' } })
+    await waitFor(() => expect(tagged()).toEqual(['foto-1.webp']))
+    cleanup()
+
+    renderPanel(<MediaLibrary mode='pick' accept='image' initialItems={[media(1)]} initialTotal={1} initialReplaced={[media(1).id]} />, { actions: { searchMedia } as never })
+    expect(document.querySelector('.MediaGrid__Replaced')).toBeNull()
+  })
+
   it('lets go of the loader when the search fails and offers a retry', async () => {
-    const searchMedia = vi.fn<() => Promise<ResultType>>().mockRejectedValueOnce(new Error('offline')).mockResolvedValueOnce({ items: [media(1)], total: 1, page: 1 })
+    const searchMedia = vi.fn<() => Promise<ResultType>>().mockRejectedValueOnce(new Error('offline')).mockResolvedValueOnce({ items: [media(1)], total: 1, page: 1, replaced: [] })
     renderPanel(<MediaLibrary mode='manage' initialItems={[]} initialTotal={0} />, { actions: { searchMedia } as never })
     toggleTrash()
     expect(await screen.findByText('No pudimos cargar los archivos.')).toBeTruthy()
@@ -95,15 +110,15 @@ describe('MediaLibrary', () => {
     renderPanel(<MediaLibrary mode='manage' initialItems={[]} initialTotal={0} />, { actions: { searchMedia } as never })
     toggleTrash()
     toggleTrash()
-    await act(async () => fast.resolve({ items: [media(2)], total: 1, page: 1 }))
-    await act(async () => slow.resolve({ items: [media(1)], total: 1, page: 1 }))
+    await act(async () => fast.resolve({ items: [media(2)], total: 1, page: 1, replaced: [] }))
+    await act(async () => slow.resolve({ items: [media(1)], total: 1, page: 1, replaced: [] }))
     expect(screen.getByRole('button', { name: /Foto 2/ })).toBeTruthy()
     expect(screen.queryByRole('button', { name: /Foto 1/ })).toBeNull()
     expect(document.querySelector('[aria-busy=true]')).toBeNull()
   })
 
   it('loads the next page when the end of the list comes into view', async () => {
-    const searchMedia = vi.fn(async ({ page }: { page: number }) => ({ items: [media(page + 1)], total: 3, page }))
+    const searchMedia = vi.fn(async ({ page }: { page: number }) => ({ items: [media(page + 1)], total: 3, page, replaced: [] }))
     renderPanel(<MediaLibrary mode='manage' initialItems={[media(1)]} initialTotal={3} />, { actions: { searchMedia } as never })
     const sentinel = screen.getByRole('button', { name: 'Cargar más' }).parentElement
     await waitFor(() => expect(observers.at(-1)?.element).toBe(sentinel))

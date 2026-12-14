@@ -55,7 +55,11 @@ export const formatList = (locale: string, items: string[], type: Intl.ListForma
 export const listParts = (locale: string, items: string[], type: Intl.ListFormatType = 'conjunction') =>
   new Intl.ListFormat(locale, { type }).formatToParts(items)
 
+// Inside a sentence each language keeps its own casing: "en inglés", but "in English".
+export const languageInSentence = (language: string, displayLocale: string): string =>
+  new Intl.DisplayNames([displayLocale], { type: 'language' }).of(language) ?? language
+
 export const languageName = (language: string, displayLocale: string): string => {
-  const name = new Intl.DisplayNames([displayLocale], { type: 'language' }).of(language) ?? language
+  const name = languageInSentence(language, displayLocale)
   return name.charAt(0).toLocaleUpperCase(displayLocale) + name.slice(1)
 }

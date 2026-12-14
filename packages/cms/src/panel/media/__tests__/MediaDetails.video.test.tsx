@@ -21,12 +21,22 @@ describe('MediaDetails for a video', () => {
     expect(player.getAttribute('src')).toBe(video.url)
     expect(player.getAttribute('preload')).toBe('metadata')
     expect(screen.getByText(/12\.0 MB · 1280×720px · dura 1:05/)).toBeTruthy()
-    expect(screen.getByText(/1\.000 reproducciones completas ≈ 11,7 GB de egreso/)).toBeTruthy()
+    expect(screen.getByText(/1\.000 reproducciones completas usan ≈ 11,7 GB de tráfico/)).toBeTruthy()
     expect(screen.getByText('Falta la portada')).toBeTruthy()
     expect(screen.getByRole('button', { name: 'Elegir portada' })).toBeTruthy()
     expect(screen.getByRole('button', { name: 'Capturar fotograma' })).toBeTruthy()
     expect(screen.queryByRole('button', { name: 'Quitar portada' })).toBeNull()
     await waitFor(() => expect(screen.getByText('No se usa en ningún contenido.')).toBeTruthy())
+  })
+
+  it('leaves the traffic estimate to the technical roles', async () => {
+    renderPanel(
+      <MediaDetails item={video} canPurge={false} onChanged={vi.fn()} onRemoved={vi.fn()} onHide={vi.fn()} />,
+      { actions: { getMediaUsage: async () => [] } as never },
+      { role: 'editor', canPublish: true }
+    )
+    await waitFor(() => expect(screen.getByText('No se usa en ningún contenido.')).toBeTruthy())
+    expect(screen.queryByText(/reproducciones completas/)).toBeNull()
   })
 
   it('saves the poster with the texts, and drops it when removed', async () => {

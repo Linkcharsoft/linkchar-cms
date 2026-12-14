@@ -3,6 +3,7 @@ import './ActivityTable.sass'
 import Link from 'next/link'
 import { usePathname, useRouter, useSearchParams } from 'next/navigation'
 import { Calendar } from 'primereact/calendar'
+import { Checkbox } from 'primereact/checkbox'
 import { Column } from 'primereact/column'
 import { DataTable } from 'primereact/datatable'
 import { Dropdown } from 'primereact/dropdown'
@@ -28,6 +29,9 @@ interface Props {
   userId: string
   from: string
   to: string
+  logins: boolean
+  // Nothing matched, but sign-ins in the same range would.
+  loginsHidden: boolean
 }
 
 const ALL = 'all'
@@ -44,13 +48,14 @@ const fromDay = (day: string) => {
 
 const dateTemplate = (row: ActivityRowType) => <DateCell value={row.createdAt} />
 
-const ActivityTable = ({ items, total, page, pageSize, users, group, userId, from, to }: Props) => {
+const ActivityTable = ({ items, total, page, pageSize, users, group, userId, from, to, logins, loginsHidden }: Props) => {
   const translator = useT()
   const { t } = translator
   const router = useRouter()
   const pathname = usePathname()
   const searchParams = useSearchParams()
-  const filtered = !!(group || userId || from || to)
+  const loginsParam = searchParams.get('ingresos')
+  const filtered = !!(group || userId || from || to || loginsParam)
   // The first day picked, until a second one completes the range or the calendar closes (one day alone).
   const [picking, setPicking] = useState<Date | null>(null)
 
@@ -66,6 +71,10 @@ const ActivityTable = ({ items, total, page, pageSize, users, group, userId, fro
     const query = params.toString()
     router.push(`${pathname}${query ? `?${query}` : ''}` as Route)
   }
+
+  // The account group includes sign-ins by itself: only turning them off there goes in the URL.
+  const includeLogins = (checked: boolean) =>
+    updateQuery({ ingresos: group === 'account' ? (checked ? undefined : '0') : (checked ? '1' : undefined) })
 
   const actionTemplate = (row: ActivityRowType) => {
     const detail = activityDetail(row.action, row.details, translator)
@@ -93,7 +102,7 @@ const ActivityTable = ({ items, total, page, pageSize, users, group, userId, fro
           aria-label={t('activityScreen.actionType')}
           value={group || ALL}
           options={groupOptions}
-          onChange={event => updateQuery({ accion: event.value === ALL ? undefined : event.value })}
+          onChange={event => updateQuery({ accion: event.value === ALL ? undefined : event.value, ...(loginsParam === '0' ? { ingresos: undefined } : {}) })}
         />
         {users.length > 1 && (
           <Dropdown
@@ -126,6 +135,10 @@ const ActivityTable = ({ items, total, page, pageSize, users, group, userId, fro
             updateQuery({ desde: toDay(picking), hasta: toDay(picking) })
           }}
         />
+        <span className='ActivityTable__Logins'>
+          <Checkbox inputId='activity-logins' checked={logins} onChange={event => includeLogins(!!event.checked)} />
+          <label htmlFor='activity-logins'>{t('activityScreen.includeLogins')}</label>
+        </span>
         {filtered && (
           <CustomButton type='button' variant='ghost' size='sm' onClick={() => router.push(pathname as Route)}>
             {t('activityScreen.clear')}
@@ -138,7 +151,16 @@ const ActivityTable = ({ items, total, page, pageSize, users, group, userId, fro
         breakpoint='767px'
         value={items}
         dataKey='id'
-        emptyMessage={<EmptyState compact icon='pi pi-history' title={t('activityScreen.noMatches')} />}
+        emptyMessage={(
+          <EmptyState
+            compact
+            icon='pi pi-history'
+            title={t('activityScreen.noMatches')}
+            action={loginsHidden ? (
+              <CustomButton type='button' variant='secondary' size='sm' onClick={() => includeLogins(true)}>{t('activityScreen.includeLogins')}</CustomButton>
+            ) : undefined}
+          />
+        )}
         className='ActivityTable__Table'
       >
         <Column header={t('activityScreen.columns.date')} body={dateTemplate} className='ActivityTable__DateColumn' />

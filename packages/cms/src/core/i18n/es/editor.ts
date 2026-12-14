@@ -4,12 +4,16 @@ const editor = {
     previewNeedsUrl: 'Completá la URL para ver la vista previa',
     previewNeedsUrlIn: 'Completá la URL en {language} para ver la vista previa',
     reviewAndPublish: 'Revisar y publicar',
+    seeMissing: 'Ver qué falta',
+    noChangesToPublish: 'Sin cambios para publicar',
+    closePreview: 'Cerrar vista previa',
+    moreActions: 'Más acciones',
     missing: 'Para publicar falta completar:',
     missingMore: ' y {count} más',
-    resolveFirst: 'Primero resolvé los cambios sin guardar',
+    resolveFirst: 'Hay cambios que todavía no se guardaron. Esperá a que diga "Guardado" (o tocá Reintentar) y volvé a intentar.',
     someoneSaved: 'Otra persona guardó cambios',
     reloadAndRetry: 'Recargá la página y volvé a intentar.',
-    couldNotFinish: 'No se pudo completar',
+    couldNotFinish: 'No pudimos terminar',
     language: 'Idioma',
     languageHelp: 'Los textos se cargan por idioma. Imágenes y archivos usan los originales salvo que elijas otros; links y opciones son iguales en todos.',
     languageMissing: { one: 'falta {count}', other: 'faltan {count}' },
@@ -17,11 +21,11 @@ const editor = {
     discardSection: {
       header: 'Volver a lo publicado: {label}',
       message: '{label} vuelve a ser igual a lo publicado. El resto de la página no cambia y lo que hay ahora queda guardado en el historial.',
-      accept: 'Descartar cambios',
+      accept: 'Volver a lo publicado',
       done: '{label}: cambios descartados'
     },
     autosave: {
-      idle: 'Sin cambios',
+      idle: 'Todo guardado',
       pending: 'Cambios sin guardar',
       saving: 'Guardando…',
       saved: 'Guardado',
@@ -29,7 +33,7 @@ const editor = {
       partial: 'Guardado, salvo la URL: ya la usa otro contenido',
       invalid: 'Hay campos para corregir',
       conflict: 'Otra persona guardó cambios',
-      error: 'No se pudo guardar',
+      error: 'No pudimos guardar',
       retry: 'Reintentar'
     },
     conflict: {
@@ -38,20 +42,22 @@ const editor = {
       text: 'Mientras editabas, alguien más guardó cambios{parts}{time}. Para no pisar su trabajo, tus últimos cambios no se aplicaron.',
       parts: ' en {parts}',
       time: ' ({time})',
-      kept: 'Tu versión quedó guardada en el historial del contenido, así que no se pierde nada.'
+      kept: 'Tu versión quedó guardada en el historial del contenido, así que no se pierde nada.',
+      textNamed: '{name} guardó cambios{parts}{time} mientras editabas. Para no pisar su trabajo, tus últimos cambios no se aplicaron.',
+      seeMine: 'Ver mi versión en el historial'
     },
     document: {
       thisContent: 'Este contenido',
-      visibilityFailed: 'No se pudo cambiar la visibilidad',
+      visibilityFailed: 'No pudimos cambiar si se muestra en el sitio. Revisá tu conexión y volvé a intentar.',
       willShow: 'Se va a mostrar en el sitio',
       willHide: 'Se va a ocultar del sitio',
       nextPublish: 'El cambio se aplica en la próxima publicación.',
       trashHeader: 'Mandar a la papelera',
-      trashMessage: '{name} se va a la papelera. Podés restaurarlo desde ahí durante 30 días. Si está publicado, se quita del sitio en la próxima publicación.',
+      trashMessage: '{name} se va a la papelera. Podés recuperarlo desde ahí durante 30 días. Si está publicado, se quita del sitio en la próxima publicación.',
       usedBy: 'Lo usan estos contenidos, que al publicar van a quedar sin él:',
-      trashFailed: 'No se pudo mandar a la papelera',
-      trashed: 'Enviado a la papelera',
-      duplicateFailed: 'No se pudo duplicar',
+      trashFailed: 'No pudimos mandarlo a la papelera. Revisá tu conexión y volvé a intentar.',
+      trashed: 'Se mandó a la papelera',
+      duplicateFailed: 'No pudimos duplicarlo',
       duplicate: 'Duplicar',
       duplicateNamed: 'Duplicar {name}',
       trash: 'Papelera',
@@ -80,6 +86,7 @@ const editor = {
     },
     previewPane: {
       size: 'Tamaño de pantalla',
+      resize: 'Ancho de la vista previa',
       open: 'Abrir en otra pestaña',
       frame: 'Vista previa del sitio con los cambios sin publicar',
       frameIn: 'Vista previa del sitio en {language} con los cambios sin publicar',
@@ -100,7 +107,7 @@ const editor = {
         publish: 'Versión publicada',
         restore: 'Borrador antes de restaurar',
         discard: 'Borrador antes de descartar cambios',
-        conflict: 'Versión no guardada por un conflicto',
+        conflict: 'Tu versión, guardada aparte (otra persona editó a la vez)',
         checkpoint: 'Guardado automático'
       },
       thePage: 'La página',
@@ -141,8 +148,9 @@ const editor = {
     },
     chooseOne: 'Elegí una opción',
     chooseMany: 'Elegí una o más opciones',
+    allOptions: 'Todas las opciones',
     regenerateSlug: 'Generar de nuevo',
-    slugPublished: 'La dirección ya está publicada: cambiarla deja un redireccionamiento desde la anterior.',
+    slugPublished: 'Esta URL ya está publicada: si la cambiás, quien entre por la anterior llega igual a la nueva.',
     issues: { one: '{count} campo por revisar', other: '{count} campos por revisar' },
     counter: '{count} de {max} caracteres',
     placeholders: {
@@ -165,7 +173,7 @@ const editor = {
     link: {
       kinds: {
         entry: 'Página del sitio',
-        internal: 'Otra dirección',
+        internal: 'URL del sitio',
         external: 'Sitio externo',
         email: 'Email',
         tel: 'Teléfono',
@@ -195,8 +203,8 @@ const editor = {
       item: '{label} {number}',
       full: 'Ya hay {max}: quitá uno para agregar otro',
       atMin: 'Tiene que haber al menos {min}',
-      expandAll: 'Expandir todo',
-      collapseAll: 'Colapsar todo',
+      expandAll: 'Abrir todo',
+      collapseAll: 'Cerrar todo',
       removeHeader: 'Borrar elemento',
       removeMessage: '¿Borrar "{title}"?',
       remove: 'Borrar'
@@ -207,7 +215,9 @@ const editor = {
       removeMessage: '¿Borrar el bloque "{title}"?',
       empty: 'Sin contenido todavía',
       fallback: 'Bloque',
-      unknown: 'Bloque "{type}", que ya no existe en el esquema: solo se puede borrar'
+      unknownTitle: 'Bloque que ya no se usa',
+      removeUnknownMessage: '¿Borrar el bloque que ya no se usa?',
+      unknown: 'El sitio ya no lo muestra y no se puede editar. Podés borrarlo.'
     },
     sortable: {
       move: 'Mover {title}',

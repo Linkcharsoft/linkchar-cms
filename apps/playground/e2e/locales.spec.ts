@@ -1,8 +1,8 @@
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
-import { expect, test } from '@playwright/test'
 import { admin, QA } from './support/db'
 import { autosaved, signIn, toast, watchConsole } from './support/panel'
+import { expect, test } from './support/test'
 import type { Page } from '@playwright/test'
 
 const HOME = 'c0000000-0000-0000-0000-000000000001'
@@ -56,31 +56,30 @@ const insertSpanishPost = async () => (await admin.from('documents').insert({
   data: { title: { es: 'E2E Solo en español', en: '' }, slug: { es: 'e2e-solo-espanol', en: '' }, body: { es: doc('Hola'), en: null } }
 }).select('id').single()).data!.id as string
 
-test('the language selector and the page outline count what is missing per language', async ({ page }) => {
+test('the language selector and the page outline count what is missing per language', async ({ page, cleanup }) => {
   const post = await insertSpanishPost()
   const draft = await read('documents', HOME)
   await updateHome(draft, data => {
     data.hero.title = { es: 'Arquitectura que se habita', en: '' }
   })
 
-  try {
-    await signIn(page, QA.super.email)
-    await openEditor(page, `/dashboard/colecciones/posts/${post}`)
-    const selector = page.getByTestId('editor-locale')
-    await expect(selector).toContainText('Español')
-    await expect(selector).toContainText('completo')
-    await selector.click()
-    await expect(page.getByRole('option', { name: /Inglés/ })).toContainText('faltan 3')
-    await page.keyboard.press('Escape')
-
-    await openEditor(page, '/dashboard/paginas/home')
-    const hero = page.locator('.PageOutline__Item').filter({ hasText: 'Portada' })
-    await expect(hero).toContainText('EN 1')
-    await expect(page.locator('.PageOutline__Item').filter({ hasText: 'Servicios' })).not.toContainText('EN')
-  } finally {
+  cleanup(async () => {
     await admin.from('documents').delete().eq('id', post)
     await admin.from('documents').update({ data: draft.data }).eq('id', HOME)
-  }
+  })
+  await signIn(page, QA.super.email)
+  await openEditor(page, `/dashboard/colecciones/posts/${post}`)
+  const selector = page.getByTestId('editor-locale')
+  await expect(selector).toContainText('Español')
+  await expect(selector).toContainText('completo')
+  await selector.click()
+  await expect(page.getByRole('option', { name: /Inglés/ })).toContainText('faltan 3')
+  await page.keyboard.press('Escape')
+
+  await openEditor(page, '/dashboard/paginas/home')
+  const hero = page.locator('.PageOutline__Item').filter({ hasText: 'Portada' })
+  await expect(hero).toContainText('EN 1')
+  await expect(page.locator('.PageOutline__Item').filter({ hasText: 'Servicios' })).not.toContainText('EN')
 })
 
 test('while translating, shared values say so and translations show the original', async ({ page }) => {
@@ -96,7 +95,7 @@ test('while translating, shared values say so and translations show the original
   await expect(page.locator('.LocaleOriginal')).toHaveCount(0)
 })
 
-test('each missing item in Publish opens its field in its language', async ({ page }) => {
+test('each missing item in Publish opens its field in its language', async ({ page, cleanup }) => {
   const console = watchConsole(page)
   const post = await insertSpanishPost()
   const draft = await read('documents', HOME)
@@ -105,25 +104,24 @@ test('each missing item in Publish opens its field in its language', async ({ pa
     items[1] = { ...items[1], name: { es: 'Interiores', en: '' } }
   })
 
-  try {
-    await signIn(page, QA.super.email)
-    await openEditor(page, '/dashboard/publicar')
-    await page.locator('[data-tour=publish-pending] li').filter({ hasText: 'E2E Solo en español' }).getByRole('link', { name: 'Título (Inglés)' }).click()
-    await expect(page).toHaveURL(new RegExp(`/posts/${post}\\?locale=en#title$`))
-    await expect(page.getByTestId('editor-locale')).toContainText('Inglés')
-    await expect(page.locator('#cms-title')).toBeFocused()
-
-    await openEditor(page, '/dashboard/publicar')
-    await page.locator('[data-tour=publish-pending] li').filter({ hasText: 'Inicio' }).getByRole('link', { name: /Nombre \(Inglés\)/ }).click()
-    await expect(page.locator('#cms-services-items-1-name')).toBeFocused()
-    console.expectClean()
-  } finally {
+  cleanup(async () => {
     await admin.from('documents').delete().eq('id', post)
     await admin.from('documents').update({ data: draft.data }).eq('id', HOME)
-  }
+  })
+  await signIn(page, QA.super.email)
+  await openEditor(page, '/dashboard/publicar')
+  await page.locator('[data-tour=publish-pending] li').filter({ hasText: 'E2E Solo en español' }).getByRole('link', { name: 'Título (inglés)' }).click()
+  await expect(page).toHaveURL(new RegExp(`/posts/${post}\\?locale=en#title$`))
+  await expect(page.getByTestId('editor-locale')).toContainText('Inglés')
+  await expect(page.locator('#cms-title')).toBeFocused()
+
+  await openEditor(page, '/dashboard/publicar')
+  await page.locator('[data-tour=publish-pending] li').filter({ hasText: 'Inicio' }).getByRole('link', { name: /Nombre \(inglés\)/ }).click()
+  await expect(page.locator('#cms-services-items-1-name')).toBeFocused()
+  console.expectClean()
 })
 
-test('another language can use its own image and go back to the original', async ({ page }) => {
+test('another language can use its own image and go back to the original', async ({ page, cleanup }) => {
   const original = await upload('e2e-original', { es: 'E2E Fachada', en: 'E2E Front' })
   const english = await upload('e2e-english', { es: 'E2E Patio', en: 'E2E Courtyard' })
   const [draft, live] = await Promise.all([read('documents', HOME), read('published_documents', HOME)])
@@ -131,75 +129,69 @@ test('another language can use its own image and go back to the original', async
     data.hero.cover = { es: original }
   })
 
-  try {
-    await signIn(page, QA.super.email)
-    await openEditor(page, '/dashboard/paginas/home?locale=en')
-    const cover = page.locator('.InputContainer').filter({ hasText: 'Imagen de portada' })
-    await expect(cover).toContainText('Igual que en Español')
-    await cover.getByRole('button', { name: /Usar otra imagen para Inglés/ }).click()
-    await page.locator('.MediaGrid').getByRole('button', { name: /e2e-english/ }).click()
-    await page.getByRole('button', { name: 'Usar archivo' }).click()
-    await expect(cover).toContainText('Solo para Inglés')
-    await autosaved(page)
-    expect(await homeCover()).toEqual({ es: original, en: english })
+  cleanup(() => restore(draft, live))
+  await signIn(page, QA.super.email)
+  await openEditor(page, '/dashboard/paginas/home?locale=en')
+  const cover = page.locator('.InputContainer').filter({ hasText: 'Imagen de portada' })
+  await expect(cover).toContainText('Igual que en español')
+  await cover.getByRole('button', { name: /Usar otra imagen para inglés/ }).click()
+  await page.locator('.MediaGrid').getByRole('button', { name: /e2e-english/ }).click()
+  await page.getByRole('button', { name: 'Usar archivo' }).click()
+  await expect(cover).toContainText('Solo para inglés')
+  await autosaved(page)
+  expect(await homeCover()).toEqual({ es: original, en: english })
 
-    await openEditor(page, '/dashboard/publicar')
-    await page.locator('[data-tour=publish-button]').click()
-    await page.locator('.ConfirmAction').getByRole('button', { name: 'Publicar' }).click()
-    await toast(page, 'Cambios publicados')
-    await expect.poll(async () => {
-      await page.goto('/en')
-      return page.locator('main img').getAttribute('alt')
-    }, { timeout: 20_000 }).toBe('E2E Courtyard')
-    await page.goto('/')
-    await expect(page.locator('main img')).toHaveAttribute('alt', 'E2E Fachada')
+  await openEditor(page, '/dashboard/publicar')
+  await page.locator('[data-tour=publish-button]').click()
+  await page.locator('.ConfirmAction').getByRole('button', { name: 'Publicar' }).click()
+  await toast(page, 'Publicación en marcha')
+  await expect.poll(async () => {
+    await page.goto('/en')
+    return page.locator('main img').getAttribute('alt')
+  }, { timeout: 20_000 }).toBe('E2E Courtyard')
+  await page.goto('/')
+  await expect(page.locator('main img')).toHaveAttribute('alt', 'E2E Fachada')
 
-    await openEditor(page, '/dashboard/paginas/home?locale=en')
-    await page.getByRole('button', { name: 'Volver a la original' }).click()
-    await expect(cover).toContainText('Igual que en Español')
-    await autosaved(page)
-    expect(await homeCover()).toEqual({ es: original })
-  } finally {
-    await restore(draft, live)
-  }
+  await openEditor(page, '/dashboard/paginas/home?locale=en')
+  await page.getByRole('button', { name: 'Volver a la original' }).click()
+  await expect(cover).toContainText('Igual que en español')
+  await autosaved(page)
+  expect(await homeCover()).toEqual({ es: original })
 })
 
-test('Media and image fields point at the alt text missing in a language', async ({ page }) => {
+test('Media and image fields point at the alt text missing in a language', async ({ page, cleanup }) => {
   const lacking = await upload('e2e-sin-alt', { es: 'E2E Escalera' })
   await upload('e2e-con-alt', { es: 'E2E Ventana', en: 'E2E Window' })
   const draft = await read('documents', HOME)
 
-  try {
-    await signIn(page, QA.super.email)
-    await openEditor(page, '/dashboard/media')
-    await expect(page.locator('.MediaGrid li').filter({ hasText: 'e2e-sin-alt' })).toContainText('Sin alt: EN')
-    await expect(page.locator('.MediaGrid li').filter({ hasText: 'e2e-con-alt' })).not.toContainText('Sin alt')
-    await page.locator('[data-pc-name=dropdown]').filter({ has: page.locator('#manage-media-alt') }).click()
-    await page.getByRole('option', { name: 'Sin texto alternativo en Inglés' }).click()
-    await expect(page.locator('.MediaGrid li').filter({ hasText: 'e2e-con-alt' })).toHaveCount(0)
-    await expect(page.locator('.MediaGrid li').filter({ hasText: 'e2e-sin-alt' })).toHaveCount(1)
+  cleanup(() => admin.from('documents').update({ data: draft.data }).eq('id', HOME))
+  await signIn(page, QA.super.email)
+  await openEditor(page, '/dashboard/media')
+  await expect(page.locator('.MediaGrid li').filter({ hasText: 'e2e-sin-alt' })).toContainText('Falta texto alternativo')
+  await expect(page.locator('.MediaGrid li').filter({ hasText: 'e2e-con-alt' })).not.toContainText('Falta texto alternativo')
+  await page.locator('[data-pc-name=dropdown]').filter({ has: page.locator('#manage-media-alt') }).click()
+  await page.getByRole('option', { name: 'Sin texto alternativo en inglés' }).click()
+  await expect(page.locator('.MediaGrid li').filter({ hasText: 'e2e-con-alt' })).toHaveCount(0)
+  await expect(page.locator('.MediaGrid li').filter({ hasText: 'e2e-sin-alt' })).toHaveCount(1)
 
-    await updateHome(draft, data => {
-      data.hero.cover = { es: lacking }
-    })
-    await openEditor(page, '/dashboard/paginas/home?locale=en')
-    await page.getByTestId('editor-locale').click()
-    await expect(page.getByRole('option', { name: /Inglés/ })).toContainText('falta 1')
-    await page.keyboard.press('Escape')
-    const cover = page.locator('.InputContainer').filter({ hasText: 'Imagen de portada' })
-    await expect(cover).toContainText('Falta el texto alternativo en Inglés.')
-    await cover.getByRole('button', { name: 'Completar el texto alternativo en Inglés' }).click()
-    await expect(page.locator('#media-alt-en')).toBeFocused()
-  } finally {
-    await admin.from('documents').update({ data: draft.data }).eq('id', HOME)
-  }
+  await updateHome(draft, data => {
+    data.hero.cover = { es: lacking }
+  })
+  await openEditor(page, '/dashboard/paginas/home?locale=en')
+  await page.getByTestId('editor-locale').click()
+  await expect(page.getByRole('option', { name: /Inglés/ })).toContainText('falta 1')
+  await page.keyboard.press('Escape')
+  const cover = page.locator('.InputContainer').filter({ hasText: 'Imagen de portada' })
+  await expect(cover).toContainText('Falta el texto alternativo en inglés.')
+  await cover.getByRole('button', { name: 'Completar el texto alternativo en inglés' }).click()
+  await expect(page.locator('#media-alt-en')).toBeFocused()
 })
 
 test('the preview follows the language being edited', async ({ page }) => {
   await signIn(page, QA.super.email)
   await openEditor(page, '/dashboard/paginas/about?locale=en')
   await page.getByRole('button', { name: 'Vista previa' }).click()
-  const frame = page.getByTitle('Vista previa del sitio en Inglés con los cambios sin publicar')
+  const frame = page.getByTitle('Vista previa del sitio en inglés con los cambios sin publicar')
   await expect(frame).toHaveAttribute('src', /path=%2Fen%2Fstudio/)
-  await expect(page.frameLocator('iframe[title*="Inglés"]').getByRole('heading', { level: 1 })).toHaveText('A studio in the north')
+  await expect(page.frameLocator('iframe[title*="inglés"]').getByRole('heading', { level: 1 })).toHaveText('A studio in the north')
 })

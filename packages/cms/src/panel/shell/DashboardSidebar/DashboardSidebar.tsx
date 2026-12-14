@@ -56,6 +56,7 @@ const DashboardSidebar = ({ groups, brand }: Props) => {
           ref={toggle}
           type='button'
           className='DashboardSidebar__Toggle'
+          data-tour='nav-menu'
           aria-label={isOpen ? t('shell.closeMenu') : t('shell.openMenu')}
           aria-expanded={isOpen}
           aria-controls='cms-panel-nav'
@@ -79,6 +80,7 @@ const DashboardSidebar = ({ groups, brand }: Props) => {
                         href={item.href as Route}
                         aria-current={active ? 'page' : undefined}
                         className={classNames('DashboardSidebar__Item', { 'DashboardSidebar__Item--Active': active })}
+                        prefetch={item.external ? false : undefined}
                         target={item.external ? '_blank' : undefined}
                         rel={item.external ? 'noopener noreferrer' : undefined}
                         onClick={() => setIsOpen(false)}

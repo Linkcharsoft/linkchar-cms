@@ -13,7 +13,7 @@ interface Props {
 
 const param = (value: string | string[] | undefined) => (Array.isArray(value) ? value[0] : value) ?? ''
 
-// Query params keep Hologramas' Spanish names (accion, usuario, desde, hasta, pagina) so saved links keep working.
+// Query params keep Hologramas' Spanish names (accion, usuario, desde, hasta, pagina, ingresos) so saved links work.
 export const activityRoute = (cms: CmsServerType) => {
   const metadata: Metadata = { title: navItems(cms.config).activity.label }
 
@@ -27,12 +27,15 @@ export const activityRoute = (cms: CmsServerType) => {
     const userId = param(query.usuario)
     const from = param(query.desde)
     const to = param(query.hasta)
-    const { items, total, page, users } = await cms.queries.listActivity({
+    const loginsParam = param(query.ingresos)
+    const logins = loginsParam === '1' || (group === 'account' && loginsParam !== '0')
+    const { items, total, page, users, loginsHidden } = await cms.queries.listActivity({
       group,
       userId: userId || undefined,
       from: from || undefined,
       to: to || undefined,
-      page: Number(param(query.pagina)) || 1
+      page: Number(param(query.pagina)) || 1,
+      logins
     })
 
     return (
@@ -49,6 +52,8 @@ export const activityRoute = (cms: CmsServerType) => {
             userId={userId}
             from={from}
             to={to}
+            logins={logins}
+            loginsHidden={loginsHidden}
           />
         </section>
       </main>

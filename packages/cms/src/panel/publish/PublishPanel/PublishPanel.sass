@@ -44,6 +44,24 @@
   &__GroupTitle
     @apply cms-text-semibold-14 text-cms-ink-700
 
+  &__GroupNote
+    @apply cms-text-regular-14 text-cms-ink-600
+
+  &__Thumb
+    position: relative
+    display: flex
+    flex-shrink: 0
+    align-items: center
+    justify-content: center
+    width: 40px
+    height: 40px
+    overflow: hidden
+    border-radius: 8px
+    @apply bg-cms-primary-50 text-cms-primary
+
+  &__ThumbImage
+    object-fit: cover
+
   &__GroupActions
     display: flex
     gap: 4px
@@ -167,6 +185,29 @@
   &__Details
     summary
       cursor: pointer
+
+  &__SummaryTags
+    display: inline-flex
+    flex-wrap: wrap
+    gap: 6px
+    margin-left: 8px
+    vertical-align: middle
+
+  &__Support
+    display: flex
+    flex-direction: column
+    align-items: flex-start
+    gap: 4px
+    @apply cms-text-regular-14 text-cms-ink-700
+
+    summary
+      cursor: pointer
+      border-radius: 4px
+      @apply cms-text-semibold-14 text-cms-ink-800
+      @include cms.focus-ring
+
+  &__SupportDetail
+    overflow-wrap: anywhere
 
   &__Detail
     margin-top: 4px

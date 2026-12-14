@@ -16,9 +16,10 @@ import { requireRole } from './auth'
 import { authorNames } from './authors'
 import { getDocumentUsageRows, getRelationLabels, titleOf } from './documents'
 import { incompleteIds, mediaChecksOf, missingItems } from './incomplete'
-import { describeUsage } from './media'
+import { describeUsage, getReplacedMedia } from './media'
 import type { CmsContextType } from './context'
 import type { MissingItemType } from './incomplete'
+import type { ReplacedMediaType } from './media'
 import type { MessageKeyType } from '../core/i18n/types'
 import type { BuildErrorCodeType, BuildEventStatusType, BuildEventType, BuildStatusType, PublishCircuitType, SettleRowType } from '../core/publish'
 import type { SelectionDependencyType, UrlConflictType } from '../core/publishSelection'
@@ -76,6 +77,8 @@ export interface PublishRecordType {
   // Reported by the simulated build: no site was built.
   simulated: boolean
   items: { id: string, title: string | null, action: 'publish' | 'unpublish' }[]
+  // Files replaced in Media that went out with it, by their name at the time.
+  replaced?: { id: string, name: string }[]
 }
 
 type StatusRowType = { id: string | null, type: string | null, data: unknown, deleted_at: string | null, slugs?: unknown }
@@ -229,7 +232,7 @@ const addUsageWarnings = async (ctx: CmsContextType, changes: PendingChangeType[
 }
 
 export interface PendingCountsType {
-  // Changes the next publish takes: ready documents and removals.
+  // Changes the next publish takes: ready documents, removals and the files replaced in Media.
   ready: number
   // Pending documents that missing content keeps out.
   incomplete: number
@@ -238,14 +241,16 @@ export interface PendingCountsType {
 const COUNT_LIMIT = 200
 
 export const getPendingCounts = async (ctx: CmsContextType): Promise<PendingCountsType> => {
-  const { data, count } = await ctx.db.from('document_status').select('id, type, data, status', { count: 'exact' })
-    .eq('pending', true).in('type', entryIds(ctx.config)).limit(COUNT_LIMIT)
+  const [{ data, count }, replaced] = await Promise.all([
+    ctx.db.from('document_status').select('id, type, data, status', { count: 'exact' }).eq('pending', true).in('type', entryIds(ctx.config)).limit(COUNT_LIMIT),
+    getReplacedMedia(ctx)
+  ])
   const rows = data ?? []
   const total = count ?? rows.length
   // The header asks on every navigation: past the limit, checking each document would cost more than it tells.
-  if (total > COUNT_LIMIT) return { ready: total, incomplete: 0 }
+  if (total > COUNT_LIMIT) return { ready: total + replaced.length, incomplete: 0 }
   const incomplete = await incompleteIds(ctx, rows)
-  return { ready: total - incomplete.size, incomplete: incomplete.size }
+  return { ready: total - incomplete.size + replaced.length, incomplete: incomplete.size }
 }
 
 export const getPendingCount = async (ctx: CmsContextType) => {
@@ -254,6 +259,13 @@ export const getPendingCount = async (ctx: CmsContextType) => {
 }
 
 type LogItemType = { id: string, type: string, action: 'publish' | 'unpublish' }
+
+type LogMediaType = { id: string, name: string }
+
+const replacedLog = (replaced: ReplacedMediaType[]): LogMediaType[] => replaced.map(item => ({ id: item.id, name: item.filename }))
+
+const mediaOf = (value: unknown): LogMediaType[] =>
+  (Array.isArray(value) ? value : []).flatMap(item => (typeof item?.id === 'string' && typeof item?.name === 'string' ? [{ id: item.id, name: item.name }] : []))
 
 type BuiltRowType = { id: number, build_status: string, build_stamp: string | null, built_at: string | null, requested_at: string, error_code?: string | null }
 
@@ -331,7 +343,8 @@ export const getPublishHistory = async (ctx: CmsContextType, limit = 10): Promis
     retryOf: row.retry_of,
     simulated: isSimulatedJob(row.job_id),
     // A purged document has no title left: the panel names it as deleted.
-    items: itemsOf(row.items).map(item => ({ id: item.id, action: item.action, title: titles[item.id] ?? null }))
+    items: itemsOf(row.items).map(item => ({ id: item.id, action: item.action, title: titles[item.id] ?? null })),
+    replaced: mediaOf(row.media)
   }))
 }
 
@@ -460,7 +473,8 @@ export const publishChanges = async (ctx: CmsContextType, selection: PublishSele
   if (!canPublish(profile)) return { ok: false, error: 'errors.publish.forbidden' }
   if (await isBuilding(ctx)) return { ok: false, error: 'errors.publish.building' }
 
-  const pending = new Map((await getPendingChanges(ctx)).map(change => [change.id, change]))
+  const [changes, replaced] = await Promise.all([getPendingChanges(ctx), getReplacedMedia(ctx)])
+  const pending = new Map(changes.map(change => [change.id, change]))
 
   const publishable = selection.publish.every(({ id, revision }) => {
     const change = pending.get(id)
@@ -469,7 +483,9 @@ export const publishChanges = async (ctx: CmsContextType, selection: PublishSele
   const removable = selection.remove.every(id => pending.get(id)?.action === 'unpublish')
 
   if (!publishable || !removable) return { ok: false, error: 'errors.publish.stale' }
-  if (selection.publish.length + selection.remove.length === 0) return { ok: false, error: 'errors.publish.nothing' }
+  if (selection.publish.length + selection.remove.length === 0) {
+    return replaced.length > 0 ? publishReplacedOnly(ctx, profile.id, replaced) : { ok: false, error: 'errors.publish.nothing' }
+  }
 
   const selected = new Set([...selection.publish.map(({ id }) => id), ...selection.remove])
   const conflicts = unfreedConflicts(selection.publish.map(({ id }) => pending.get(id)!), selected)
@@ -493,11 +509,37 @@ export const publishChanges = async (ctx: CmsContextType, selection: PublishSele
     return { ok: false, error: RPC_ERRORS[error.code] ?? 'errors.publish.failed', ...(error.code === '23505' ? { conflicts: conflictsOf(error.details) } : {}) }
   }
 
-  const result = data as { publishId: number, published: number, removed: number }
+  const result = data as { publishId: number, published: number, removed: number, redirects: number }
+  await recordReplaced(ctx, result, replaced)
   const buildStatus = await triggerBuild(ctx, result.publishId)
   if (ctx.publishTarget?.revalidateOnPublish) ctx.revalidate('/', 'layout')
 
   return { ok: true, published: result.published, removed: result.removed, buildStatus }
+}
+
+// The site reads Media live, so any build shows them: with nothing else to publish, the log is written here.
+const publishReplacedOnly = async (ctx: CmsContextType, requestedBy: string, replaced: ReplacedMediaType[]): Promise<PublishResultType> => {
+  const { data, error } = await ctx.admin().from('publish_log').insert({ requested_by: requestedBy, media: replacedLog(replaced) }).select('id').single()
+  if (error) {
+    ctx.logger.error('[publish] replaced files publish failed:', error.code ?? error.message)
+    return { ok: false, error: 'errors.publish.failed' }
+  }
+
+  await logActivity(ctx, 'site.publish', null, { publishId: data.id, published: 0, removed: 0, redirects: 0, replaced: replaced.length })
+  const buildStatus = await triggerBuild(ctx, data.id)
+  if (ctx.publishTarget?.revalidateOnPublish) ctx.revalidate('/', 'layout')
+  return { ok: true, published: 0, removed: 0, buildStatus }
+}
+
+// publish_site writes the log and its activity row; the replaced files that go out with it are added to both.
+const recordReplaced = async (ctx: CmsContextType, result: { publishId: number, published: number, removed: number, redirects: number }, replaced: ReplacedMediaType[]) => {
+  if (replaced.length === 0) return
+  const admin = ctx.admin()
+  const { error } = await admin.from('publish_log').update({ media: replacedLog(replaced) }).eq('id', result.publishId)
+  if (error) ctx.logger.error('[publish] replaced files log failed:', error.code ?? error.message)
+  const details = { publishId: result.publishId, published: result.published, removed: result.removed, redirects: result.redirects ?? 0, replaced: replaced.length }
+  const { error: activityError } = await admin.from('activity_log').update({ details }).eq('action', 'site.publish').contains('details', { publishId: result.publishId })
+  if (activityError) ctx.logger.error('[publish] replaced files activity failed:', activityError.code ?? activityError.message)
 }
 
 // Only the latest publish, and only after its build failed or was never confirmed: a newer one already rebuilt the site.
@@ -518,6 +560,7 @@ export const retryPublish = async (ctx: CmsContextType, publishId: number): Prom
     documents_count: failed.documents_count,
     removed_count: failed.removed_count,
     items: failed.items,
+    media: replacedLog(await getReplacedMedia(ctx)),
     retry_of: failed.id
   }).select('id').single()
   if (error) {

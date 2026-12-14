@@ -5,8 +5,10 @@ export const DOCUMENT_SEVERITIES: Record<DocumentDisplayStatusType, 'secondary' 
   new: 'info',
   incomplete: 'warning',
   published: 'success',
-  changed: 'warning',
+  changed: 'info',
+  changedIncomplete: 'warning',
   unpublishing: 'danger'
 }
 
-export const DOCUMENT_STATUS_LIST = Object.keys(DOCUMENT_SEVERITIES) as DocumentDisplayStatusType[]
+// The status filter is also the legend, read by color: on the site first, then pending, then on the way out.
+export const DOCUMENT_STATUS_LIST: DocumentDisplayStatusType[] = ['published', 'new', 'changed', 'incomplete', 'changedIncomplete', 'unpublishing', 'hidden']

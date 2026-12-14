@@ -25,7 +25,7 @@ const items = [item(1, 'Ana'), item(2, 'Bruno'), item(3, 'Carla')]
 
 const table = (overrides: Partial<Parameters<typeof CollectionTable>[0]> = {}, reorderCollection = vi.fn(async (): Promise<ActionResultType> => ({ ok: true }))) => {
   renderPanel(
-    <CollectionTable entryId='team' singularLabel='Integrante' orderable items={items} total={3} page={1} pageSize={100} sort='manual' search='' status={null} {...overrides} />,
+    <CollectionTable entryId='team' orderable items={items} total={3} page={1} pageSize={100} sort='manual' search='' status={null} {...overrides} />,
     { actions: { reorderCollection } as never }
   )
   return reorderCollection
@@ -60,5 +60,25 @@ describe('CollectionTable', () => {
   it('says the order only covers this page when there are more', () => {
     table({ total: 250 })
     expect(screen.getByText('Se reordena dentro de esta página; las demás conservan su orden.')).toBeTruthy()
+  })
+  it('offers the row actions in one menu for phones, with the trash last', async () => {
+    table()
+    fireEvent.click(screen.getByRole('button', { name: 'Acciones de Ana' }))
+    // The popup is still mid-transition in jsdom, which reads as hidden.
+    const items = await screen.findAllByRole('menuitem', { hidden: true })
+    expect(items.map(element => element.getAttribute('aria-label'))).toEqual(['Duplicar', 'Mandar a la papelera'])
+    expect(items[1].closest('.CmsMenuDanger')).not.toBeNull()
+  })
+
+  it('shows the short date for a phone next to the full one', () => {
+    table({ items: [item(1, 'Ana')] })
+    const cell = screen.getByText('Ana').closest('tr')!.querySelector('.CollectionTable__DateCell')!
+    expect(cell.querySelector('.CollectionTable__DateShort')?.textContent).toBe('1/10, 09:00')
+    expect(cell.querySelector('.CollectionTable__DateLong')?.textContent).not.toBe('1/10, 09:00')
+  })
+  it('offers to clear the search and every filter when nothing matches', () => {
+    table({ items: [], total: 0, search: 'zzz', status: 'changed', sort: 'title' })
+    fireEvent.click(screen.getByRole('button', { name: 'Limpiar búsqueda y filtros' }))
+    expect(push).toHaveBeenCalledWith('/dashboard/colecciones/team')
   })
 })

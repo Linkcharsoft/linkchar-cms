@@ -3,7 +3,7 @@ import './MediaInput.sass'
 import { useField } from 'formik'
 import Image from 'next/image'
 import { use, useState } from 'react'
-import { languageName } from '../../../core/i18n/translator'
+import { languageInSentence } from '../../../core/i18n/translator'
 import { formatBytes, formatDuration, isImageMime, isVideoMime, mediaTypeOf } from '../../../core/media'
 import { useCms, useT } from '../../client/context'
 import MediaDetails from '../../media/MediaDetails/MediaDetails'
@@ -50,8 +50,8 @@ const MediaInput = ({ name, field }: Props) => {
   const isImageField = field.kind === 'image'
   const kind = field.kind
   const fieldName = text(field.label)
-  const language = languageName(locale || config.defaultLocale, config.panelLocale)
-  const original = languageName(config.defaultLocale, config.panelLocale)
+  const language = languageInSentence(locale || config.defaultLocale, config.panelLocale)
+  const original = languageInSentence(config.defaultLocale, config.panelLocale)
   // While translating only this language's alt text counts: the original's would hide that it's missing.
   const altShown = item ? (variant.translating ? item.alt[locale]?.trim() ?? '' : mediaText(item.alt)) : ''
   // Translating with the original on screen: picking gives this language its own file instead of replacing it.
@@ -69,7 +69,7 @@ const MediaInput = ({ name, field }: Props) => {
 
   const askRemove = () => confirm({
     header: t('mediaInput.removeHeader'),
-    message: t('mediaInput.removeMessage', { title: item?.filename || mediaText(item?.alt ?? {}), label: fieldName }),
+    message: t('mediaInput.removeMessage', { title: item?.filename || mediaText(item?.alt ?? {}), label: fieldName, media: navItems(config).media.label }),
     acceptLabel: t('mediaInput.remove'),
     tone: 'danger',
     accept: () => commit(null)
