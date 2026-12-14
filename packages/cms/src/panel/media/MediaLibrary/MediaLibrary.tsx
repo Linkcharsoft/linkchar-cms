@@ -232,6 +232,7 @@ const MediaLibrary = ({
         <SearchInput
           key={searchKey}
           placeholder={t('media.library.searchPlaceholder')}
+          compactPlaceholder={mode === 'manage' ? t('ui.search') : undefined}
           onChange={value => update({ search: value?.trim() || undefined })}
         />
         {mode === 'pick' && filterControls}
