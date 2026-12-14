@@ -170,7 +170,7 @@ const VersionHistory = ({ entryId, documentId, canDiscard, replace, sections, fl
         {t('editor.history.open')}
       </CustomButton>
 
-      <Sidebar visible={visible} position='right' onHide={() => setVisible(false)} className='VersionHistory' header={t('editor.history.open')}>
+      <Sidebar visible={visible} position='right' onHide={() => setVisible(false)} className='VersionHistory' header={t('editor.history.open')} aria-label={t('editor.history.open')}>
         <div className='VersionHistory__Body'>
           {canDiscard && (
             <Notice

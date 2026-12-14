@@ -15,7 +15,10 @@ const sidebar: SidebarPassThroughOptions = {
       'h-full w-80': props.position === 'left' || props.position === 'right',
       'w-full h-40': props.position === 'top' || props.position === 'bottom',
       '!w-screen !h-screen': props.fullScreen
-    })
+    }),
+    // PrimeReact says "complementary", a second landmark next to the nav; the panel's sidebars are modal sheets.
+    role: 'dialog',
+    'aria-modal': props.modal
   }),
   header: { className: 'flex items-center justify-between gap-4 shrink-0 px-5 pt-5 pb-3 font-cms-display cms-text-bold-20 text-cms-ink-900' },
   icons: { className: 'flex items-center -mr-3 ml-auto' },

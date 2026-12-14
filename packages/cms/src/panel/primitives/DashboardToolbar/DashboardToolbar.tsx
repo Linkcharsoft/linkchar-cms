@@ -39,7 +39,7 @@ const DashboardToolbar = ({ children, filters, activeFilters = 0, onClearFilters
       )}
       {actions && <div className='DashboardToolbar__Actions'>{actions}</div>}
       {filters && (
-        <Sidebar visible={open} position='bottom' onHide={() => setOpen(false)} header={t('ui.filters')} className='DashboardToolbar__Sheet'>
+        <Sidebar visible={open} position='bottom' onHide={() => setOpen(false)} header={t('ui.filters')} aria-label={t('ui.filters')} className='DashboardToolbar__Sheet'>
           <div className='DashboardToolbar__SheetFilters'>{filters}</div>
           <div className='DashboardToolbar__SheetActions'>
             <CustomButton type='button' onClick={() => setOpen(false)}>{t('ui.showResults')}</CustomButton>
