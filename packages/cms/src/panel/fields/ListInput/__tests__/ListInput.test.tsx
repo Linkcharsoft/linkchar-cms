@@ -82,11 +82,11 @@ describe('ListInput', () => {
     expect(thumbs[0].querySelector('img')?.getAttribute('src')).toContain('1.webp')
     expect(thumbs[4].querySelector('img')).toBeNull()
 
-    fireEvent.click(screen.getByRole('button', { name: 'Colapsar todo' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Cerrar todo' }))
     await waitFor(() => expect(openBodies()).toBe(0))
     expect(document.querySelectorAll('.SortableItem__Thumb').length).toBe(5)
 
-    fireEvent.click(screen.getByRole('button', { name: 'Expandir todo' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Abrir todo' }))
     await waitFor(() => expect(openBodies()).toBe(5))
   })
 
@@ -108,9 +108,9 @@ describe('BlocksInput', () => {
     const content = blocks({ label: 'Bloques' }, { texto: block('Texto', { body: text({ label: 'Texto' }) }) })
     renderList(<BlocksInput name='content' field={content} />, { content }, { content: [{ _key: 'x', _type: 'old' }, { _key: 'y', _type: 'texto', body: { es: 'Hola' } }] })
 
-    expect(screen.getByText('Bloque "old", que ya no existe en el esquema: solo se puede borrar')).toBeTruthy()
-    expect(screen.getByRole('button', { name: /Borrar Bloque "old"/ })).toBeTruthy()
-    expect(screen.queryByRole('button', { name: /Duplicar Bloque "old"/ })).toBeNull()
+    expect(screen.getByText('Este bloque ya no se usa en el sitio y no se puede editar. Podés borrarlo.')).toBeTruthy()
+    expect(screen.getByRole('button', { name: /Borrar Este bloque ya no se usa/ })).toBeTruthy()
+    expect(screen.queryByRole('button', { name: /Duplicar Este bloque ya no se usa/ })).toBeNull()
     expect(openBodies()).toBe(1)
     expect(screen.getByText('2')).toBeTruthy()
   })

@@ -69,7 +69,7 @@ const MediaInput = ({ name, field }: Props) => {
 
   const askRemove = () => confirm({
     header: t('mediaInput.removeHeader'),
-    message: t('mediaInput.removeMessage', { title: item?.filename || mediaText(item?.alt ?? {}), label: fieldName }),
+    message: t('mediaInput.removeMessage', { title: item?.filename || mediaText(item?.alt ?? {}), label: fieldName, media: navItems(config).media.label }),
     acceptLabel: t('mediaInput.remove'),
     tone: 'danger',
     accept: () => commit(null)

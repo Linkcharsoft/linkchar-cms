@@ -50,7 +50,7 @@ describe('initProject', () => {
     const schema = await read('src/cms/schema.ts')
     expect(schema).toContain('settings: singleton(\'Site settings\', {')
     expect(schema).toContain('hero: section(\'Hero\', {')
-    expect(await read('src/app/(site)/not-found.tsx')).toContain('<h1>{\'We could not find this page\'}</h1>')
+    expect(await read('src/app/(site)/not-found.tsx')).toContain('<h1>{\'We couldn\\\'t find this page\'}</h1>')
   })
 
   it('leaves what the project already has and says what to wire by hand', async () => {

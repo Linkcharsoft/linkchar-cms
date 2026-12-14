@@ -25,7 +25,7 @@ const items = [item(1, 'Ana'), item(2, 'Bruno'), item(3, 'Carla')]
 
 const table = (overrides: Partial<Parameters<typeof CollectionTable>[0]> = {}, reorderCollection = vi.fn(async (): Promise<ActionResultType> => ({ ok: true }))) => {
   renderPanel(
-    <CollectionTable entryId='team' singularLabel='Integrante' orderable items={items} total={3} page={1} pageSize={100} sort='manual' search='' status={null} {...overrides} />,
+    <CollectionTable entryId='team' orderable items={items} total={3} page={1} pageSize={100} sort='manual' search='' status={null} {...overrides} />,
     { actions: { reorderCollection } as never }
   )
   return reorderCollection

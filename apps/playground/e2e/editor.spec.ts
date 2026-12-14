@@ -108,9 +108,9 @@ test.describe('page editor', () => {
     await expect(list.locator('.SortableItem')).toHaveCount(before + 2)
     await expect(list.getByText('Ingresá una URL que empiece con https://')).toBeVisible()
 
-    await list.getByRole('button', { name: 'Colapsar todo' }).click()
+    await list.getByRole('button', { name: 'Cerrar todo' }).click()
     await expect(list.locator('.SortableItem__Body')).toHaveCount(0)
-    await list.getByRole('button', { name: 'Expandir todo' }).click()
+    await list.getByRole('button', { name: 'Abrir todo' }).click()
     await expect(list.locator('.SortableItem__Body')).toHaveCount(before + 2)
   })
 

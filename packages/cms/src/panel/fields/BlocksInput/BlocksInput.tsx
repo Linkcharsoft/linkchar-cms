@@ -95,7 +95,7 @@ const BlocksInput = ({ name, field }: Props) => {
             // A block whose type left the schema still counts and can go; nothing else can be done with it.
             if (!block) {
               return (
-                <SortableItem key={item._key} id={item._key} title={t('fields.blocks.unknown', { type: item._type })} removeDisabledReason={atMin} onRemove={() => askRemove(index)} />
+                <SortableItem key={item._key} id={item._key} title={t('fields.blocks.unknown')} removeDisabledReason={atMin} onRemove={() => askRemove(index)} />
               )
             }
             const thumbnail = thumbnailKey(block.fields)

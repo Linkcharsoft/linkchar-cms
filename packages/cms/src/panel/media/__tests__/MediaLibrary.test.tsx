@@ -55,7 +55,7 @@ afterEach(() => {
 })
 
 // Toggling the trash changes the query, which starts a new search.
-const toggleTrash = () => fireEvent.click(screen.getByRole('button', { name: /Papelera|Volver a la librer/ }))
+const toggleTrash = () => fireEvent.click(screen.getByRole('button', { name: /Papelera|Volver a Medios/ }))
 
 describe('MediaLibrary', () => {
   it('shows a skeleton while the picker loads for the first time', async () => {

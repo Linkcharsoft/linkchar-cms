@@ -91,8 +91,8 @@ describe('collections', () => {
   it('name their create buttons in the panel language', () => {
     const posts = getCollection(cmsConfig, 'posts')!
     const categories = getCollection(cmsConfig, 'categories')!
-    expect(collectionNewLabel(posts, textContext(cmsConfig))).toBe('Nuevo artículo')
-    expect(collectionNewLabel(posts, textContext(cmsConfig, 'en'))).toBe('New post')
+    expect(collectionNewLabel(posts, textContext(cmsConfig))).toBe('Crear artículo')
+    expect(collectionNewLabel(posts, textContext(cmsConfig, 'en'))).toBe('Create post')
     expect(collectionNewLabel(categories, textContext(cmsConfig))).toBe('Nueva categoría')
   })
 

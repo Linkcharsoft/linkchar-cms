@@ -27,9 +27,9 @@ describe('OverviewPage', () => {
         ]}
       />
     )
-    expect(screen.getByText(/No se pudo actualizar el sitio/)).toBeTruthy()
+    expect(screen.getByText(/No pudimos actualizar el sitio/)).toBeTruthy()
     expect(screen.getByText('"Casa Sur" no se publica hasta completar: Foto principal y Nombre.')).toBeTruthy()
-    expect(screen.getByText('"Vieja" lleva 20 días como borrador sin publicar. Publicalo o mandalo a la papelera.')).toBeTruthy()
+    expect(screen.getByText('"Vieja" lleva 20 días sin publicarse. Publicalo o mandalo a la papelera.')).toBeTruthy()
     expect(screen.getByText('2 cambios pendientes de publicar')).toBeTruthy()
     expect(screen.getAllByRole('link', { name: 'Ver' }).map(link => link.getAttribute('href')))
       .toEqual(['/dashboard/publicar', '/dashboard/colecciones/projects/p1', '/dashboard/colecciones/posts/d2'])
@@ -44,8 +44,8 @@ describe('OverviewPage', () => {
 
   it('offers a create task for each collection with pages of its own', () => {
     renderPanel(<OverviewPage drafts={[]} pendingCount={0} latest={null} pages={[]} alerts={[]} />)
-    expect(screen.getByRole('button', { name: /Nuevo proyecto/ })).toBeTruthy()
-    expect(screen.getByRole('button', { name: /Nuevo artículo/ })).toBeTruthy()
+    expect(screen.getByRole('button', { name: /Crear proyecto/ })).toBeTruthy()
+    expect(screen.getByRole('button', { name: /Crear artículo/ })).toBeTruthy()
     expect(screen.queryByRole('button', { name: /Nueva categoría/ })).toBeNull()
   })
 })

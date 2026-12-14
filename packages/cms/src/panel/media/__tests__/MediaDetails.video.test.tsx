@@ -21,7 +21,7 @@ describe('MediaDetails for a video', () => {
     expect(player.getAttribute('src')).toBe(video.url)
     expect(player.getAttribute('preload')).toBe('metadata')
     expect(screen.getByText(/12\.0 MB · 1280×720px · dura 1:05/)).toBeTruthy()
-    expect(screen.getByText(/1\.000 reproducciones completas ≈ 11,7 GB de egreso/)).toBeTruthy()
+    expect(screen.getByText(/1\.000 reproducciones completas usan ≈ 11,7 GB de tráfico/)).toBeTruthy()
     expect(screen.getByText('Falta la portada')).toBeTruthy()
     expect(screen.getByRole('button', { name: 'Elegir portada' })).toBeTruthy()
     expect(screen.getByRole('button', { name: 'Capturar fotograma' })).toBeTruthy()

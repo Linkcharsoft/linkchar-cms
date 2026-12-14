@@ -23,7 +23,6 @@ import type { Route } from 'next'
 
 interface Props {
   entryId: string
-  singularLabel: string
   orderable: boolean
   items: CollectionItemType[]
   total: number
@@ -37,8 +36,8 @@ interface Props {
 // PrimeReact shows an empty Dropdown for '', so "no filter" needs its own value.
 const ALL = 'all'
 
-const CollectionTable = ({ entryId, singularLabel, orderable, items, total, page, pageSize, sort, search, status }: Props) => {
-  const { t, translate, locale } = useT()
+const CollectionTable = ({ entryId, orderable, items, total, page, pageSize, sort, search, status }: Props) => {
+  const { t, translate } = useT()
   const { actions } = useCms()
   const router = useRouter()
   const pathname = usePathname()
@@ -167,7 +166,7 @@ const CollectionTable = ({ entryId, singularLabel, orderable, items, total, page
               compact
               icon='pi pi-file'
               title={t('collectionList.empty')}
-              description={t('collectionList.emptyHelp', { name: singularLabel.toLocaleLowerCase(locale) })}
+              description={t('collectionList.emptyHelp')}
             />
           )}
         className='CollectionTable__Table'

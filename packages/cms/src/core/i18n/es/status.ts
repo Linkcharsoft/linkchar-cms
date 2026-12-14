@@ -11,26 +11,26 @@ const status = {
     building: 'Publicando',
     buildingStarted: 'Publicando · recién empezó',
     buildingFor: 'Publicando · hace {minutes} min',
-    deploying: 'Publicando · desplegando',
-    success: 'Listo',
-    failed: 'Error',
+    deploying: 'Publicando · casi listo',
+    success: 'Publicada',
+    failed: 'Falló la publicación',
     unconfirmed: 'Sin confirmar'
   },
   publishStatusHelp: {
     building: 'El sitio se está actualizando. Suele tardar unos 5 minutos.',
-    deploying: 'El sitio ya se construyó y se está desplegando. Suele tardar 2 o 3 minutos más; no hace falta reintentar.',
+    deploying: 'Los cambios ya están preparados y se están poniendo en línea. Suele tardar 2 o 3 minutos más; no hace falta reintentar.',
     success: 'El sitio ya muestra estos cambios.',
-    failed: 'No se pudo actualizar el sitio, que sigue mostrando la versión anterior. Reintentá desde Publicar; si vuelve a fallar, avisá a soporte.',
+    failed: 'No pudimos actualizar el sitio, que sigue mostrando la versión anterior. Reintentá desde Publicar; si vuelve a fallar, avisá a soporte.',
     unconfirmed: 'No recibimos la confirmación de que el sitio se actualizó. Revisá el sitio: si no ves los cambios, avisá a soporte.'
   },
   roles: {
     editor: 'Editor',
     admin: 'Administrador',
-    superadmin: 'Superadmin'
+    superadmin: 'Equipo técnico'
   },
   roleHelp: {
-    editor: 'Edita contenido. Publica solo si se lo permitís.',
-    admin: 'Edita, publica, ve la actividad y gestiona usuarios.',
+    editor: 'Puede editar contenido; publicar, solo si se lo permitís.',
+    admin: 'Puede editar, publicar, ver la actividad y gestionar usuarios.',
     superadmin: 'Todo, incluidos los ajustes técnicos. Solo para el equipo que mantiene el sitio.'
   },
   userStatus: {

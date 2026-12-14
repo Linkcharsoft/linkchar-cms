@@ -78,7 +78,7 @@ describe('PublishPanel', () => {
   it('disables publishing without permission', () => {
     renderPanel(<PublishPanel changes={[change({})]} history={[]} canPublish={false} />)
     expect(screen.getByRole('button', { name: /Publicar cambios/ }).hasAttribute('disabled')).toBe(true)
-    expect(screen.getByText(/puede editar pero no publicar/)).toBeTruthy()
+    expect(screen.getByText(/Podés editar, pero no publicar/)).toBeTruthy()
   })
 
   it('holds the publish button while the previous build runs', () => {
@@ -91,8 +91,8 @@ describe('PublishPanel', () => {
   it('shows build errors by code with their detail', () => {
     renderPanel(<PublishPanel changes={[]} history={[record]} canPublish />)
     expect(screen.getByText('Todo lo que está en el panel ya está en el sitio.')).toBeTruthy()
-    expect(screen.getByText('Motivo: El servicio que actualiza el sitio rechazó el pedido.')).toBeTruthy()
-    expect(screen.getByText('Detalle técnico: HTTP 403')).toBeTruthy()
+    expect(screen.getByText('Motivo: El servicio que actualiza el sitio rechazó el pedido. Avisá a soporte: reintentar no lo resuelve.')).toBeTruthy()
+    expect(screen.getByText('Para soporte: HTTP 403')).toBeTruthy()
     expect(screen.getByText('Contenido eliminado')).toBeTruthy()
   })
 
@@ -183,16 +183,16 @@ describe('PublishPanel', () => {
   it('marks simulated publishes and tells publishers when no real build ever reported back', () => {
     const simulated = { ...record, buildStatus: 'success' as const, errorCode: null, errorDetail: null, simulated: true }
     renderPanel(<PublishPanel changes={[]} history={[simulated]} canPublish circuit='unconfirmed' />)
-    expect(screen.getByText('Simulada')).toBeTruthy()
-    expect(screen.getByText(/Ninguna publicación fue confirmada por el sitio todavía/)).toBeTruthy()
+    expect(screen.getByText('Prueba')).toBeTruthy()
+    expect(screen.getByText(/Todavía no recibimos ninguna confirmación del sitio/)).toBeTruthy()
     cleanup()
 
     renderPanel(<PublishPanel changes={[]} history={[simulated]} canPublish={false} circuit='unconfirmed' />)
-    expect(screen.queryByText(/Ninguna publicación fue confirmada/)).toBeNull()
+    expect(screen.queryByText(/Todavía no recibimos ninguna confirmación/)).toBeNull()
     cleanup()
 
     renderPanel(<PublishPanel changes={[]} history={[{ ...simulated, simulated: false }]} canPublish circuit='confirmed' />)
-    expect(screen.queryByText('Simulada')).toBeNull()
-    expect(screen.queryByText(/Ninguna publicación fue confirmada/)).toBeNull()
+    expect(screen.queryByText('Prueba')).toBeNull()
+    expect(screen.queryByText(/Todavía no recibimos ninguna confirmación/)).toBeNull()
   })
 })

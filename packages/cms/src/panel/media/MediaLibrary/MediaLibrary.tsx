@@ -13,6 +13,7 @@ import Notice from '../../primitives/Notice/Notice'
 import SearchInput from '../../primitives/SearchInput/SearchInput'
 import SkeletonBlock from '../../primitives/SkeletonBlock/SkeletonBlock'
 import { useNotify } from '../../providers/notify'
+import { navItems } from '../../shell/navigation'
 import MediaDetails from '../MediaDetails/MediaDetails'
 import MediaGrid from '../MediaGrid/MediaGrid'
 import MediaUploader from '../MediaUploader/MediaUploader'
@@ -162,7 +163,7 @@ const MediaLibrary = ({
           onClick={() => update({ trash: !query.trash })}
         >
           <i className='pi pi-trash' aria-hidden='true' />
-          {query.trash ? t('media.library.backToLibrary') : t('media.library.trash')}
+          {query.trash ? t('media.library.backToLibrary', { media: navItems(config).media.label }) : t('media.library.trash')}
         </CustomButton>
       )}
       {!query.trash && (

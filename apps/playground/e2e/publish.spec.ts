@@ -45,7 +45,7 @@ test('publishes the pending changes and follows the build', async ({ page }) => 
   const status = page.getByTestId('build-status')
   await expect(status).toContainText('Publicando')
   await expect(status).toBeHidden({ timeout: 30_000 })
-  await expect(page.locator('[data-tour=publish-history]')).toContainText('Listo')
+  await expect(page.locator('[data-tour=publish-history]')).toContainText('Publicada')
 
   await page.goto(editorUrl)
   await page.waitForLoadState('networkidle')
@@ -99,7 +99,7 @@ test('retries a failed build from the publish screen', async ({ page }) => {
 
   const latest = page.locator('[data-tour=publish-history] li').first()
   await expect(latest).toContainText('Reintento')
-  await expect(latest).toContainText('Listo', { timeout: 30_000 })
+  await expect(latest).toContainText('Publicada', { timeout: 30_000 })
   await expect(page.locator('[data-tour=publish-history]').getByRole('button', { name: 'Reintentar' })).toHaveCount(0)
 
   await admin.from('publish_log').delete().or(`id.eq.${failed!.id},retry_of.eq.${failed!.id}`)
@@ -128,7 +128,7 @@ test('warns where an item is used before it leaves the site', async ({ page }) =
   await expect(dialog).toContainText('Lo usan estos contenidos, que al publicar van a quedar sin él:')
   await expect(dialog).toContainText('Blog › E2E Post con autora')
   await dialog.getByRole('button', { name: 'Mandar a la papelera' }).click()
-  await toast(page, 'Enviado a la papelera')
+  await toast(page, 'Se mandó a la papelera')
 
   await page.goto('/dashboard/publicar')
   await page.waitForLoadState('networkidle')

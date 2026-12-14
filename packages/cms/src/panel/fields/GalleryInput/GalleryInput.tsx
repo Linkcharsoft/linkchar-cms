@@ -14,6 +14,7 @@ import { useConfirm } from '../../primitives/ConfirmAction/ConfirmAction'
 import CustomButton from '../../primitives/CustomButton/CustomButton'
 import InputError from '../../primitives/InputError/InputError'
 import { useNotify } from '../../providers/notify'
+import { navItems } from '../../shell/navigation'
 import { EntryContext } from '../entryContext'
 import { errorId, useFieldError, useFieldLabel, useMediaVariant, useText } from '../fieldUtils'
 import { LocaleBadge } from '../LocaleNote/LocaleNote'
@@ -61,7 +62,7 @@ const GalleryInput = ({ name, field }: Props) => {
 
   const askRemove = (id: string) => confirm({
     header: t('gallery.removeHeader'),
-    message: t('gallery.removeMessage', { title: titleOf(id) }),
+    message: t('gallery.removeMessage', { title: titleOf(id), media: navItems(config).media.label }),
     acceptLabel: t('gallery.remove'),
     tone: 'danger',
     accept: () => commit(ids.filter(entry => entry !== id))

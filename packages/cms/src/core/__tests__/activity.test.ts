@@ -17,7 +17,7 @@ describe('activity texts', () => {
   })
 
   it('summarizes what each row is about', () => {
-    expect(activityDetail('site.publish', { published: 3, removed: 1, redirects: 0 }, es)).toBe('3 publicados · 1 despublicado')
+    expect(activityDetail('site.publish', { published: 3, removed: 1, redirects: 0 }, es)).toBe('3 publicados · 1 quitado del sitio')
     expect(activityDetail('site.publish', {}, es)).toBeNull()
     expect(activityDetail('media.upload', { path: 'blog/2026/abc.webp' }, es)).toBe('abc.webp')
     expect(activityDetail('user.invite', { email: 'ana@estudio.com', role: 'editor' }, es)).toBe('ana@estudio.com · Editor')

@@ -14,7 +14,7 @@ test('the panel wears the Inferencia brand, whatever the project :root sets', as
   await page.goto('/dashboard/colecciones/posts')
   await page.waitForLoadState('networkidle')
 
-  const primaryButton = page.getByRole('button', { name: 'Nuevo artículo' })
+  const primaryButton = page.getByRole('button', { name: 'Crear artículo' })
   const sidebar = page.locator('.DashboardSidebar')
   expect(await color(primaryButton, 'backgroundColor')).toBe(VIOLET)
   expect(await color(sidebar, 'backgroundColor')).toBe(INK)

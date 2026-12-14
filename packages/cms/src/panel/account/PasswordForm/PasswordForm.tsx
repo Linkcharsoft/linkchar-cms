@@ -42,7 +42,7 @@ const PasswordForm = ({ email }: Props) => {
         document.getElementById('currentPassword')?.focus()
         return
       }
-      if (result.error) return notify({ severity: 'error', summary: translate(result.error) })
+      if (result.error) return notify({ severity: 'error', summary: translate(result.error, { min: PASSWORD_MIN_LENGTH }) })
       resetForm()
       notify({
         severity: 'success',

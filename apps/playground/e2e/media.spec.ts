@@ -50,7 +50,7 @@ test('offers the file already in the library when the same one is uploaded again
 
   await page.locator('[data-tour=media-upload]').click()
   await page.getByLabel('Elegir archivos para subir').setInputFiles(STUDIO)
-  await expect(page.getByText(`Ya existe en la librería como "${ALT}".`)).toBeVisible()
+  await expect(page.getByText(`Ya está en Medios como "${ALT}".`)).toBeVisible()
   await expect(page.getByRole('button', { name: 'Subir archivo' })).toBeDisabled()
   await page.getByRole('button', { name: 'Usar el archivo existente' }).click()
   await expect(page.locator('.MediaGrid').getByRole('button', { name: new RegExp(ALT) })).toHaveCount(1)
@@ -85,7 +85,7 @@ test('uploads a video that can stream, turns away one that cannot, and captures 
   await page.locator('[data-tour=media-upload]').click()
   const input = page.getByLabel('Elegir archivos para subir')
   await input.setInputFiles(join(__dirname, 'fixtures', 'slow.mp4'))
-  await expect(page.getByText(/slow\.mp4: El video no está preparado para reproducirse mientras se descarga/)).toBeVisible()
+  await expect(page.getByText(/slow\.mp4: Este video no está preparado para la web/)).toBeVisible()
   await expect(page.getByRole('button', { name: /Subir/ })).toHaveCount(0)
 
   await input.setInputFiles(join(__dirname, 'fixtures', 'clip.webm'))

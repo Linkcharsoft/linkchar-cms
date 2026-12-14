@@ -14,6 +14,7 @@ import { useText } from '../../fields/fieldUtils'
 import CustomButton from '../../primitives/CustomButton/CustomButton'
 import InputContainer from '../../primitives/InputContainer/InputContainer'
 import Notice from '../../primitives/Notice/Notice'
+import { navItems } from '../../shell/navigation'
 import { sha256Hex } from '../hashBlob'
 import { probeVideo } from '../probeVideo'
 import processImage from '../processImage'
@@ -86,6 +87,7 @@ const rejectReason = (file: File, accept: NonNullable<Props['accept']>): { key: 
 const MediaUploader = ({ defaultFolder, accept = 'any', onUploaded }: Props) => {
   const { t, translate } = useT()
   const { config, actions, supabase } = useCms()
+  const library = navItems(config).media.label
   const browserSupabase = useBrowserSupabase()
   const text = useText()
   const [folder, setFolder] = useState(defaultFolder ?? config.mediaFolders[0]?.value ?? '')
@@ -351,10 +353,10 @@ const MediaUploader = ({ defaultFolder, accept = 'any', onUploaded }: Props) => 
                         />
                       </InputContainer>
                     )}
-                    {item.status === 'checking' && <p className='MediaUploader__Meta'>{t('media.uploader.checking')}</p>}
+                    {item.status === 'checking' && <p className='MediaUploader__Meta'>{t('media.uploader.checking', { media: library })}</p>}
                     {item.status === 'duplicate' && item.existing && (
                       <div className='MediaUploader__Duplicate'>
-                        <p>{t('media.uploader.duplicate', { name: item.existing.alt[config.defaultLocale] || item.existing.filename })}</p>
+                        <p>{t('media.uploader.duplicate', { name: item.existing.alt[config.defaultLocale] || item.existing.filename, media: library })}</p>
                         <div className='MediaUploader__DuplicateActions'>
                           <CustomButton type='button' size='xs' onClick={() => keepExisting(item)}>{t('media.uploader.useExisting')}</CustomButton>
                           <CustomButton type='button' size='xs' variant='secondary' onClick={() => patch(item.key, { status: 'ready' })}>{t('media.uploader.uploadAnyway')}</CustomButton>

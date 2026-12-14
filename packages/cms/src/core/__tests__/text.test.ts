@@ -29,7 +29,7 @@ describe('resolveText', () => {
   it('reads plain texts, per-language texts and catalog messages', () => {
     expect(resolveText('Fijo', ctx)).toBe('Fijo')
     expect(resolveText({ es: 'Hola', en: 'Hello' }, ctx)).toBe('Hello')
-    expect(resolveText(msg('collection.new', { name: 'post' }), ctx)).toBe('New post')
+    expect(resolveText(msg('collection.new', { name: 'post' }), ctx)).toBe('Create post')
     expect(resolveText(undefined, ctx)).toBe('')
   })
 

@@ -30,18 +30,18 @@ const shell = {
     someone: 'User',
     publish: 'Publish',
     pendingChanges: { one: '{count} pending change', other: '{count} pending changes' },
-    incompleteChanges: { one: '{count} incomplete change: it stays out until it is filled in', other: '{count} incomplete changes: they stay out until they are filled in' },
+    incompleteChanges: { one: '{count} incomplete change: it won\'t be published until it\'s complete', other: '{count} incomplete changes: they won\'t be published until they\'re complete' },
     loading: 'Loading…',
     notFound: {
-      title: 'We could not find this screen',
+      title: 'We couldn\'t find this screen',
       description: 'The link may be misspelled, or the content no longer exists.',
       home: 'Go to the overview'
     },
     error: {
       title: 'Something went wrong',
-      description: 'We could not show this screen. Try again; if it keeps happening, tell support.',
-      reference: 'Reference: {digest}',
-      retry: 'Try again',
+      description: 'We couldn\'t show this screen. Try again; if it keeps happening, contact support.',
+      reference: 'Support code: {digest}',
+      retry: 'Retry',
       home: 'Go to the overview'
     }
   }

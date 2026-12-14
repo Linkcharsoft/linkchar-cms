@@ -15,10 +15,10 @@ const activity = {
         create: 'Created',
         duplicate: 'Duplicated',
         trash: 'Moved to the trash',
-        untrash: 'Recovered from the trash',
-        purge: 'Deleted permanently',
+        untrash: 'Restored from the trash',
+        purge: 'Deleted forever',
         restore: 'Restored a previous version of',
-        discard: 'Discarded the changes of',
+        discard: 'Discarded the changes to',
         show: 'Marked to show on the site',
         hide: 'Marked to hide from the site'
       },
@@ -29,16 +29,16 @@ const activity = {
       media: {
         upload: 'Uploaded a file',
         trash: 'Moved a file to the trash',
-        purge: 'Deleted a file permanently'
+        purge: 'Deleted a file forever'
       },
       user: {
         invite: 'Invited',
         invite_resend: 'Resent the invitation to',
-        invite_delete: 'Deleted the invitation of',
+        invite_delete: 'Deleted the invitation for',
         update: 'Changed the role or permissions of',
         deactivate: 'Deactivated',
         reactivate: 'Reactivated',
-        mfa_reset: 'Reset the two-step verification of'
+        mfa_reset: 'Reset two-step verification for'
       },
       auth: {
         login: 'Signed in to the panel',
@@ -52,7 +52,7 @@ const activity = {
     },
     detail: {
       published: { one: '{count} published', other: '{count} published' },
-      removed: { one: '{count} unpublished', other: '{count} unpublished' },
+      removed: { one: '{count} removed from the site', other: '{count} removed from the site' },
       redirects: { one: '{count} redirect', other: '{count} redirects' },
       withMfa: 'With two-step verification',
       name: 'Name: {name}',

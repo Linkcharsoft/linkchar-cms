@@ -51,14 +51,14 @@ describe('MediaUploader with videos', () => {
     probe.result = { fastStart: false, width: null, height: null, duration: null }
     renderPanel(<MediaUploader onUploaded={vi.fn()} />, { actions: { findMediaByHash: async () => null } as never })
     pick(clip('lento.mp4'))
-    expect(await screen.findByText(/lento\.mp4: El video no está preparado para reproducirse mientras se descarga/)).toBeTruthy()
+    expect(await screen.findByText(/lento\.mp4: Este video no está preparado para la web/)).toBeTruthy()
     expect(screen.queryByRole('button', { name: /Subir/ })).toBeNull()
   })
 
   it('caps videos at their own size and keeps them out of image-only and PDF-only fields', () => {
     renderPanel(<MediaUploader onUploaded={vi.fn()} />, { actions: { findMediaByHash: async () => null } as never })
     pick(sized(clip('grande.mp4'), 26 * 1024 * 1024))
-    expect(screen.getByText('grande.mp4: El video supera los 25 MB. Exportalo en 720p con H.264 (CRF 28) o recortalo.')).toBeTruthy()
+    expect(screen.getByText('grande.mp4: El video pesa más de 25 MB. Recortalo o exportalo en calidad media (720p) desde la app con la que lo editaste. Si no sabés cómo, pedíselo a quien te pasó el video.')).toBeTruthy()
     cleanup()
 
     renderPanel(<MediaUploader accept='image' onUploaded={vi.fn()} />, { actions: { findMediaByHash: async () => null } as never })

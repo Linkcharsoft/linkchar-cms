@@ -13,7 +13,7 @@ const activity = {
         duplicate: 'Duplicó',
         trash: 'Mandó a la papelera',
         untrash: 'Recuperó de la papelera',
-        purge: 'Eliminó definitivamente',
+        purge: 'Eliminó para siempre',
         restore: 'Restauró una versión anterior de',
         discard: 'Descartó los cambios de',
         show: 'Marcó para mostrar en el sitio',
@@ -26,7 +26,7 @@ const activity = {
       media: {
         upload: 'Subió un archivo',
         trash: 'Mandó un archivo a la papelera',
-        purge: 'Eliminó un archivo definitivamente'
+        purge: 'Eliminó para siempre un archivo'
       },
       user: {
         invite: 'Invitó a',
@@ -49,7 +49,7 @@ const activity = {
     },
     detail: {
       published: { one: '{count} publicado', other: '{count} publicados' },
-      removed: { one: '{count} despublicado', other: '{count} despublicados' },
+      removed: { one: '{count} quitado del sitio', other: '{count} quitados del sitio' },
       redirects: { one: '{count} redirección', other: '{count} redirecciones' },
       withMfa: 'Con verificación en dos pasos',
       name: 'Nombre: {name}',

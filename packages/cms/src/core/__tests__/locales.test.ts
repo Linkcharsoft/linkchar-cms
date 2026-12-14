@@ -174,7 +174,7 @@ describe('validation per locale', () => {
   it('checks image overrides like the original', async () => {
     const data = filled()
     data.hero.cover = { es: ID.es, en: 'not-an-id' }
-    expect((await validateContent(config, fields, data)).errors).toEqual({ 'hero.cover.en': 'Archivo inválido' })
+    expect((await validateContent(config, fields, data)).errors).toEqual({ 'hero.cover.en': 'Elegí otro archivo' })
   })
 })
 

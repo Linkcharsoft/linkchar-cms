@@ -9,7 +9,7 @@ const admin = {
     view: 'Ver',
     incomplete: '"{title}" no se publica hasta completar: {fields}.',
     reference: 'En "{title}": {warning}',
-    staleDraft: '"{title}" lleva {days} días como borrador sin publicar. Publicalo o mandalo a la papelera.',
+    staleDraft: '"{title}" lleva {days} días sin publicarse. Publicalo o mandalo a la papelera.',
     publishing: 'Publicación',
     noPending: 'No hay cambios pendientes',
     pending: { one: '{count} cambio pendiente de publicar', other: '{count} cambios pendientes de publicar' },
@@ -34,7 +34,7 @@ const admin = {
     photoSaved: 'Foto actualizada',
     photoRemoved: 'Foto eliminada',
     photoType: 'Elegí una imagen JPG, PNG o WebP.',
-    photoUploadFailed: 'No se pudo subir la foto. Intentá de nuevo.',
+    photoUploadFailed: 'No pudimos subir la foto. Intentá de nuevo.',
     currentPassword: 'Contraseña actual',
     newPassword: 'Contraseña nueva',
     confirmNewPassword: 'Repetí la contraseña nueva',
@@ -85,7 +85,7 @@ const admin = {
       role: 'Rol',
       publishes: 'Publica',
       status: 'Estado',
-      mfa: '2 pasos',
+      mfa: 'Verificación',
       lastSignIn: 'Último ingreso',
       actions: 'Acciones'
     },
@@ -109,14 +109,14 @@ const admin = {
       deactivate: '{name} deja de poder entrar al panel y se cierran sus sesiones. Su historial se conserva.',
       deactivateAccept: 'Desactivar',
       resetMfaHeader: 'Restablecer verificación',
-      resetMfa: 'Se quitan los celulares de {name}: podrá entrar solo con la contraseña y volver a activarla.',
+      resetMfa: 'Se quitan los celulares de {name}: va a poder entrar solo con la contraseña y volver a activar la verificación en dos pasos.',
       resetMfaAccept: 'Restablecer'
     },
     done: {
       resent: 'Invitación reenviada a {email}',
       inviteDeleted: 'Invitación eliminada',
       reactivated: '{name} puede volver a entrar',
-      deactivated: '{name} quedó desactivado',
+      deactivated: 'Se desactivó a {name}',
       mfaReset: 'Verificación restablecida',
       saved: 'Cambios guardados',
       invited: 'Invitación enviada a {email}'
@@ -150,7 +150,7 @@ const admin = {
     button: 'Ayuda',
     thisScreen: 'Ver la guía de esta pantalla',
     tours: 'Guías',
-    openDocument: 'Abrí un elemento para verla',
+    openDocument: 'Abrí un contenido para verla',
     reset: 'Volver a mostrar todas las guías',
     resetDone: 'Las guías se van a mostrar de nuevo al entrar a cada pantalla.',
     next: 'Siguiente',
@@ -182,7 +182,7 @@ const admin = {
       },
       pending: {
         title: 'Cambios pendientes',
-        description: 'Lo que editás se guarda solo, pero no aparece en el sitio hasta que lo publicás. Acá ves cuántos cambios esperan.'
+        description: 'Lo que editás se guarda solo, pero no aparece en el sitio hasta que se publica. Acá ves cuántos cambios esperan.'
       },
       pages: {
         title: 'Tus {pages}',
@@ -198,7 +198,7 @@ const admin = {
       },
       viewSite: {
         title: 'Ver el sitio',
-        description: 'Abre el sitio publicado en otra pestaña.'
+        description: 'Se abre el sitio publicado en otra pestaña.'
       },
       account: {
         title: 'Tu cuenta',
@@ -263,7 +263,7 @@ const admin = {
       }
     },
     document: {
-      title: 'Cómo editar un elemento',
+      title: 'Cómo editar un contenido',
       visibility: {
         title: 'Mostrar en el sitio',
         description: 'Lo nuevo empieza oculto. Activalo cuando esté listo: se publica con el próximo "Publicar". Si lo apagás, se quita del sitio en la próxima publicación.'
@@ -291,7 +291,7 @@ const admin = {
       title: 'Cómo crear y publicar contenido',
       create: {
         title: 'Crear',
-        description: 'Crea un borrador. Nadie lo ve hasta que lo marcás para mostrar en el sitio y publicás.'
+        description: 'Se crea un contenido nuevo, oculto. Nadie lo ve hasta que lo marcás para mostrar en el sitio y se publica.'
       },
       list: {
         title: 'La lista',
@@ -307,10 +307,10 @@ const admin = {
       }
     },
     media: {
-      title: 'Imágenes y archivos',
+      title: 'Cómo subir y usar archivos',
       upload: {
         title: 'Subir',
-        description: 'Arrastrá fotos o PDF. Las imágenes se optimizan solas: no hace falta achicarlas antes.'
+        description: 'Subí fotos, PDF o videos. Las imágenes se optimizan solas: no hace falta achicarlas antes.'
       },
       alt: {
         title: 'Texto alternativo',
@@ -333,7 +333,7 @@ const admin = {
       },
       button: {
         title: 'Publicar cambios',
-        description: 'Publica todo junto. El sitio tarda unos 5 minutos en actualizarse; el estado se ve arriba, junto a Publicar.'
+        description: 'Se publica todo junto. El sitio tarda unos 5 minutos en actualizarse; el estado se ve arriba, junto a Publicar.'
       },
       history: {
         title: 'Publicaciones anteriores',
@@ -341,7 +341,7 @@ const admin = {
       },
       after: {
         title: 'Y después, publicar',
-        description: 'Los cambios llegan al sitio recién cuando los publicás.'
+        description: 'Los cambios llegan al sitio recién cuando se publican.'
       }
     },
     account: {

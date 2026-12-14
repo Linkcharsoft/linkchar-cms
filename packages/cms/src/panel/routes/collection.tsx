@@ -67,7 +67,6 @@ export const collectionRoute = (cms: CmsServerType) => {
 
           <CollectionTable
             entryId={entryId}
-            singularLabel={resolveText(entry.singularLabel, ctx)}
             orderable={entry.orderable}
             items={items}
             total={total}

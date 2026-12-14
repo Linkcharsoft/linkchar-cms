@@ -16,7 +16,7 @@ test('the panel speaks English with panelLocale "en"', async ({ page }) => {
 
   await page.goto('/dashboard/paginas/home')
   await page.waitForLoadState('networkidle')
-  await expect(autosaveText(page)).toHaveText('No changes')
+  await expect(autosaveText(page)).toHaveText('All saved')
   await expect(page.getByRole('button', { name: 'Preview' })).toBeVisible()
   await expect(page.locator('body')).not.toContainText('Guardado')
   console.expectClean()

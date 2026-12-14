@@ -31,7 +31,7 @@ test('an invited user creates the account from the email link', async ({ page, b
   await invited.locator('#name').fill('E2E Invitada')
   await invited.locator('#password').fill(FIRST_PASSWORD)
   await invited.locator('#confirmPassword').fill(FIRST_PASSWORD)
-  await invited.getByRole('button', { name: 'Crear mi usuario' }).click()
+  await invited.getByRole('button', { name: 'Crear mi cuenta' }).click()
   await expect(invited).toHaveURL(/\/dashboard$/)
   await expect(invited.getByRole('heading', { name: 'Resumen' })).toBeVisible()
   await context.close()

@@ -81,7 +81,7 @@ describe('guided tours', () => {
 
   it('speak the panel language', () => {
     const english = buildTours({ ...cmsConfig, panelLocale: 'en' })
-    expect(english[0].title).toBe('First tour of the panel')
+    expect(english[0].title).toBe('A quick tour of the panel')
     expect(english[0].steps.find(step => step.anchor === 'nav')?.description).toContain('Pages')
   })
 

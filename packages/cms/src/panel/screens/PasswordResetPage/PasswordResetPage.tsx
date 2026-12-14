@@ -32,7 +32,7 @@ const PasswordResetPage = ({ email }: Props) => {
     onSubmit: async values => {
       setSubmitError(null)
       const result = await actions.updatePassword(values)
-      if (result.error) setSubmitError(translate(result.error))
+      if (result.error) setSubmitError(translate(result.error, { min: PASSWORD_MIN_LENGTH }))
       if (result.redirectTo) {
         setNavigating(true)
         router.replace(result.redirectTo as Route)

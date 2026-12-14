@@ -23,7 +23,7 @@ test('an inline text offers only its marks, stays one paragraph and renders insi
   const toolbar = page.getByRole('toolbar', { name: 'Formato de Bajada' })
   await expect(toolbar.getByRole('button', { name: 'Negrita' })).toBeVisible()
   await expect(toolbar.getByRole('button', { name: 'Link' })).toBeVisible()
-  for (const name of ['Itálica', 'Lista con viñetas', /^H2/, 'Insertar imagen']) await expect(toolbar.getByRole('button', { name })).toHaveCount(0)
+  for (const name of ['Cursiva', 'Lista con viñetas', /^H2/, 'Insertar imagen']) await expect(toolbar.getByRole('button', { name })).toHaveCount(0)
 
   const lead = page.getByRole('textbox', { name: 'Bajada' })
   await lead.click()

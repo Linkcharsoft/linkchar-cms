@@ -36,9 +36,9 @@ const shell = {
     },
     error: {
       title: 'Algo salió mal',
-      description: 'No pudimos mostrar esta pantalla. Probá de nuevo; si sigue pasando, avisá a soporte.',
-      reference: 'Referencia: {digest}',
-      retry: 'Probar de nuevo',
+      description: 'No pudimos mostrar esta pantalla. Intentá de nuevo; si sigue pasando, avisá a soporte.',
+      reference: 'Código para soporte: {digest}',
+      retry: 'Reintentar',
       home: 'Ir al resumen'
     }
   }

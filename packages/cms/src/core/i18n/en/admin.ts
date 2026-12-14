@@ -12,11 +12,11 @@ const admin = {
     view: 'View',
     incomplete: '"{title}" won\'t be published until you fill in: {fields}.',
     reference: 'In "{title}": {warning}',
-    staleDraft: '"{title}" has been an unpublished draft for {days} days. Publish it or send it to the trash.',
+    staleDraft: '"{title}" has been waiting to be published for {days} days. Publish it or move it to the trash.',
     publishing: 'Publishing',
     noPending: 'No pending changes',
     pending: { one: '{count} change waiting to be published', other: '{count} changes waiting to be published' },
-    latest: 'Last publish: {date} · {status}',
+    latest: 'Last published: {date} · {status}',
     neverPublished: 'Nothing has been published yet.',
     noContent: 'No content',
     recent: 'Recently edited',
@@ -37,7 +37,7 @@ const admin = {
     photoSaved: 'Photo updated',
     photoRemoved: 'Photo removed',
     photoType: 'Choose a JPG, PNG or WebP image.',
-    photoUploadFailed: 'We couldn\'t upload the photo. Please try again.',
+    photoUploadFailed: 'We couldn\'t upload the photo. Try again.',
     currentPassword: 'Current password',
     newPassword: 'New password',
     confirmNewPassword: 'Repeat the new password',
@@ -58,7 +58,7 @@ const admin = {
       removeHeader: 'Remove phone',
       removeLast: 'This is the only phone: removing it turns off two-step verification and the password alone will be enough to sign in.',
       removeOne: '"{name}" will no longer be able to generate sign-in codes.',
-      removeFailed: 'We couldn\'t remove the phone. Please try again.',
+      removeFailed: 'We couldn\'t remove the phone. Try again.',
       removed: '"{name}" was removed',
       addTitle: 'Add a phone',
       continue: 'Continue',
@@ -67,7 +67,7 @@ const admin = {
       deviceNamePlaceholder: 'For example "Ana\'s phone"',
       nameRequired: 'Give this phone a name you\'ll recognize.',
       nameTaken: 'There is already a phone with that name.',
-      enrollFailed: 'We couldn\'t start the setup. Please try again.',
+      enrollFailed: 'We couldn\'t start the setup. Try again.',
       stepInstall: 'Install an authenticator app (Google Authenticator, Microsoft Authenticator or similar).',
       stepScan: 'In the app, add an account by scanning this code.',
       stepCode: 'Type the 6-digit code it shows.',
@@ -88,7 +88,7 @@ const admin = {
       role: 'Role',
       publishes: 'Publishes',
       status: 'Status',
-      mfa: '2-step',
+      mfa: 'Verification',
       lastSignIn: 'Last sign-in',
       actions: 'Actions'
     },
@@ -112,7 +112,7 @@ const admin = {
       deactivate: '{name} will no longer be able to sign in to the panel and their sessions will be closed. Their history is kept.',
       deactivateAccept: 'Deactivate',
       resetMfaHeader: 'Reset verification',
-      resetMfa: '{name}\'s phones will be removed: they will sign in with just the password and can turn it on again.',
+      resetMfa: '{name}\'s phones will be removed: they\'ll sign in with just their password and can turn two-step verification on again.',
       resetMfaAccept: 'Reset'
     },
     done: {
@@ -165,13 +165,13 @@ const admin = {
   },
   tours: {
     welcome: {
-      title: 'First tour of the panel',
+      title: 'A quick tour of the panel',
       intro: {
         title: 'Welcome',
         description: 'From this panel you edit the site\'s texts, images and content. Here are the essentials in a minute.'
       },
       nav: {
-        title: 'All the content, in order',
+        title: 'All your content, organized',
         content: 'In {group}: {items}.',
         site: 'In {group}: {items}, shown on every page.'
       },
@@ -185,7 +185,7 @@ const admin = {
       },
       pending: {
         title: 'Pending changes',
-        description: 'What you edit is saved automatically, but it doesn\'t show on the site until you publish it. Here you see how many changes are waiting.'
+        description: 'What you edit is saved automatically, but it doesn\'t show on the site until it\'s published. Here you see how many changes are waiting.'
       },
       pages: {
         title: 'Your {pages}',
@@ -243,7 +243,7 @@ const admin = {
       },
       preview: {
         title: 'Preview',
-        description: 'Shows the real page with your changes before you publish them, and scrolls to the section you are editing. You can view it as a phone, tablet or computer.'
+        description: 'Shows the real page with your changes before they\'re published, and scrolls to the section you are editing. You can view it as a phone, tablet or computer.'
       },
       history: {
         title: 'History',
@@ -251,7 +251,7 @@ const admin = {
       }
     },
     site: {
-      title: 'How to edit the site settings',
+      title: 'How to edit the site-wide information',
       form: {
         title: 'What shows on every page',
         description: 'This information is the same across the whole site: if you change it here, it changes on every page.'
@@ -269,7 +269,7 @@ const admin = {
       title: 'How to edit an item',
       visibility: {
         title: 'Show on the site',
-        description: 'New items start hidden. Turn it on when it\'s ready: it goes out with the next "Publish". If you turn it off, it leaves the site with the next publish.'
+        description: 'A new item starts hidden. Turn it on when it\'s ready: it goes live the next time changes are published. If you turn it off, it\'s removed from the site then.'
       },
       form: {
         title: 'Content',
@@ -294,7 +294,7 @@ const admin = {
       title: 'How to create and publish content',
       create: {
         title: 'Create',
-        description: 'Creates a draft. Nobody sees it until you mark it to show on the site and publish.'
+        description: 'A new item is created, hidden. Nobody sees it until you mark it to show on the site and it\'s published.'
       },
       list: {
         title: 'The list',
@@ -302,7 +302,7 @@ const admin = {
       },
       related: {
         title: 'Related content',
-        description: 'Some fields pick other content, like "{field}": you pick it or create it from the field itself, and it is completed on its own screen ({place}).'
+        description: 'Some fields pick other content, like "{field}": you pick it or create it from the field itself, and you finish filling it in on its own screen ({place}).'
       },
       publish: {
         title: 'Publish',
@@ -310,13 +310,13 @@ const admin = {
       }
     },
     media: {
-      title: 'Images and files',
+      title: 'How to upload and use files',
       upload: {
         title: 'Upload',
-        description: 'Drag photos or PDFs. Images are optimized automatically: no need to shrink them first.'
+        description: 'Upload photos, PDFs or videos. Images are optimized automatically: no need to shrink them first.'
       },
       alt: {
-        title: 'Alternative text',
+        title: 'Alt text',
         description: 'Every image needs a short description. Screen readers and Google read it, so it is required.'
       },
       toolbar: {
@@ -339,12 +339,12 @@ const admin = {
         description: 'Publishes everything at once. The site takes about 5 minutes to update; the status shows at the top, next to Publish.'
       },
       history: {
-        title: 'Earlier publishes',
-        description: 'Who published, when and whether it finished well.'
+        title: 'Publish history',
+        description: 'Who published, when, and whether it succeeded.'
       },
       after: {
         title: 'And then, publish',
-        description: 'Changes reach the site only when you publish them.'
+        description: 'Changes reach the site only when they\'re published.'
       }
     },
     account: {

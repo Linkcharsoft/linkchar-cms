@@ -14,26 +14,26 @@ const status = {
     building: 'Publishing',
     buildingStarted: 'Publishing · just started',
     buildingFor: 'Publishing · {minutes} min ago',
-    deploying: 'Publishing · deploying',
+    deploying: 'Publishing · almost done',
     success: 'Done',
-    failed: 'Error',
+    failed: 'Publishing failed',
     unconfirmed: 'Unconfirmed'
   },
   publishStatusHelp: {
     building: 'The site is updating. It usually takes about 5 minutes.',
-    deploying: 'The site has been built and is being deployed. It usually takes 2 or 3 more minutes; no need to retry.',
+    deploying: 'Your changes are ready and going live. It usually takes 2 or 3 more minutes; no need to retry.',
     success: 'The site already shows these changes.',
-    failed: 'The site could not be updated and still shows the previous version. Retry from Publish; if it fails again, contact support.',
-    unconfirmed: 'We did not get confirmation that the site was updated. Check the site: if you don\'t see the changes, contact support.'
+    failed: 'We couldn\'t update the site, so it still shows the previous version. Retry from Publish; if it fails again, contact support.',
+    unconfirmed: 'We didn\'t get confirmation that the site was updated. Check the site: if you don\'t see the changes, contact support.'
   },
   roles: {
     editor: 'Editor',
     admin: 'Administrator',
-    superadmin: 'Superadmin'
+    superadmin: 'Technical team'
   },
   roleHelp: {
-    editor: 'Edits content. Publishes only if you allow it.',
-    admin: 'Edits, publishes, sees the activity and manages users.',
+    editor: 'Can edit content; can publish only if you allow it.',
+    admin: 'Can edit, publish, see the activity and manage users.',
     superadmin: 'Everything, including technical settings. Only for the team that maintains the site.'
   },
   userStatus: {

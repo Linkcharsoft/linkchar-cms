@@ -9,20 +9,20 @@ const auth = {
     backToLogin: 'Volver a iniciar sesión',
     login: {
       title: 'Iniciar sesión',
-      subtitle: 'Entrá con el email y la contraseña de tu usuario.',
-      submit: 'Ingresar',
+      subtitle: 'Entrá con el email y la contraseña de tu cuenta.',
+      submit: 'Iniciar sesión',
       forgot: 'Olvidé mi contraseña'
     },
     urlErrors: {
-      inactivo: 'Tu usuario está desactivado. Contactá a un administrador.',
-      sesion: 'Tu sesión se cerró. Volvé a ingresar.',
+      inactivo: 'Tu cuenta está desactivada. Contactá a un administrador.',
+      sesion: 'Tu sesión se cerró. Volvé a iniciar sesión.',
       'link-invalido': 'El link no es válido. Pedí uno nuevo.',
       'link-vencido': 'El link venció o ya fue usado. Pedí uno nuevo.'
     },
     recovery: {
       title: 'Recuperar contraseña',
       subtitle: 'Ingresá tu email y te enviamos un link para elegir una contraseña nueva.',
-      sent: 'Si el email tiene un usuario en el panel, te llega un link en unos minutos. Revisá también el spam.',
+      sent: 'Si el email tiene una cuenta en el panel, te llega un link en unos minutos. Revisá también el spam.',
       submit: 'Enviar link'
     },
     reset: {
@@ -35,18 +35,18 @@ const auth = {
       submit: 'Continuar',
       invite: {
         title: 'Tu invitación al panel',
-        subtitle: 'Tocá el botón para crear tu usuario. El link se usa recién ahí, así no se gasta si tu correo lo abre antes.'
+        subtitle: 'Tocá el botón para crear tu cuenta. El link se activa recién cuando lo tocás.'
       },
       recovery: {
         title: 'Cambiar tu contraseña',
-        subtitle: 'Tocá el botón para elegir una contraseña nueva. El link se usa recién ahí, así no se gasta si tu correo lo abre antes.'
+        subtitle: 'Tocá el botón para elegir una contraseña nueva. El link se activa recién cuando lo tocás.'
       }
     },
     invite: {
       title: 'Te damos la bienvenida',
-      subtitle: 'Para terminar de crear tu usuario, contanos tu nombre y elegí una contraseña.',
-      email: 'Tu usuario',
-      submit: 'Crear mi usuario'
+      subtitle: 'Para terminar de crear tu cuenta, contanos tu nombre y elegí una contraseña.',
+      email: 'Tu email',
+      submit: 'Crear mi cuenta'
     },
     mfa: {
       title: 'Verificación en dos pasos',
