@@ -12,6 +12,15 @@ const admin = {
     view: 'View',
     incomplete: '"{title}" won\'t be published until you fill in: {fields}.',
     reference: 'In "{title}": {warning}',
+    groups: {
+      incomplete: { one: '{count} item won\'t be published until it\'s complete', other: '{count} items won\'t be published until they\'re complete' },
+      reference: { one: '{count} item will change when published', other: '{count} items will change when published' },
+      stale: { one: '{count} hidden item untouched for over {days} days', other: '{count} hidden items untouched for over {days} days' }
+    },
+    showAll: 'Show all {count}',
+    showLess: 'Show less',
+    missingFields: 'Missing: {fields}',
+    staleDays: 'Untouched for {days} days',
     staleDraft: '"{title}" has been waiting to be published for {days} days. Publish it or move it to the trash.',
     staleDraftNoPublish: '"{title}" has been waiting to be published for {days} days. If it\'s no longer needed, move it to the trash.',
     publishing: 'Publishing',

@@ -6,12 +6,40 @@
   &__Forbidden
     margin-bottom: 20px
 
+  // Below 1024 one column in task order; above, two columns that stack on their own instead of sharing row heights.
   &__Grid
-    display: grid
-    grid-template-columns: minmax(0, 1fr)
-    align-items: start
+    display: flex
+    flex-direction: column
     gap: 20px
-    @apply lg:grid-cols-2
+
+    @media (min-width: 1024px)
+      display: grid
+      grid-template-columns: repeat(2, minmax(0, 1fr))
+      align-items: start
+
+  &__Column
+    display: contents
+
+    @media (min-width: 1024px)
+      display: flex
+      flex-direction: column
+      gap: 20px
+      min-width: 0
+
+  &__Card--Tasks
+    order: 1
+
+  &__Card--Alerts
+    order: 2
+
+  &__Card--Publish
+    order: 3
+
+  &__Card--Pages
+    order: 4
+
+  &__Card--Recent
+    order: 5
 
   &__Card
     display: flex
@@ -55,7 +83,7 @@
   &__Alerts
     display: flex
     flex-direction: column
-    gap: 8px
+    gap: 16px
 
   &__Row
     display: flex

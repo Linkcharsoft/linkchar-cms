@@ -1,0 +1,66 @@
+@use '../../theme/mixins' as cms
+
+.OverviewAlertGroup
+  display: flex
+  flex-direction: column
+  gap: 4px
+  padding-top: 12px
+  border-top: 1px solid
+  @apply border-cms-neutral-100
+
+  &:first-child
+    padding-top: 0
+    border-top: 0
+
+  &__Heading
+    display: flex
+    align-items: flex-start
+    gap: 8px
+    padding: 0 12px 4px
+    @apply cms-text-semibold-16 text-cms-ink-900
+
+    i
+      margin-top: 3px
+      @apply text-cms-warning-700
+
+  &__List
+    display: flex
+    flex-direction: column
+
+  &__Row
+    display: flex
+    align-items: center
+    gap: 12px
+    min-height: 44px
+    padding: 8px 12px
+    border-radius: 10px
+    text-decoration: none
+    @apply hover:bg-cms-neutral-50
+    @include cms.focus-ring()
+
+  &__Text
+    display: flex
+    flex: 1
+    flex-direction: column
+    gap: 2px
+    min-width: 0
+
+  &__Title
+    overflow-wrap: anywhere
+    @apply cms-text-semibold-14 text-cms-ink-900
+
+  &__Problem
+    display: -webkit-box
+    overflow: hidden
+    -webkit-line-clamp: 2
+    -webkit-box-orient: vertical
+    overflow-wrap: anywhere
+    @apply cms-text-regular-14 text-cms-ink-600
+
+  &__Chevron
+    flex-shrink: 0
+    @apply text-cms-ink-400
+
+  &__Toggle
+    align-self: flex-start
+    margin-left: 4px

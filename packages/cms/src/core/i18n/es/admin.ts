@@ -9,6 +9,15 @@ const admin = {
     view: 'Ver',
     incomplete: '"{title}" no se publica hasta completar: {fields}.',
     reference: 'En "{title}": {warning}',
+    groups: {
+      incomplete: { one: '{count} contenido no se publica hasta completarlo', other: '{count} contenidos no se publican hasta completarlos' },
+      reference: { one: '{count} contenido va a cambiar al publicar', other: '{count} contenidos van a cambiar al publicar' },
+      stale: { one: '{count} contenido oculto sin tocar hace más de {days} días', other: '{count} contenidos ocultos sin tocar hace más de {days} días' }
+    },
+    showAll: 'Ver los {count}',
+    showLess: 'Ver menos',
+    missingFields: 'Falta: {fields}',
+    staleDays: 'Sin cambios hace {days} días',
     staleDraft: '"{title}" lleva {days} días sin publicarse. Publicalo o mandalo a la papelera.',
     staleDraftNoPublish: '"{title}" lleva {days} días sin publicarse. Si ya no se va a usar, mandalo a la papelera.',
     publishing: 'Publicación',
