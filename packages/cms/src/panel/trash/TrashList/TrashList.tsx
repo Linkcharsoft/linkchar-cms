@@ -119,7 +119,7 @@ const TrashList = ({ items, total, page, pageSize, search, canPurge }: Props) =>
           <CustomButton
             type='button'
             variant='ghost'
-            size='sm'
+            size='md'
             iconOnly
             icon='pi pi-ellipsis-h'
             className='TrashList__More'
