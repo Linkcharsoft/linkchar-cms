@@ -2,6 +2,7 @@
 import './ConfirmAction.sass'
 import { ConfirmDialog, confirmDialog } from 'primereact/confirmdialog'
 import { useT } from '../../client/context'
+import { FOCUS_VISIBLE_RING_INSET } from '../../theme/pt/shared'
 import CustomButton from '../CustomButton/CustomButton'
 import DialogFooter from '../DialogFooter/DialogFooter'
 import type { ReactNode } from 'react'
@@ -11,6 +12,8 @@ export interface ConfirmActionOptionsType {
   message: ReactNode
   acceptLabel: string
   tone?: 'primary' | 'danger'
+  // A message that grows with the data can scroll on a phone: its region takes the focus for the keyboard.
+  scrollable?: boolean
   accept: () => void | Promise<void>
   reject?: () => void
 }
@@ -19,9 +22,10 @@ export interface ConfirmActionOptionsType {
 export const useConfirm = () => {
   const { t } = useT()
 
-  return ({ header, message, acceptLabel, tone = 'primary', accept, reject }: ConfirmActionOptionsType) => confirmDialog({
+  return ({ header, message, acceptLabel, tone = 'primary', scrollable = false, accept, reject }: ConfirmActionOptionsType) => confirmDialog({
     header,
     message,
+    pt: scrollable ? { content: { tabIndex: 0, className: FOCUS_VISIBLE_RING_INSET } } : undefined,
     accept,
     reject,
     footer: options => (

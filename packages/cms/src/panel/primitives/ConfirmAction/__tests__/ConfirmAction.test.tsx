@@ -54,6 +54,12 @@ describe('useConfirm', () => {
     renderFooter(open({ header: 'Publicar', message: 'Se publica todo', acceptLabel: 'Publicar', accept: vi.fn() }))
     expect(screen.getByRole('button', { name: 'Publicar' }).className).toContain('CustomButton--Primary')
   })
+
+  it('lets the keyboard reach a message that can scroll, and only that one', () => {
+    expect(open({ header: 'Publicar', message: 'Lista', acceptLabel: 'Publicar', scrollable: true, accept: vi.fn() }).pt).toMatchObject({ content: { tabIndex: 0 } })
+    cleanup()
+    expect(open({ header: 'Borrar', message: '¿Seguro?', acceptLabel: 'Borrar', accept: vi.fn() }).pt).toBeUndefined()
+  })
 })
 
 describe('render without the panel', () => {

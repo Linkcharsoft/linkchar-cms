@@ -86,6 +86,7 @@ const DocumentActions = ({ entryId, documentId, title, visible = true, canHide =
       ),
       acceptLabel: t('editor.document.trashHeader'),
       tone: 'danger',
+      scrollable: usage.length > 0,
       accept: async () => {
         const result = await actions.trashDocument(entryId, documentId)
         if (!result.ok) {

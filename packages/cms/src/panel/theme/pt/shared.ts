@@ -8,6 +8,9 @@ export const FOCUS_RING = 'focus:outline-none focus:border-cms-primary focus:rin
 
 export const FOCUS_VISIBLE_RING = 'focus:outline-none focus-visible:ring-2 focus-visible:ring-cms-primary-ring'
 
+// For a container that clips what is outside it, such as a scrolling region.
+export const FOCUS_VISIBLE_RING_INSET = classNames(FOCUS_VISIBLE_RING, 'focus-visible:ring-inset')
+
 export const FOCUS_OUTLINE_DARK = 'focus:outline-none focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-cms-accent'
 
 export const fieldClasses = ({ invalid, disabled }: { invalid?: boolean, disabled?: boolean }) => classNames(

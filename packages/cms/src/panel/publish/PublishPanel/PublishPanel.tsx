@@ -322,6 +322,7 @@ const PublishPanel = ({ changes, history, canPublish, circuit, highlight, activi
       </div>
     ),
     acceptLabel: t('publishPanel.confirm.accept'),
+    scrollable: true,
     accept: publish
   })
 
