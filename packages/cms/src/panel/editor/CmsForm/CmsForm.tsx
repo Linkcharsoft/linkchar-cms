@@ -109,6 +109,7 @@ const CmsForm = ({
   const [missing, setMissing] = useState<MissingContentType[] | null>(initialMissing ?? null)
   const [anchor, setAnchor] = useState<string | null>(entry?.anchor ?? null)
   const [edited, setEdited] = useState(false)
+  const [replacements, setReplacements] = useState(0)
   const [previewOpen, setPreviewOpen] = useState(false)
   const [previewShare, setPreviewShare] = useState(PREVIEW_SHARE.initial)
   const [resizing, setResizing] = useState(false)
@@ -240,8 +241,8 @@ const CmsForm = ({
     return () => {
       cancelled = true
     }
-  // Re-checked after each save, not on every keystroke, and when a file or its alt text changes.
-  }, [autosave.savedAt, media])
+  // Re-checked after each save or replaced version, not on every keystroke, and when a file or its alt text changes.
+  }, [autosave.savedAt, media, replacements])
 
   const leaving = useRef({ title, notify })
   useEffect(() => {
@@ -270,6 +271,7 @@ const CmsForm = ({
     formik.resetForm({ values })
     autosave.markSaved(values)
     remount(keys)
+    setReplacements(count => count + 1)
   }
 
   const loadCurrent = () => {
