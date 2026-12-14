@@ -1,7 +1,7 @@
 'use client'
 import './VersionHistory.sass'
 import { Sidebar } from 'primereact/sidebar'
-import { useImperativeHandle, useState } from 'react'
+import { useImperativeHandle, useRef, useState } from 'react'
 import { dayOf } from '../../../core/dates'
 import { isHexColor } from '../../../core/kinds/color'
 import { useCms, useFormatDate, useT } from '../../client/context'
@@ -83,11 +83,21 @@ const VersionHistory = ({ entryId, documentId, canDiscard, replace, sections, fl
     }
   }
 
+  const opener = useRef<HTMLElement | null>(null)
+
   const open = async () => {
+    const active = window.document.activeElement instanceof HTMLElement ? window.document.activeElement : null
+    // From the phone's "⋯" menu the item is gone once the panel opens: focus goes back to the menu's button.
+    opener.current = active?.closest('[role=menu]') ? window.document.querySelector<HTMLElement>('[data-tour=editor-more]') : active
     setVisible(true)
     setVersions(null)
     setPreview(null)
     await load()
+  }
+
+  const close = () => {
+    setVisible(false)
+    window.setTimeout(() => opener.current?.focus(), 0)
   }
 
   useImperativeHandle(ref, () => ({ open: () => void open() }))
@@ -170,7 +180,7 @@ const VersionHistory = ({ entryId, documentId, canDiscard, replace, sections, fl
         {t('editor.history.open')}
       </CustomButton>
 
-      <Sidebar visible={visible} position='right' onHide={() => setVisible(false)} className='VersionHistory' header={t('editor.history.open')} aria-label={t('editor.history.open')}>
+      <Sidebar visible={visible} position='right' onHide={close} className='VersionHistory' header={t('editor.history.open')} aria-label={t('editor.history.open')}>
         <div className='VersionHistory__Body'>
           {canDiscard && (
             <Notice

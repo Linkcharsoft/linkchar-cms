@@ -33,6 +33,22 @@ const open = async (getVersionDiff = vi.fn(async () => []), listVersions: ListVe
 }
 
 describe('VersionHistory', () => {
+  it('gives the focus back to the button that opened it', async () => {
+    renderPanel(
+      <VersionHistory entryId='posts' documentId='d1' canDiscard={false} replace={async () => true} flush={async () => undefined} />,
+      { actions: { listVersions: async () => ({ items: versions, more: false }), getVersionDiff: vi.fn() } as never }
+    )
+    const opener = screen.getByRole('button', { name: 'Historial' })
+    opener.focus()
+    fireEvent.click(opener)
+    await screen.findByText('Hoy')
+    const close = screen.getByRole('button', { name: /Cerrar|Close/ })
+    close.focus()
+    expect(window.document.activeElement).toBe(close)
+    fireEvent.click(close)
+    await vi.waitFor(() => expect(window.document.activeElement).toBe(opener))
+  })
+
   it('groups the versions by day in the site time zone, newest day first', async () => {
     await open()
     expect(screen.getAllByRole('heading', { level: 3 }).map(heading => heading.textContent)).toEqual(['Hoy', '30 de septiembre de 2026'])
