@@ -12,8 +12,9 @@ test.describe('administration', () => {
 
     await page.goto('/dashboard/actividad')
     await expect(page.getByRole('table')).not.toContainText('Ingresó al panel')
-    await page.getByLabel('Incluir ingresos al panel').check()
+    await page.getByLabel('Incluir ingresos al panel').click()
     await expect(page).toHaveURL(/ingresos=1/)
+    await expect(page.getByLabel('Incluir ingresos al panel')).toBeChecked()
     await expect(page.getByRole('table')).toContainText('Ingresó al panel')
 
     const nav = page.locator('[data-tour=nav]')

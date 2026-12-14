@@ -21,7 +21,7 @@ test('publishes the pending changes and follows the build', async ({ page }) => 
   await page.locator('.ProseMirror').first().click()
   await page.keyboard.type('Sí, también reformas y ampliaciones.')
   await autosaved(page)
-  await page.getByText('Mostrar en el sitio').click()
+  await page.getByText('Mostrar en el sitio', { exact: true }).click()
   await toast(page, 'Se va a mostrar en el sitio')
   await expect(page.getByText('Incompleto', { exact: true })).toBeVisible()
   await expect(page.getByTestId('publish-count')).toHaveCount(0)
