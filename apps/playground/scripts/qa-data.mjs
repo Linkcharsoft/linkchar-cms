@@ -174,6 +174,7 @@ const createMedia = async (users) => {
   await add('video', { name: 'recorrido-casa-patio', ext: 'mp4', mime: 'video/mp4', body: readFileSync('e2e/fixtures/clip.mp4'), width: 320, height: 240, folder: 'proyectos', poster, duration: 2, alt: both('Recorrido por la Casa Patio', 'Patio House walkthrough') })
   await add('video-sin-portada', { name: 'obra-en-curso-timelapse', ext: 'webm', mime: 'video/webm', body: readFileSync('e2e/fixtures/clip.webm'), width: 320, height: 240, folder: 'proyectos', duration: 1 })
   await add('ficha', { name: 'ficha-tecnica-casa-patio', ext: 'pdf', mime: 'application/pdf', body: pdf('Ficha tecnica Casa Patio'), folder: 'proyectos' })
+  await image('sin-uso', 'logo-alternativo', 600, 600, 3, { folder: 'sitio', alt: both('Logo en una tinta', 'One-colour logo') })
   await image('borrada-1', 'render-descartado', 800, 600, 2, { folder: 'proyectos', deleted: 30 })
   await image('borrada-2', 'foto-movida', 800, 600, 4, { folder: 'blog', deleted: 70, alt: { es: 'Foto movida' } })
   await image('borrada-3', 'logo-viejo', 400, 400, 5, { folder: 'sitio', deleted: 200 })
@@ -379,6 +380,32 @@ const createPublishLog = async (users, published) => {
   must('publish log', await admin.from('publish_log').insert(rows.map(row => ({ removed_count: 0, error_code: null, error_detail: null, ...row }))))
 }
 
+// Through the same function the panel calls, as qa-editor: retrato went live with qa-4, the rest wait for the next publish.
+const createReplacements = async (users, media) => {
+  const editor = createClient(url, process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY ?? '', { auth })
+  must('sign in qa-editor', await editor.auth.signInWithPassword({ email: 'qa-editor@local.test', password: PASSWORD }))
+  const replace = async (key, { name, ext = 'png', mime = 'image/png', body, width = null, height = null }) => {
+    const path = `qa/${key}-v2.${ext}`
+    must(`upload ${path}`, await admin.storage.from('media').upload(path, body, { contentType: mime, upsert: true }))
+    must(`replace ${key}`, await editor.rpc('replace_media', { p_id: media[key], p_path: path, p_filename: `${name}.${ext}`, p_mime: mime, p_size: body.length, p_width: width, p_height: height }))
+    return { id: media[key], name: `${name}.${ext}`, path }
+  }
+  const live = await replace('retrato', { name: 'retrato-equipo-2026', body: png(600, 600, COLORS[4], COLORS[0]), width: 600, height: 600 })
+  must('backdate retrato', await admin.from('media').update({ replaced_at: ago(24 * 3) }).eq('id', live.id))
+  must('backdate retired', await admin.from('media_retired').update({ retired_at: ago(24 * 3) }).eq('media_id', live.id))
+  must('publish with retrato', await admin.from('publish_log').update({ media: [{ id: live.id, name: live.name }] }).eq('job_id', 'qa-4'))
+  const pending = [
+    await replace('fachada', { name: 'fachada-principal-2026', body: png(1600, 900, COLORS[2], COLORS[5]), width: 1600, height: 900 }),
+    await replace('ficha', { name: 'ficha-tecnica-casa-patio-rev-b', ext: 'pdf', mime: 'application/pdf', body: pdf('Ficha tecnica Casa Patio rev B') }),
+    await replace('sin-uso', { name: 'logo-alternativo-v2', body: png(600, 600, COLORS[5], COLORS[1]), width: 600, height: 600 })
+  ]
+  const rows = [[live, ago(24 * 3)], ...pending.map(item => [item, ago(0)])]
+  must('replace activity', await admin.from('activity_log').insert(rows.map(([item, at]) => ({
+    user_id: users.editor, action: 'media.replace', created_at: at, details: { qa: true, mediaId: item.id, path: item.path, name: item.name }
+  }))))
+  await editor.auth.signOut()
+}
+
 const createActivity = async (users, docs) => {
   const people = [users.super, users.editor, users.admin, users.publisher, users.mfa]
   const posts = docs.filter(row => row.type === 'posts' && !row.deleted_at)
@@ -418,6 +445,7 @@ if (command === 'totp') {
   const published = await insertDocuments(content, ids)
   await createPublishLog(ids, published)
   await createActivity(ids, content.docs)
+  await createReplacements(ids, media)
   writeFileSync(STATE, JSON.stringify({ secret, users: ids }, null, 2))
   console.log(`QA data ready: ${content.docs.length} documents, ${Object.keys(media).length} media, ${USERS.length + 1} extra accounts. TOTP secret for qa-mfa: ${secret}`)
 } else {
