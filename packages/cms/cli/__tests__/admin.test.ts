@@ -52,6 +52,8 @@ describe('readEnvFile', () => {
     await writeFile(join(dir, '.env.local'), '# local\nNEXT_PUBLIC_SUPABASE_URL=http://127.0.0.1:44421\r\nSUPABASE_SECRET_KEY="sb_secret_x"\nexport NAME=\'Acme\'\n')
     expect(await readEnvFile(join(dir, '.env.local'))).toEqual({ NEXT_PUBLIC_SUPABASE_URL: 'http://127.0.0.1:44421', SUPABASE_SECRET_KEY: 'sb_secret_x', NAME: 'Acme' })
     expect(await readEnvFile(join(dir, 'missing'))).toEqual({})
+    await writeFile(join(dir, '.env'), 'CMS_SITE_BRANCH=main # the site\nNAME="Acme #1" # quoted\nHASH=a#b\n')
+    expect(await readEnvFile(join(dir, '.env'))).toEqual({ CMS_SITE_BRANCH: 'main', NAME: 'Acme #1', HASH: 'a#b' })
     await rm(dir, { recursive: true, force: true })
   })
 })

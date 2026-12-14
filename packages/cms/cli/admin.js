@@ -27,7 +27,9 @@ export const readEnvFile = async file => {
   return Object.fromEntries(lines.flatMap(line => {
     const match = /^\s*(?:export\s+)?([A-Za-z_][A-Za-z0-9_]*)\s*=\s*(.*?)\s*$/.exec(line)
     if (!match || line.trim().startsWith('#')) return []
-    return [[match[1], match[2].replace(/^(['"])(.*)\1$/, '$2')]]
+    // As dotenv reads it: a quoted value ends at its quote, an unquoted one at " #".
+    const quoted = /^(['"])(.*?)\1(?:\s+#.*)?$/.exec(match[2])
+    return [[match[1], quoted ? quoted[2] : match[2].replace(/\s+#.*$/, '')]]
   }))
 }
 
