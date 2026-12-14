@@ -11,6 +11,7 @@ import DialogFooter from '../../primitives/DialogFooter/DialogFooter'
 import { focusField } from '../../primitives/DialogFooter/focusField'
 import InputContainer from '../../primitives/InputContainer/InputContainer'
 import Notice from '../../primitives/Notice/Notice'
+import type { MfaCodeFormType } from '../../../core/forms'
 import type { MfaDeviceType } from '../../../core/roles'
 import type { ReauthFailureType } from '../../../server/session'
 
@@ -23,7 +24,7 @@ interface Props {
   onHide: () => void
 }
 
-type ErrorType = ReauthFailureType | 'network'
+type ErrorType = Exclude<ReauthFailureType, 'wrongCode'> | 'network'
 
 const PASSWORD_ID = 'session-password'
 
@@ -52,7 +53,7 @@ const SessionDialog = ({ email, userId, other, onSignedIn, onHide }: Props) => {
     try {
       const result = await actions.reauthenticate({ email, password, userId })
       if (!result.ok) {
-        setError(result.reason)
+        setError(result.reason === 'wrongCode' ? 'wrongPassword' : result.reason)
         focusField(PASSWORD_ID)
         return
       }
@@ -62,6 +63,23 @@ const SessionDialog = ({ email, userId, other, onSignedIn, onHide }: Props) => {
       setError('network')
     } finally {
       setSubmitting(false)
+    }
+  }
+
+  const verifyCode = async (code: MfaCodeFormType) => {
+    try {
+      const result = await actions.reauthenticate({ email, password, userId, ...code })
+      if (result.ok) {
+        onSignedIn()
+        return null
+      }
+      if (result.reason === 'wrongCode') return t('auth.mfa.wrongCode')
+      if (result.reason === 'rateLimit') return t('auth.mfa.rateLimit')
+      setDevices(null)
+      setError(result.reason)
+      return null
+    } catch {
+      return messages.network
     }
   }
 
@@ -99,7 +117,7 @@ const SessionDialog = ({ email, userId, other, onSignedIn, onHide }: Props) => {
       {devices ? (
         <div className='SessionDialog__Body'>
           <p id='session-body'>{t('auth.mfa.subtitle')}</p>
-          <MfaChallengeForm devices={devices} submitLabel={t('editor.session.verify')} onVerified={onSignedIn} />
+          <MfaChallengeForm devices={devices} submitLabel={t('editor.session.verify')} verify={verifyCode} />
           <details className='SessionDialog__Help'>
             <summary>{t('auth.mfa.lostDevice')}</summary>
             <p>{t('auth.mfa.lostDeviceHelp')} {t('editor.session.copyFirst')}</p>

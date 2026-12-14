@@ -31,12 +31,26 @@ describe('SessionDialog', () => {
     expect(reauthenticate).toHaveBeenCalledWith({ email: 'ana@acme.test', password: 'secreta123', userId: 'u1' })
   })
 
-  it('goes on to the second step of an account that has one', async () => {
-    const onSignedIn = open(async () => ({ ok: true, devices: [{ id: 'f1', name: 'Celular', createdAt: '' }] }))
+  it('goes on to the second step of an account that has one, and sends the code with the password', async () => {
+    const reauthenticate = vi.fn()
+      .mockResolvedValueOnce({ ok: true, devices: [{ id: 'f1', name: 'Celular', createdAt: '' }] })
+      .mockResolvedValueOnce({ ok: false, reason: 'wrongCode' })
+      .mockResolvedValueOnce({ ok: true, devices: [] })
+    const onSignedIn = open(reauthenticate)
     submit()
     expect(await screen.findByRole('button', { name: 'Verificar y guardar' })).toBeTruthy()
     expect(screen.getByText(/Sin la verificación no podemos guardar/)).toBeTruthy()
     expect(onSignedIn).not.toHaveBeenCalled()
+
+    const enter = (code: string) => {
+      fireEvent.change(screen.getByLabelText('Código'), { target: { value: code } })
+      fireEvent.click(screen.getByRole('button', { name: 'Verificar y guardar' }))
+    }
+    enter('000000')
+    expect(await screen.findByText(/El código no es correcto/)).toBeTruthy()
+    enter('123456')
+    await waitFor(() => expect(onSignedIn).toHaveBeenCalledOnce())
+    expect(reauthenticate).toHaveBeenLastCalledWith({ email: 'ana@acme.test', password: 'secreta123', userId: 'u1', factorId: 'f1', code: '123456' })
   })
 
   it('explains a wrong password, a deactivated account and a lost connection', async () => {

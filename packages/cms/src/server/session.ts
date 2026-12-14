@@ -47,36 +47,50 @@ export const login = async (ctx: CmsContextType, values: unknown): Promise<Sessi
   return { redirectTo: paths.home }
 }
 
-export type ReauthFailureType = 'wrongPassword' | 'rateLimit' | 'inactive'
+export type ReauthFailureType = 'wrongPassword' | 'rateLimit' | 'inactive' | 'wrongCode'
 
 export type ReauthResultType = { ok: true, devices: MfaDeviceType[] } | { ok: false, reason: ReauthFailureType }
 
+const signInFailure = (code: string | undefined): ReauthFailureType =>
+  code === 'over_request_rate_limit' ? 'rateLimit' : code === 'user_banned' ? 'inactive' : 'wrongPassword'
+
 // The editor's dialog after the session ended mid-edit: the same account only, and no redirect, so nothing typed is lost.
-// `devices` asks for the second step, which the browser completes before completeSecondFactor.
+// Checked without cookies: an action that writes them re-renders the page, which redirects a session short of its second step.
+// `devices` asks for that step; the dialog sends the password again with the code.
 export const reauthenticate = async (ctx: CmsContextType, values: unknown): Promise<ReauthResultType> => {
   const userId = isRecord(values) && typeof values.userId === 'string' ? values.userId : null
   const { value: credentials } = validateLogin(values)
   if (!credentials || !userId) return { ok: false, reason: 'wrongPassword' }
+  const second = isRecord(values) && typeof values.factorId === 'string' && typeof values.code === 'string'
+    ? { factorId: values.factorId, code: values.code.trim() }
+    : null
 
-  const { data, error } = await ctx.db.auth.signInWithPassword(credentials)
-  if (error) {
-    if (error.code === 'over_request_rate_limit') return { ok: false, reason: 'rateLimit' }
-    if (error.code === 'user_banned') return { ok: false, reason: 'inactive' }
-    return { ok: false, reason: 'wrongPassword' }
+  const probe = ctx.anonymous()
+  const { data, error } = await probe.auth.signInWithPassword(credentials)
+  if (error) return { ok: false, reason: signInFailure(error.code) }
+  const fail = async (reason: ReauthFailureType): Promise<ReauthResultType> => {
+    await probe.auth.signOut({ scope: 'local' })
+    return { ok: false, reason }
   }
-  if (data.user.id !== userId) {
-    await ctx.db.auth.signOut({ scope: 'local' })
-    return { ok: false, reason: 'wrongPassword' }
+  if (data.user.id !== userId) return fail('wrongPassword')
+
+  const { data: profile } = await probe.from('profiles').select('active').eq('id', userId).maybeSingle()
+  if (!profile?.active) return fail('inactive')
+
+  let session = data.session
+  if (needsSecondFactor(data.user.factors, 'aal1')) {
+    if (!second) {
+      await probe.auth.signOut({ scope: 'local' })
+      return { ok: true, devices: verifiedDevices(data.user.factors) }
+    }
+    const verified = await probe.auth.mfa.challengeAndVerify(second)
+    if (verified.error) return fail(verified.error.code === 'over_request_rate_limit' ? 'rateLimit' : 'wrongCode')
+    session = verified.data
   }
 
-  const { data: profile } = await ctx.db.from('profiles').select('active').eq('id', data.user.id).maybeSingle()
-  if (!profile?.active) {
-    await ctx.db.auth.signOut({ scope: 'local' })
-    return { ok: false, reason: 'inactive' }
-  }
-
-  if (needsSecondFactor(data.user.factors, 'aal1')) return { ok: true, devices: verifiedDevices(data.user.factors) }
-  await logActivity(ctx, 'auth.login', null)
+  const { error: stored } = await ctx.db.auth.setSession({ access_token: session.access_token, refresh_token: session.refresh_token })
+  if (stored) return fail('wrongPassword')
+  await logActivity(ctx, 'auth.login', null, second ? { mfa: true } : undefined)
   return { ok: true, devices: [] }
 }
 
