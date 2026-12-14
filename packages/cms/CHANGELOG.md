@@ -1,5 +1,82 @@
 # @linkcharsoft/cms
 
+## 0.21.0
+
+### Minor Changes
+
+- 64deca2: The invitation and recovery emails name the site in the subject ("Te invitaron al panel de contenido de {product}", "Elegí una contraseña nueva para el panel de {product}"), carry the link as text for when the button doesn't work, and say what to do when it expired: ask whoever invited you to resend it, or ask for a new one from "Olvidé mi contraseña". An expired or used link lands on a screen that says the same.
+  
+  `linkchar-cms templates` now updates the branded emails 0.11 to 0.20 wrote when the project never edited them, and the subject in `config.toml` when it is still the one an earlier version wrote; a project's own HTML and subject stay. `doctor` compares them with the project's product name.
+  
+  New catalog keys: `emails.*.subjectFor`, `emails.*.copyLink`, `emails.*.expires`.
+  
+  To update a project: run `linkchar-cms templates`, then push the templates and the `[auth.email.template.*]` subjects to the hosted project (`supabase config push`, or paste them in Authentication › Emails).
+- 64deca2: Security hardening of the database, Storage and the server, from a full review of 0.20.0. The new migration `20261215000000_security_hardening.sql` closes what a signed-in editor could do by calling Supabase directly, without the panel:
+  
+  - Storage: the media bucket no longer lets an editor move or overwrite any object (published images, someone else's avatar).
+  - Trash: `deleted_at` takes the database's time on user requests, so a date in the past can no longer make the purge delete content or files for good before its 30 days.
+  - Redirects: editors and admins can no longer insert or update `redirects`; the 301s of a changed URL are still written by `publish_site`.
+  - Media paths: a new file needs a `folder/YYYY/uuid.ext` path that was never retired, in `media` and in `replace_media`; `media:pull` skips paths with `..` or an extension that isn't a media file.
+  - Publish log: build details (`error_detail`, job, app, region, commit, stamp) are read with the service role and shown to admins only.
+  - Versions: an editor can only add versions of the kinds the panel writes (conflict, restore, discard).
+  - A change of URL alone (`slugs`) now raises the revision, so publishing sees it.
+  - Visitors (anon) only read the media that published content uses, plus their posters. A file's direct URL keeps working for whoever has it.
+  - An admin can't change any field of a superadmin's profile (name, avatar, tours), not only the role and permissions.
+  - Two retries of the same failed publish at once start a single build.
+  - Deleting a user from Supabase (the dashboard or the admin API) no longer fails when they edited content: their documents, versions, files, activity and publishes stay, without an author, and nothing reads as edited.
+  - The preview route no longer redirects to another site from a crafted `?path=`.
+  
+  Site readers fail instead of building an empty site: a read error from Supabase during `next build` (Supabase down, a timeout) now stops the build with the reader and the cause (`listDocuments("posts") could not read the documents from Supabase: …`) instead of publishing defaults, 404s or empty lists. The previous deploy keeps serving. A document that doesn't exist is still a 404 or `null`.
+  
+  The readers and `media:pull` read past Supabase's 1000-row cap (`max_rows`): `listDocuments`, `staticParams` and the sitemap stopped at the first 1000 rows, and `media:pull` deleted the files of the media left out.
+  
+  A file field (`image`, `gallery`, `file`, `videoFile`) with `localized: false` now fails at startup with a clear error: other languages already reuse its file until an editor gives them their own, and the panel stored it per language anyway.
+  
+  To update a project: run `linkchar-cms migrations sync` and `supabase db push`. Things that stop working on purpose:
+  - inserting or updating `redirects` with a user session (a script or a seed must use the service role);
+  - reading media that no published content uses without a session (the site reads Media through the readers, which already go through what is published).
+  
+  Also turn on "Secure password change" in the hosted project (Authentication › Sign In / Providers › Email), so changing a password through Supabase Auth directly needs a recent sign-in, as the account screen already does.
+- 64deca2: A session that ends while someone edits no longer loses what they typed. The save comes back as "Sesión vencida: sin guardar" instead of sending the editor to sign in, nothing retries, and a dialog asks for the password of the same account ("Entrás como …"), and for the code when the account has two-step verification; the browser keeps the session only once both are right, so the page never leaves for the sign-in screen meanwhile. Once back in, everything pending saves at once, "Guardamos tus cambios" confirms it and the focus goes back to the last field. Closing the dialog keeps the text on screen with "Volver a entrar" next to the status; leaving through a panel link or "Revisar y publicar" asks first ("¿Salir sin guardar?"), and reloading or closing the tab gets the browser's warning. A browser where another tab signed in with another account never saves with that account: the dialog says which one is open and asks for the editor's own. If another tab signs in again with the same account, the dialog closes by itself and saves.
+  
+  The panel's proxy lets a server action through without a session, so the action answers for itself; before, the browser repeated its POST on the sign-in page and the retries ended in 405s.
+  
+  `saveDocument` returns `{ status: 'session', other }` instead of redirecting, and takes the `userId` of the account that opened the editor. New actions `reauthenticate` and `getSessionUser`; new catalog keys `editor.autosave.signedOut`, `editor.autosave.signIn` and `editor.session.*`; `ConfirmAction` takes `rejectLabel` and `rejectVariant`, and `MfaChallengeForm` takes `formId` (its submit button lives in a dialog's footer) and `verify` (checks the code elsewhere and stays on the screen).
+  
+  To update a project: run `linkchar-cms routes` (`doctor` fails until the two new actions are re-exported).
+
+### Patch Changes
+
+- 64deca2: CLI fixes:
+  
+  - Each command takes only its own options: `migrations sync --dry-run` no longer writes, `media:pull --dry-run` no longer deletes and `admin --dry-run` no longer creates the superadmin. An unknown flag or one without a value is explained in one line instead of a stack trace.
+  - `routes`, `import` and `media:pull` read a `tsconfig.json` with comments and trailing commas; `routes` takes the proxy matcher in any quotes a formatter leaves; the keepalive check takes a workflow checked out with CRLF line ends; env files drop inline comments as dotenv does.
+  - `init` writes `media:pull` on the same `amplify.yml` build line as the build, inside its `|| build:report --failed`, so a failed pull reports the publish as failed instead of unconfirmed. `doctor` warns about the old layout.
+  - An import's `transform()` counts in the plan and the summary.
+  - `media:pull` skips a path that isn't a library file.
+  
+  To update a project: if `doctor` warns about `amplify.yml`, move `linkchar-cms media:pull` into the build line as the README shows.
+- 64deca2: Nothing an editor types is lost on the way out of the editor. A draft with an invalid field saves the valid changes and keeps that field's stored value, per language and per list or block item; leaving the editor (Volver, the sidebar) says which fields weren't saved, and "Revisar y publicar", "Duplicar" and the trash save what is pending first: Review and Duplicate stay on the editor and open the field that didn't save, the trash goes ahead with the same notice. An import (`upsert`) refuses a found document with an invalid field instead of saving its valid part.
+  
+  An item someone else sends to the trash while it is edited stops saving and says so ("En la papelera: ya no se guarda") with a toast that stays until closed: copy what you typed, or recover it from the trash. A page or singleton saved for the first time shows its history and "Revisar y publicar" without a reload, and going back to a version or to what is published checks again what is missing. A file recovered from the trash inside a field no longer reads as "Está en la papelera".
+  
+  Pressing Enter twice in "Crear …" from a relation creates one document. The "missing" notice's link to an alt text focuses the field's "Completar el texto alternativo" button. Gallery and blocks limits read right with a limit of one ("Quitá imágenes: el máximo es 1"). The editor's document actions and the collection table no longer copy props into state while rendering.
+  
+  New catalog keys: `editor.autosave.trashed`, `editor.trashedWhileEditing.*`, `editor.unsavedOnLeave.*`; `validation.maxImages`, `validation.minImages` and `validation.maxBlocks` changed their text.
+- 64deca2: Panel fixes from a full review on phones, tablets and in English:
+  
+  - Below 1280 px the editor folds Duplicar and the trash into its "⋯" menu and keeps its bar on one row; from 640 to 1279 px the visibility switch goes after that menu.
+  - On a phone a failed publish shows as a red dot on Publicar/Pendientes, with the status chip's text for screen readers; each activity event is a compact card (the action, then "14/12, 11:03 · QA Editor"); the pager drops « and » to fit one line; an upload card puts its fields under the preview and the name.
+  - Opening the preview brings the page section back below the sticky section select and scrolls only the preview, never the editor around it; closing the history gives the focus back to what opened it.
+  - An empty collection shows only its empty state; a search or a filter counts its results out of the whole collection ("0 de 49 contenidos").
+  - Publish reads what a change still lacks in amber, as the editor does; inside Publish a failed publish asks to retry it there; a failed publish reads as fixed once a later publish of the same branch builds the site. English says "Publishing history".
+  - A file in use asks to choose another file or remove it; a user card's status chip no longer opens its line with a dot; the collection guide tells an editor who can't publish that an administrator does; the Media guide points at the trash button and the first missing alt text.
+  - An action that can't reach the server (no connection, a server error) fails like one the server refused: nothing keeps loading (Publicar, Reintentar, the trash, saving a file's details, a sign-in), what changed at once goes back (the visibility switch, a collection's order) and the usual error shows, or "No pudimos conectarnos. Revisá tu conexión y volvé a intentar." A redirect from the server still goes through.
+  - The publish counter keeps the newest answer when an older poll arrives late. Signing out ends the session of this browser only, as "Cerrar sesión" says; the account screen still closes the others.
+  
+  New catalog keys: `collectionList.countOf`, `publishStatusHelp.failedHere`, `errors.network`.
+- 64deca2: A dollar sign in a title stays as written in the page title (`titleTemplate`). A late STARTED event from the build webhook no longer reopens a finished build.
+
 ## 0.20.0
 
 ### Minor Changes
