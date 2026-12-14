@@ -35,8 +35,12 @@ describe('OverviewPage', () => {
       '1 contenido va a cambiar al publicar',
       '1 contenido oculto sin tocar hace más de 14 días'
     ])
-    expect(screen.getByRole('link', { name: 'Casa Sur Falta: Foto principal y Nombre' }).getAttribute('href')).toBe('/dashboard/colecciones/projects/p1')
-    expect(screen.getByRole('link', { name: /^Eventos Lo usa Blog › Casa/ }).getAttribute('href')).toBe('/dashboard/colecciones/categories/c1')
+    const incomplete = screen.getByRole('link', { name: 'Casa Sur Falta: Foto principal y Nombre' })
+    expect(incomplete.getAttribute('href')).toBe('/dashboard/colecciones/projects/p1')
+    expect(incomplete.getAttribute('title')).toBe('Falta: Foto principal y Nombre')
+    const reference = screen.getByRole('link', { name: /^Eventos Lo usa Blog › Casa/ })
+    expect(reference.getAttribute('href')).toBe('/dashboard/colecciones/categories/c1')
+    expect(reference.querySelector('.OverviewAlertGroup__Problem--Full')).not.toBeNull()
     const stale = screen.getByRole('link', { name: 'Vieja Sin cambios hace 20 días' })
     expect(stale.getAttribute('title')).toBe('"Vieja" lleva 20 días sin publicarse. Publicalo o mandalo a la papelera.')
     expect(screen.getByText('2 cambios pendientes de publicar')).toBeTruthy()

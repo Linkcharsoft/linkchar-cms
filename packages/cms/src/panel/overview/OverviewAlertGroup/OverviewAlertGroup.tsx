@@ -1,6 +1,7 @@
 'use client'
 import './OverviewAlertGroup.sass'
 import Link from 'next/link'
+import { classNames } from 'primereact/utils'
 import { useId, useState } from 'react'
 import CustomButton from '../../primitives/CustomButton/CustomButton'
 import type { Route } from 'next'
@@ -11,6 +12,8 @@ export interface AlertRowType {
   problem: string
   href: string
   hint?: string
+  // The consequence is the message: shown whole instead of cut at two lines.
+  full?: boolean
 }
 
 interface Props {
@@ -39,7 +42,7 @@ const OverviewAlertGroup = ({ heading, rows, showAll, showLess }: Props) => {
             <Link href={row.href as Route} className='OverviewAlertGroup__Row' title={row.hint}>
               <span className='OverviewAlertGroup__Text'>
                 <span className='OverviewAlertGroup__Title'>{row.title}</span>{' '}
-                <span className='OverviewAlertGroup__Problem'>{row.problem}</span>
+                <span className={classNames('OverviewAlertGroup__Problem', { 'OverviewAlertGroup__Problem--Full': row.full })}>{row.problem}</span>
               </span>
               <i className='pi pi-angle-right OverviewAlertGroup__Chevron' aria-hidden='true' />
             </Link>

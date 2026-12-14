@@ -59,8 +59,11 @@ const OverviewPage = ({ drafts, pendingCount, latest, pages, alerts, forbidden =
   const publishAlert = alerts.find(alert => alert.code === 'publish')
   const rowOf = (alert: OverviewAlertType, index: number): AlertRowType | null => {
     const key = `${alert.href}-${index}`
-    if (alert.code === 'incomplete') return { key, title: alert.title, href: alert.href, problem: t('overview.missingFields', { fields: formatList(locale, alert.fields) }) }
-    if (alert.code === 'reference') return { key, title: alert.title, href: alert.href, problem: alert.warning }
+    if (alert.code === 'incomplete') {
+      const problem = t('overview.missingFields', { fields: formatList(locale, alert.fields) })
+      return { key, title: alert.title, href: alert.href, problem, hint: problem }
+    }
+    if (alert.code === 'reference') return { key, title: alert.title, href: alert.href, problem: alert.warning, full: true }
     if (alert.code === 'stale') {
       const hint = t(canPublish ? 'overview.staleDraft' : 'overview.staleDraftNoPublish', { title: alert.title, days: alert.days })
       return { key, title: alert.title, href: alert.href, problem: t('overview.staleDays', { days: alert.days }), hint }
