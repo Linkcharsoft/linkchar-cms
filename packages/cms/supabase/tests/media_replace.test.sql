@@ -1,7 +1,7 @@
 begin;
 create extension if not exists pgtap with schema extensions;
 
-select plan(13);
+select plan(14);
 
 insert into auth.users (id, email, raw_user_meta_data) values
   ('63000000-0000-0000-0000-00000000000c', 'editor-replace@test.local', '{"name": "Editor"}');
@@ -44,7 +44,7 @@ select isnt(
   'the replacement is dated'
 );
 select results_eq(
-  $$ select path, media_id from public.media_retired $$,
+  $$ select path, media_id from public.media_retired where media_id = '63000000-0000-0000-0000-0000000000e1' $$,
   $$ values ('general/2026/63000000-0000-0000-0000-000000000a01.png', '63000000-0000-0000-0000-0000000000e1'::uuid) $$,
   'the old path is kept to be removed later'
 );
@@ -71,6 +71,11 @@ select throws_ok(
   $$ select public.replace_media('63000000-0000-0000-0000-0000000000e1', 'general/2026/63000000-0000-0000-0000-000000000a01.png', 'vuelta.png', 'image/png', 100, 10, 10) $$,
   '23505', null,
   'the old file waiting for removal can''t come back as the new one'
+);
+select throws_ok(
+  $$ select public.replace_media('63000000-0000-0000-0000-0000000000e1', 'general/2026/63000000-0000-0000-0000-000000000b01.webp', 'mismo.webp', 'image/webp', 100, 10, 10) $$,
+  '23505', null,
+  'its own path is refused: it would be retired and purged while the item uses it'
 );
 select throws_ok(
   $$ select public.replace_media('63000000-0000-0000-0000-0000000000e1', 'general/2026/63000000-0000-0000-0000-000000000b04.webp', 'grande.webp', 'image/webp', 100, 10, 10, null, null, 'nothex') $$,

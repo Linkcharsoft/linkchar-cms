@@ -294,6 +294,28 @@ describe('old files of a replacement', () => {
     expect(await purgeMedia(ctx, ID(3))).toEqual({ ok: true })
     expect(db.storageRemoved).toEqual([file(3).path, retired.path])
   })
+
+  it('never take a path an item points to again: the row goes, the file stays', async () => {
+    db.tables.media_retired.push({ path: db.tables.media[1].path, media_id: ID(2), retired_at: '2026-12-14T10:20:00Z' })
+    db.tables.publish_log.push(live('2026-12-14T10:25:00Z'))
+    await purge()
+    expect(db.storageRemoved).toEqual([retired.path])
+    expect(db.tables.media_retired).toEqual([])
+  })
+
+  it('keep a path another item points to when theirs is deleted for good', async () => {
+    db.tables.media_retired[0] = { ...retired, path: db.tables.media[0].path, media_id: ID(3) }
+    expect(await purgeMedia(ctx, ID(3))).toEqual({ ok: true })
+    expect(db.storageRemoved).toEqual([file(3).path])
+  })
+
+  it('keep everything when the library can\'t be checked for the paths', async () => {
+    db.tables.publish_log.push(live('2026-12-14T10:25:00Z'))
+    db.failNext = { table: 'media', op: 'select', error: { code: '08006', message: 'down' } }
+    await purge()
+    expect(db.storageRemoved).toEqual([])
+    expect(db.tables.media_retired).toHaveLength(1)
+  })
 })
 
 describe('getReplacedMedia', () => {

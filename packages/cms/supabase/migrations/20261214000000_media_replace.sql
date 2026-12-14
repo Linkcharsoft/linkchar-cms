@@ -58,7 +58,10 @@ begin
     raise exception 'media % takes a file of its own kind', p_id using errcode = 'CM005';
   end if;
 
-  -- An old file waiting for removal can't come back as the new one: it would go with the purge.
+  -- Its own path or an old file waiting for removal can't be the new one: it would go with the purge.
+  if p_path = existing.path then
+    raise exception 'media % already has path %', p_id, p_path using errcode = '23505';
+  end if;
   if exists (select 1 from public.media_retired where path = p_path) then
     raise exception 'path % was retired', p_path using errcode = '23505';
   end if;

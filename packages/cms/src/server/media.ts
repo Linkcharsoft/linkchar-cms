@@ -197,6 +197,13 @@ export const lastLivePublishAt = async (client: CmsClientType): Promise<string |
 
 const RETIRED_BATCH = 50
 
+// A retired path some item points to again is that item's file now; null when it can't be checked, so nothing goes.
+const pathsInUse = async (admin: CmsClientType, paths: string[], except: string[] = []) => {
+  const { data, error } = await inChunks(paths, chunk => admin.from('media').select('id, path').in('path', chunk))
+  if (error) return null
+  return new Set((data ?? []).filter(row => !except.includes(row.id)).map(row => row.path))
+}
+
 // The old file of a replacement stays while the live site may link it: until a publish asked after the replacement is live.
 const purgeRetiredFiles = async (ctx: CmsContextType) => {
   const admin = ctx.admin()
@@ -206,20 +213,29 @@ const purgeRetiredFiles = async (ctx: CmsContextType) => {
   const paths = (data ?? []).map(row => row.path)
   if (paths.length === 0) return 0
 
-  const { error: storageError } = await admin.storage.from(MEDIA_BUCKET).remove(paths)
-  if (storageError) {
-    ctx.logger.error('[media] retired files purge failed:', storageError.message)
-    return 0
+  const inUse = await pathsInUse(admin, paths)
+  if (!inUse) return 0
+  const gone = paths.filter(path => !inUse.has(path))
+  if (gone.length > 0) {
+    const { error: storageError } = await admin.storage.from(MEDIA_BUCKET).remove(gone)
+    if (storageError) {
+      ctx.logger.error('[media] retired files purge failed:', storageError.message)
+      return 0
+    }
   }
   const { error } = await admin.from('media_retired').delete().in('path', paths)
   if (error) ctx.logger.error('[media] retired rows purge failed:', error.code ?? error.message)
-  return paths.length
+  return gone.length
 }
 
 // Old files of items about to be deleted: their rows go with the item, so the objects are removed with its own.
 const retiredPathsOf = async (ctx: CmsContextType, ids: string[]) => {
-  const { data } = await inChunks(ids, chunk => ctx.admin().from('media_retired').select('path').in('media_id', chunk))
-  return (data ?? []).map(row => row.path)
+  const admin = ctx.admin()
+  const { data } = await inChunks(ids, chunk => admin.from('media_retired').select('path').in('media_id', chunk))
+  const paths = (data ?? []).map(row => row.path)
+  if (paths.length === 0) return []
+  const inUse = await pathsInUse(admin, paths, ids)
+  return inUse ? paths.filter(path => !inUse.has(path)) : []
 }
 
 // SQL can't delete Storage objects, so expired trash is purged lazily when the library is opened.
