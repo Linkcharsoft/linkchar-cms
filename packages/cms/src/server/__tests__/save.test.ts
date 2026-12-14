@@ -2,9 +2,9 @@ import cmsConfig from '@playground/cms.config'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { defineCmsConfig } from '../../core/config'
 import { withDefaults } from '../../core/defaults'
-import { page } from '../../core/define'
-import { section } from '../../core/fields'
-import { text } from '../../core/kinds/strings'
+import { page, singleton } from '../../core/define'
+import { list, section } from '../../core/fields'
+import { text, url } from '../../core/kinds/strings'
 import { CmsRedirect } from '../context'
 import { SAVE_ATTEMPTS, saveDocument } from '../editing'
 import { createFakeDb, fakeContext, signIn } from './fakeSupabase'
@@ -201,9 +201,86 @@ describe('saveDocument', () => {
     })
   })
 
+  describe('when some changes are invalid', () => {
+    const config = defineCmsConfig({
+      locales: ['es', 'en'],
+      schema: {
+        studio: singleton('Estudio', {
+          name: text({ label: 'Nombre', maxLength: 20 }),
+          web: url({ label: 'Web' }),
+          tagline: text({ label: 'Lema', maxLength: 10 }),
+          starts: text({ label: 'Empieza', localized: false }),
+          ends: text({ label: 'Termina', localized: false, validate: (value, { parent }) => (value && value < String(parent.starts) ? 'Tiene que ser después del inicio' : null) }),
+          links: list({ label: 'Links' }, { title: text({ label: 'Título' }), href: url({ label: 'Link' }) })
+        })
+      }
+    })
+    const STUDIO = ID(5)
+    const item = (key: string, title: string, href: string) => ({ _key: key, title: { es: title }, href })
+    const storedStudio = () => db.tables.documents.find(row => row.id === STUDIO)!.data as DataRecord
+    const studioRevision = () => db.tables.documents.find(row => row.id === STUDIO)!.revision
+    const save = (patch: DataRecord) => saveDocument(fakeContext(db, config), { entryId: 'studio', id: STUDIO, patch, base: pickBase(patch) })
+    let initial: DataRecord
+    const pickBase = (patch: DataRecord) => Object.fromEntries(Object.keys(patch).map(key => [key, initial[key]]))
+
+    beforeEach(() => {
+      initial = withDefaults(config, config.schema.studio.fields, {
+        name: { es: 'Norte' }, web: 'https://norte.example', tagline: { es: 'Casas', en: 'Homes' }, starts: '2026-01', ends: '2026-06',
+        links: [item('a', 'Uno', 'https://a.example'), item('b', 'Dos', 'https://b.example'), item('c', 'Tres', 'https://c.example')]
+      }) as DataRecord
+      db.tables.documents.push({
+        id: STUDIO, type: 'studio', key: 'studio', slug: null, data: initial, revision: 1, sort_order: 0,
+        visible: true, created_at: '2026-10-16T00:00:00Z', updated_at: '2026-10-16T00:00:00Z', deleted_at: null
+      })
+    })
+
+    it('saves the valid ones and leaves each invalid field with its stored value', async () => {
+      const result = await save({ name: { es: 'Norte Estudio' }, web: 'www.norte' })
+      expect(result).toMatchObject({ status: 'saved', revision: 2, errors: { web: expect.any(String) } })
+      expect(storedStudio()).toMatchObject({ name: { es: 'Norte Estudio' }, web: 'https://norte.example' })
+    })
+
+    it('keeps the valid language of a field when another language is invalid', async () => {
+      const result = await save({ tagline: { es: 'Hogares', en: 'Homes built to last' } })
+      expect(result).toMatchObject({ status: 'saved', errors: { 'tagline.en': expect.any(String) } })
+      expect(storedStudio().tagline).toEqual({ es: 'Hogares', en: 'Homes' })
+    })
+
+    it('never stores what the validator rejects: a check that depends on another field saves neither', async () => {
+      const result = await save({ starts: '2026-09', ends: '2026-03' })
+      expect(result).toEqual({ status: 'invalid', errors: { ends: 'Tiene que ser después del inicio' } })
+      expect(storedStudio()).toMatchObject({ starts: '2026-01', ends: '2026-06' })
+      expect(studioRevision()).toBe(1)
+    })
+
+    it('saves nothing when every change is invalid', async () => {
+      expect(await save({ web: 'www.norte' })).toMatchObject({ status: 'invalid', errors: { web: expect.any(String) } })
+      expect(studioRevision()).toBe(1)
+    })
+
+    it('keeps the other list items, their changes and their order around an invalid one', async () => {
+      const links = [
+        item('c', 'Tres editado', 'https://c.example'),
+        item('a', 'Uno', 'mal'),
+        item('d', 'Nuevo', 'https://d.example'),
+        item('e', 'Nuevo inválido', 'mal'),
+        { title: { es: 'Sin clave' } }
+      ]
+      const result = await save({ links })
+      expect(result).toMatchObject({ status: 'saved', errors: { 'links.1.href': expect.any(String), 'links.3.href': expect.any(String), 'links.4': expect.any(String) } })
+      expect(storedStudio().links).toMatchObject([
+        item('c', 'Tres editado', 'https://c.example'),
+        item('a', 'Uno', 'https://a.example'),
+        item('d', 'Nuevo', 'https://d.example'),
+        { _key: 'e', title: { es: 'Nuevo inválido' }, href: '' }
+      ])
+    })
+  })
+
   it('rejects malformed content with the path of each problem', async () => {
     const base = loadedPage()
-    const hero = { ...(base.hero as DataRecord), title: { es: 'x'.repeat(81), en: '' } }
+    const heroBase = base.hero as DataRecord
+    const hero = { ...heroBase, title: { ...(heroBase.title as DataRecord), es: 'x'.repeat(81) } }
     const result = await saveDocument(fakeContext(db, cmsConfig), { entryId: 'home', id: null, patch: { hero }, base })
     expect(result).toEqual({ status: 'invalid', errors: { 'hero.title.es': 'Usá hasta 80 caracteres' } })
     expect(db.tables.documents).toEqual([])

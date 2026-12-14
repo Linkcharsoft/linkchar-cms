@@ -1,12 +1,12 @@
 import { translatorFor } from '../core/config'
 import { withDefaults } from '../core/defaults'
+import { validateDraft } from '../core/draft'
 import { getCollection, getEntry } from '../core/entries'
 import { fieldLocalize } from '../core/locales'
-import { mergePatch } from '../core/merge'
+import { mergePatch, sameContent } from '../core/merge'
 import { keepSuperadminFields } from '../core/permissions'
 import slugify from '../core/slugify'
 import { slugsOf } from '../core/urls'
-import { validateContent } from '../core/validation'
 import { dataFields } from '../core/walk'
 import { requireRole } from './auth'
 import { authorNames } from './authors'
@@ -28,7 +28,7 @@ export interface SaveDocumentInputType {
 }
 
 export type SaveDocumentResultType =
-  // adjusted: keys the server changed (a taken automatic slug); errors: what it left unsaved (a taken typed slug);
+  // adjusted: keys the server changed (a taken automatic slug); errors: what it left unsaved (a taken typed slug, an invalid field);
   // warnings: saved, but the publish would fail (a slug another document still holds on the site).
   | { status: 'saved', id: string, revision: number, updatedAt: string, data: DataRecord, adjusted?: string[], errors?: ContentErrorsType, warnings?: ContentErrorsType }
   | { status: 'invalid', errors: ContentErrorsType }
@@ -169,8 +169,8 @@ export const saveDocument = async (ctx: CmsContextType, input: SaveDocumentInput
       return { status: 'conflict', id: row.id, keys: merged.keys, data: current, revision: row.revision, updatedAt: row.updated_at, updatedBy }
     }
 
-    const { value, errors } = await validateContent(ctx.config, entry.fields, merged.data, { mode: 'draft' })
-    if (!value) return { status: 'invalid', errors: errors ?? {} }
+    const { value, unsaved } = await validateDraft(ctx.config, entry.fields, merged.data, current)
+    if (!value || (unsaved && sameContent(value, current))) return { status: 'invalid', errors: unsaved ?? {} }
 
     const toSave = guardFields(ctx, profile, entry.fields, value, row?.data)
     const { slug, slugs } = slugColumns(ctx, entryId, toSave)
@@ -212,7 +212,11 @@ export const saveDocument = async (ctx: CmsContextType, input: SaveDocumentInput
     }
 
     if (result.data) {
-      return { status: 'saved', id: result.data.id, revision: result.data.revision, updatedAt: result.data.updated_at, data: toSave, ...slugIssue, ...(warnings ? { warnings } : {}) }
+      const errors = unsaved || slugIssue?.errors ? { ...unsaved, ...slugIssue?.errors } : undefined
+      return {
+        status: 'saved', id: result.data.id, revision: result.data.revision, updatedAt: result.data.updated_at, data: toSave,
+        ...slugIssue, ...(errors ? { errors } : {}), ...(warnings ? { warnings } : {})
+      }
     }
   }
 
