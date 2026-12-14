@@ -275,6 +275,13 @@ const createDocuments = async (users, media) => {
   post(8, { ...postSlug('se-va-a-despublicar', 'about-to-be-unpublished'), published: true, visible: false, data: postData(both('Nota que se va a despublicar', 'Post about to be unpublished'), both('se-va-a-despublicar', 'about-to-be-unpublished')) })
   post(9, { ...postSlug('nota-en-papelera', 'post-in-trash'), published: true, deleted_at: ago(5), data: postData(both('Nota publicada que está en la papelera', 'Published post in the trash'), both('nota-en-papelera', 'post-in-trash')) })
   post(10, { ...postSlug('borrador-en-papelera'), deleted_at: ago(26), data: postData(both('Borrador descartado', ''), both('borrador-en-papelera', '')) })
+  post(50, {
+    ...postSlug('reciclar-ladrillo-de-demolicion', 'reusing-demolition-brick'), published: true,
+    data: postData(both('Reciclar ladrillo de demolición en una obra nueva', 'Reusing demolition brick in a new build'), both('reciclar-ladrillo-de-demolicion', 'reusing-demolition-brick'), {
+      excerpt: both('Qué ladrillos se pueden reusar y cómo limpiarlos.', 'Which bricks can be reused and how to clean them.'), body: both(doc(p('Texto revisado del artículo.')), null)
+    }),
+    live: postData(both('Reciclar ladrillo de demolición en una obra nueva', 'Reusing demolition brick in a new build'), both('reciclar-ladrillo-de-demolicion', 'reusing-demolition-brick'))
+  })
   post(49, { ...postSlug('presupuesto-estructura-metalica'), deleted_at: ago(40), data: postData(both('Presupuestoparaampliaciónconestructurametálicaylosaalivianada (borrador)', ''), both('presupuesto-estructura-metalica', '')) })
   for (let n = 11; n <= 48; n++) {
     const [es, en] = POST_TITLES[n % POST_TITLES.length]
@@ -343,7 +350,7 @@ const PATHS = {
 }
 
 const insertDocuments = async ({ docs, versions }, users) => {
-  const columns = row => Object.fromEntries(Object.entries(row).filter(([key]) => !['published', 'changed', 'age'].includes(key)))
+  const columns = row => Object.fromEntries(Object.entries(row).filter(([key]) => !['published', 'changed', 'age', 'live'].includes(key)))
   const rows = docs.map(row => ({
     key: null, slug: null, sort_order: 0, deleted_at: null, ...columns(row),
     slugs: row.slugs ?? {}, created_at: ago((row.age ?? 24 * 30) + 2), updated_at: ago(row.age ?? 24 * 2)
@@ -352,7 +359,7 @@ const insertDocuments = async ({ docs, versions }, users) => {
   const published = docs.filter(row => row.published).map(row => ({
     id: row.id, type: row.type, key: row.key ?? null, slug: row.slug ?? null, slugs: row.slugs ?? {}, sort_order: row.sort_order ?? 0,
     paths: PATHS[row.type]?.(row) ?? {},
-    data: row.changed ? { ...row.data, excerpt: both('Resumen de la versión publicada, anterior al cambio.', 'Excerpt of the published version.') } : row.data,
+    data: row.live ?? (row.changed ? { ...row.data, excerpt: both('Resumen de la versión publicada, anterior al cambio.', 'Excerpt of the published version.') } : row.data),
     published_at: ago((row.age ?? 24 * 3) + 1), published_by: users.admin
   }))
   must('published', await admin.from('published_documents').insert(published))
