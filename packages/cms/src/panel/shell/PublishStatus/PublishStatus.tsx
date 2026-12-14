@@ -93,6 +93,7 @@ const PublishStatus = ({ latest: initialLatest, counts: initialCounts }: Props) 
       <CustomButton
         href={paths.publish}
         size='sm'
+        className='PublishStatus__Publish'
         variant={canPublish && counts.ready > 0 ? 'primary' : 'secondary'}
         tooltip={onlyIncomplete ? t('shell.incompleteChanges', { count: counts.incomplete }) : undefined}
       >
@@ -103,6 +104,8 @@ const PublishStatus = ({ latest: initialLatest, counts: initialCounts }: Props) 
           <span className='PublishStatus__Count' aria-label={t('shell.pendingChanges', { count: counts.ready })} data-testid='publish-count'>{counts.ready}</span>
         )}
         {onlyIncomplete && <span className='sr-only'>{t('shell.incompleteChanges', { count: counts.incomplete })}</span>}
+        {/* Below 768 px the status chip doesn't fit: a failed publish still shows, as a dot. */}
+        {status === 'failed' && <span className='PublishStatus__Failed' role='img' aria-label={`${label()}. ${help}`} />}
       </CustomButton>
     </div>
   )

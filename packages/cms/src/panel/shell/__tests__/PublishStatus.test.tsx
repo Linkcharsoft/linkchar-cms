@@ -62,6 +62,18 @@ describe('PublishStatus', () => {
     expect(pending.className).not.toContain('primary')
     expect(screen.getByTestId('publish-count').textContent).toBe('2')
     expect(screen.queryByText('Publicar')).toBeNull()
-    expect(screen.getByRole('link', { name: /Un administrador puede reintentarlo desde Publicar/ })).toBeTruthy()
+    expect(screen.getByTestId('build-status').closest('a')?.getAttribute('aria-label')).toMatch(/Un administrador puede reintentarlo desde Publicar/)
+  })
+
+  it('marks a failed publish on the publish button too, for a phone where the status chip is hidden', () => {
+    const failed: PublishRecordType = {
+      id: 1, requestedAt: new Date().toISOString(), requestedBy: 'Ana', published: 1, removed: 0, buildStatus: 'failed', builtAt: null,
+      finishedAt: null, consoleUrl: null, errorCode: 'build_failed', errorDetail: null, retryOf: null, simulated: false, items: []
+    }
+    const counts = { ready: 0, incomplete: 0 }
+    renderPanel(<PublishStatus latest={failed} counts={counts} />, { actions: { getPublishStatus: async () => ({ latest: failed, counts }) } as never })
+    const dot = screen.getByRole('img', { name: /^Falló la publicación\. No pudimos actualizar el sitio/ })
+    expect(dot.closest('a')?.textContent).toContain('Publicar')
+    expect(screen.getByTestId('build-status').closest('a')?.getAttribute('aria-label')).toBe(dot.getAttribute('aria-label'))
   })
 })
