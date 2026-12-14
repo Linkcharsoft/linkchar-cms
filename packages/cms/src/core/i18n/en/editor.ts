@@ -89,6 +89,7 @@ const editor = {
     },
     previewPane: {
       size: 'Screen size',
+      resize: 'Preview width',
       open: 'Open in a new tab',
       frame: 'Preview of the site with the unpublished changes',
       frameIn: 'Preview of the site in {language} with the unpublished changes',

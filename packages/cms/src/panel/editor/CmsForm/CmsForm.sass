@@ -100,6 +100,15 @@
     gap: 20px
     @apply xl:grid xl:grid-cols-2 xl:items-start
 
+  // The resizer is a 12 px column: with 4 px on each side the two panes stay 20 px apart.
+  &__Split, &__Page--Preview
+    @media (min-width: 1280px)
+      column-gap: 4px
+
+  // The iframe would swallow the pointer while the line is dragged over it.
+  &--Resizing iframe
+    pointer-events: none
+
   &__Page
     display: flex
     flex-direction: column

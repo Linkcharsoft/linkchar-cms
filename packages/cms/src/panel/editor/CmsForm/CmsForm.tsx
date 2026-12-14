@@ -36,6 +36,7 @@ import ConflictDialog from '../ConflictDialog/ConflictDialog'
 import EditorMoreMenu, { EditorMenuContext } from '../EditorMoreMenu/EditorMoreMenu'
 import PageFields from '../PageFields/PageFields'
 import PreviewPane from '../PreviewPane/PreviewPane'
+import PreviewResizer, { PREVIEW_SHARE } from '../PreviewResizer/PreviewResizer'
 import useAutosave from '../useAutosave'
 import type { MissingContentType } from '../../../core/missing'
 import type { DocumentStatusType } from '../../../core/status'
@@ -106,6 +107,8 @@ const CmsForm = ({
   const [anchor, setAnchor] = useState<string | null>(entry?.anchor ?? null)
   const [edited, setEdited] = useState(false)
   const [previewOpen, setPreviewOpen] = useState(false)
+  const [previewShare, setPreviewShare] = useState(PREVIEW_SHARE.initial)
+  const [resizing, setResizing] = useState(false)
   const [reveal, setReveal] = useState<RevealType | null>(null)
   const [media, setMedia] = useState(references.media)
   const registry = useMemo<MediaRegistryType>(() => ({
@@ -450,7 +453,10 @@ const CmsForm = ({
           </Notice>
         )}
 
-        <div className={classNames({ CmsForm__Split: showPreview && !isPage, 'CmsForm__Page': isPage, 'CmsForm__Page--Preview': isPage && showPreview })}>
+        <div
+          className={classNames({ CmsForm__Split: showPreview && !isPage, 'CmsForm__Page': isPage, 'CmsForm__Page--Preview': isPage && showPreview, 'CmsForm--Resizing': resizing })}
+          style={showPreview ? { gridTemplateColumns: `minmax(0, ${1 - previewShare}fr) 12px minmax(0, ${previewShare}fr)` } : undefined}
+        >
           <form
             className={isPage ? 'CmsForm__PageBody' : 'CmsForm__Body'}
             data-tour='form'
@@ -481,6 +487,7 @@ const CmsForm = ({
               </EntryContext>
             </FormFocusContext>
           </form>
+          {showPreview && <PreviewResizer share={previewShare} onChange={setPreviewShare} onDragging={setResizing} />}
           {showPreview && previewPath && <PreviewPane path={previewPath} savedAt={autosave.savedAt} anchor={anchor} language={multilingual ? languageInSentence(locale, config.panelLocale) : undefined} />}
         </div>
       </div>

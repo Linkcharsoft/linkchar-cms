@@ -86,6 +86,7 @@ const editor = {
     },
     previewPane: {
       size: 'Tamaño de pantalla',
+      resize: 'Ancho de la vista previa',
       open: 'Abrir en otra pestaña',
       frame: 'Vista previa del sitio con los cambios sin publicar',
       frameIn: 'Vista previa del sitio en {language} con los cambios sin publicar',
