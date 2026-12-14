@@ -326,7 +326,8 @@ const admin = {
       },
       publish: {
         title: 'Publish',
-        description: 'When it\'s ready and visible, publish the changes so it shows on the site.'
+        description: 'When it\'s ready and visible, publish the changes so it shows on the site.',
+        descriptionNoPublish: 'When it\'s ready and visible, an administrator publishes it and it shows on the site.'
       }
     },
     media: {
@@ -359,7 +360,7 @@ const admin = {
         description: 'Publishes everything at once. The site takes about 5 minutes to update; the status shows at the top, next to Publish.'
       },
       history: {
-        title: 'Publish history',
+        title: 'Publishing history',
         description: 'Who published, when, and whether it succeeded.'
       },
       after: {

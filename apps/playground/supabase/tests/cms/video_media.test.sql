@@ -22,11 +22,11 @@ set local role authenticated;
 select set_config('request.jwt.claims', '{"sub": "62000000-0000-0000-0000-00000000000c", "role": "authenticated"}', true);
 
 select lives_ok(
-  $$ insert into public.media (path, mime, size, duration, width, height) values ('vm/otro.mp4', 'video/mp4', 2000, 12.5, 1280, 720) $$,
+  $$ insert into public.media (path, folder, mime, size, duration, width, height) values ('general/2026/62000000-0000-0000-0000-0000000000f4.mp4', 'general', 'video/mp4', 2000, 12.5, 1280, 720) $$,
   'an editor registers a video with its duration'
 );
 select throws_ok(
-  $$ insert into public.media (path, mime, size, duration) values ('vm/neg.mp4', 'video/mp4', 2000, -1) $$,
+  $$ insert into public.media (path, folder, mime, size, duration) values ('general/2026/62000000-0000-0000-0000-0000000000f5.mp4', 'general', 'video/mp4', 2000, -1) $$,
   '23514', null,
   'a negative duration is refused'
 );

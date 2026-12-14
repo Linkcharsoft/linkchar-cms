@@ -5,7 +5,9 @@ import PublishPanel from '../PublishPanel'
 import type { ReplacedMediaType } from '../../../../server/media'
 import type { PendingChangeType, PublishRecordType } from '../../../../server/publish'
 
-vi.mock('next/navigation', () => ({ useRouter: () => ({ refresh: vi.fn(), push: vi.fn() }) }))
+vi.mock('next/navigation', async importOriginal => ({ ...await importOriginal<object>(), useRouter: () => ({ refresh: vi.fn(), push: vi.fn() }) }))
+const notify = vi.hoisted(() => vi.fn())
+vi.mock('../../../providers/notify', () => ({ useNotify: () => notify }))
 // The confirmation dialog lives in the panel providers; here accepting is immediate.
 vi.mock('../../../primitives/ConfirmAction/ConfirmAction', () => ({ useConfirm: () => ({ accept }: { accept: () => void }) => accept() }))
 
@@ -127,6 +129,12 @@ describe('PublishPanel', () => {
     expect(screen.queryByRole('link', { name: /registro técnico/ })).toBeNull()
   })
 
+  it('asks to retry right here, not "from Publish", inside Publish', () => {
+    renderPanel(<PublishPanel changes={[]} history={[record]} />)
+    expect(screen.getByText(/Reintentalo; si vuelve a fallar, avisá a soporte\./)).toBeTruthy()
+    expect(screen.queryByText(/Reintentá desde Publicar/)).toBeNull()
+  })
+
   it('tells who can\'t publish that an administrator can retry a failure', () => {
     renderPanel(<PublishPanel changes={[]} history={[record]} />, {}, EDITOR)
     expect(screen.getByText(/Un administrador puede reintentarlo desde Publicar/)).toBeTruthy()
@@ -147,6 +155,21 @@ describe('PublishPanel', () => {
     expect(screen.getAllByText(/Motivo:/)).toHaveLength(1)
   })
 
+  it('greys out a failure a later publish already fixed, and a retry still speaks first', () => {
+    const later = { ...record, id: 3, retryOf: null, buildStatus: 'success' as const, requestedAt: '2026-10-01T13:00:00Z', errorCode: null, errorDetail: null }
+    renderPanel(<PublishPanel changes={[]} history={[later, { ...record, resolvedAt: later.requestedAt }]} />)
+    expect(screen.getByText(/Se resolvió con la publicación de las \d{2}:\d{2}\./)).toBeTruthy()
+    expect(screen.queryByText(/Motivo:/)).toBeNull()
+    expect(screen.queryByRole('button', { name: 'Reintentar' })).toBeNull()
+    expect(screen.getByText('Falló la publicación').closest('[data-pc-name=tag]')?.className).toContain('secondary')
+    cleanup()
+
+    const retry = { ...record, id: 2, retryOf: 1, buildStatus: 'success' as const, requestedAt: '2026-10-01T12:30:00Z', errorCode: null, errorDetail: null }
+    renderPanel(<PublishPanel changes={[]} history={[later, retry, { ...record, resolvedAt: retry.requestedAt }]} />)
+    expect(screen.getByText(/Se resolvió con el reintento/)).toBeTruthy()
+    expect(screen.queryByText(/Se resolvió con la publicación/)).toBeNull()
+  })
+
   it('retries the latest failed publish', async () => {
     const retryPublish = vi.fn(async () => ({ ok: true as const, published: 0, removed: 0, buildStatus: 'building' as const }))
     const older = { ...record, id: 0, requestedAt: '2026-09-30T12:00:00Z' }
@@ -156,6 +179,22 @@ describe('PublishPanel', () => {
     expect(buttons).toHaveLength(1)
     fireEvent.click(buttons[0])
     await waitFor(() => expect(retryPublish).toHaveBeenCalledWith(1))
+  })
+
+  it('gives the retry button back and says why when the retry never reaches the server', async () => {
+    const retryPublish = vi.fn(async () => { throw new TypeError('Failed to fetch') })
+    renderPanel(<PublishPanel changes={[]} history={[record]} />, { actions: { retryPublish } as never })
+    fireEvent.click(screen.getByRole('button', { name: 'Reintentar' }))
+    await waitFor(() => expect(notify).toHaveBeenCalledWith(expect.objectContaining({ severity: 'error', detail: 'No pudimos conectarnos. Revisá tu conexión y volvé a intentar.' })))
+    expect((screen.getByRole('button', { name: 'Reintentar' }) as HTMLButtonElement).disabled).toBe(false)
+  })
+
+  it('publishes without a connection: the button comes back and the connection error shows', async () => {
+    const publishChanges = vi.fn(async () => { throw new TypeError('Failed to fetch') })
+    renderPanel(<PublishPanel changes={[change({ id: 'a', title: 'Casa' })]} history={[]} />, { actions: { publishChanges } as never })
+    fireEvent.click(screen.getByRole('button', { name: /Publicar cambios \(1\)/ }))
+    await waitFor(() => expect(notify).toHaveBeenCalledWith(expect.objectContaining({ severity: 'error', summary: 'No se publicó', detail: 'No pudimos conectarnos. Revisá tu conexión y volvé a intentar.' })))
+    expect((screen.getByRole('button', { name: /Publicar cambios \(1\)/ }) as HTMLButtonElement).disabled).toBe(false)
   })
 
   it('publishes only the ticked changes and shows what leaving one out means', async () => {

@@ -8,11 +8,11 @@ import { amplifyConsoleUrl, BUILD_CONFIRMATION_TIMEOUT_MS, isSimulatedJob, MOCK_
 import { unfreedConflicts } from '../core/publishSelection'
 import { documentReferences } from '../core/references'
 import { referenceWarnings, relationIssue, relationName } from '../core/relations'
-import { canPublish } from '../core/roles'
+import { canPublish, hasRole } from '../core/roles'
 import { resolveText } from '../core/text'
 import { entryPath, entryUrls, publishUrls } from '../core/urls'
 import { logActivity } from './activity'
-import { requireRole } from './auth'
+import { getCurrentProfile, requireRole } from './auth'
 import { authorNames } from './authors'
 import { getDocumentUsageRows, getRelationLabels, titleOf } from './documents'
 import { incompleteIds, mediaChecksOf, missingItems } from './incomplete'
@@ -74,6 +74,8 @@ export interface PublishRecordType {
   errorDetail: string | null
   // The failed publish this one builds again; a retry publishes nothing new.
   retryOf: number | null
+  // When a later publish of the same branch built the site: every build ships everything published, this one's too.
+  resolvedAt?: string | null
   // Reported by the simulated build: no site was built.
   simulated: boolean
   items: { id: string, title: string | null, action: 'publish' | 'unpublish' }[]
@@ -313,12 +315,42 @@ export const settlePublishes = async (ctx: CmsContextType, rows: BuiltRowType[])
   }
 }
 
+const HISTORY_COLUMNS = 'id, requested_by, requested_at, documents_count, removed_count, items, build_status, finished_at, error_code, retry_of, build_stamp, built_at, media'
+
+type TechnicalDetailType = { error_detail: string | null, job_id: string | null, app_id: string | null, branch: string | null, region: string | null }
+
+// D-23: the build's own log and job are for admins; the database keeps those columns from everyone else.
+const technicalDetail = async (ctx: CmsContextType, ids: number[]): Promise<Record<number, TechnicalDetailType>> => {
+  const { profile } = await getCurrentProfile(ctx)
+  if (ids.length === 0 || !profile?.active || !hasRole(profile.role, 'admin')) return {}
+  const { data, error } = await ctx.admin().from('publish_log').select('id, error_detail, job_id, app_id, branch, region').in('id', ids)
+  readFailed(ctx, error)
+  return Object.fromEntries((data ?? []).map(({ id, ...detail }) => [id, detail]))
+}
+
+type ResolvedRowType = { id: number, requested_at: string, build_status: string }
+
+const laterSuccesses = async (ctx: CmsContextType, rows: ResolvedRowType[]): Promise<Record<number, string>> => {
+  const successes = rows.filter(row => row.build_status === 'success').sort((a, b) => a.requested_at.localeCompare(b.requested_at))
+  if (successes.length === 0 || rows.length < 2) return {}
+  const { data, error } = await ctx.admin().from('publish_log').select('id, branch').in('id', rows.map(row => row.id))
+  readFailed(ctx, error)
+  const branches: Record<number, string | null> = Object.fromEntries((data ?? []).map(row => [row.id, row.branch]))
+  const sameBranch = (a: number, b: number) => !branches[a] || !branches[b] || branches[a] === branches[b]
+  return Object.fromEntries(rows.flatMap(row => {
+    const later = successes.find(success => success.requested_at > row.requested_at && sameBranch(row.id, success.id))
+    return later ? [[row.id, later.requested_at]] : []
+  }))
+}
+
 export const getPublishHistory = async (ctx: CmsContextType, limit = 10): Promise<PublishRecordType[]> => {
-  const { data, error } = await ctx.db.from('publish_log').select('*').order('requested_at', { ascending: false }).limit(limit)
+  const { data, error } = await ctx.db.from('publish_log').select(HISTORY_COLUMNS).order('requested_at', { ascending: false }).limit(limit)
   readFailed(ctx, error)
 
   const rows = data ?? []
   await settlePublishes(ctx, rows)
+  const technical = await technicalDetail(ctx, rows.map(row => row.id))
+  const resolved = await laterSuccesses(ctx, rows)
   const itemsOf = (items: unknown) => (Array.isArray(items) ? items : []) as LogItemType[]
   const ids = [...new Set(rows.flatMap(row => itemsOf(row.items)).map(item => item.id))]
 
@@ -337,11 +369,12 @@ export const getPublishHistory = async (ctx: CmsContextType, limit = 10): Promis
     buildStatus: row.build_status as BuildStatusType,
     builtAt: row.built_at,
     finishedAt: row.finished_at,
-    consoleUrl: amplifyConsoleUrl({ region: row.region, appId: row.app_id, branch: row.branch, jobId: row.job_id }),
+    consoleUrl: technical[row.id] ? amplifyConsoleUrl({ region: technical[row.id].region, appId: technical[row.id].app_id, branch: technical[row.id].branch, jobId: technical[row.id].job_id }) : null,
     errorCode: row.error_code as BuildErrorCodeType | null,
-    errorDetail: row.error_detail,
+    errorDetail: technical[row.id]?.error_detail ?? null,
     retryOf: row.retry_of,
-    simulated: isSimulatedJob(row.job_id),
+    resolvedAt: resolved[row.id] ?? null,
+    simulated: isSimulatedJob(technical[row.id]?.job_id ?? null),
     // A purged document has no title left: the panel names it as deleted.
     items: itemsOf(row.items).map(item => ({ id: item.id, action: item.action, title: titles[item.id] ?? null })),
     replaced: mediaOf(row.media)
@@ -352,13 +385,15 @@ export const getLatestPublish = async (ctx: CmsContextType) => (await getPublish
 
 // A success with a real job id means the site's build reported back once; the simulated build's never count.
 export const getPublishCircuit = async (ctx: CmsContextType): Promise<PublishCircuitType> => {
+  await requireRole(ctx, 'editor')
   const { data: any, error: anyError } = await ctx.db.from('publish_log').select('id').limit(1)
   readFailed(ctx, anyError)
   if (!any?.length) return 'unused'
   const { data: open, error: openError } = await ctx.db.from('publish_log').select('id, build_status, build_stamp, built_at, requested_at, error_code').in('build_status', [...OPEN_BUILD_STATUSES])
   readFailed(ctx, openError)
   await settlePublishes(ctx, open ?? [])
-  const { data: confirmed, error: confirmedError } = await ctx.db.from('publish_log').select('id')
+  // The job id is build detail editors can't read: only whether one real build reported back comes out.
+  const { data: confirmed, error: confirmedError } = await ctx.admin().from('publish_log').select('id')
     .eq('build_status', 'success').not('job_id', 'is', null).not('job_id', 'like', `${MOCK_JOB_PREFIX}%`).limit(1)
   readFailed(ctx, confirmedError)
   return confirmed?.length ? 'confirmed' : 'unconfirmed'
@@ -374,10 +409,10 @@ const isBuilding = async (ctx: CmsContextType) => {
 type BuildValuesType = { build_status: BuildStatusType, job_id?: string, error_code?: BuildErrorCodeType | null, error_detail?: string | null, finished_at?: string }
 
 // publish_log is written with the service role: the build webhook has no user session.
-const setBuildStatus = async (ctx: CmsContextType, publishId: number, values: BuildValuesType, onlyWhile?: BuildStatusType) => {
+const setBuildStatus = async (ctx: CmsContextType, publishId: number, values: BuildValuesType, onlyWhile?: BuildStatusType | BuildStatusType[]) => {
   let request = ctx.admin().from('publish_log').update(values).eq('id', publishId)
   // The "started" event can beat the hook response, and a deploy confirmation a webhook: neither is overwritten.
-  if (onlyWhile) request = request.eq('build_status', onlyWhile)
+  if (onlyWhile) request = request.in('build_status', [onlyWhile].flat())
   const { error } = await request
   if (error) ctx.logger.error('[publish] status update failed:', error.code ?? error.message)
 }
@@ -404,7 +439,8 @@ export const applyBuildEvent = async (ctx: CmsContextType, { jobId, status }: Bu
   if (!row) return false
 
   if (status === 'started') {
-    await setBuildStatus(ctx, row.id, { build_status: 'building', job_id: jobId })
+    // EventBridge does not keep the order: a STARTED that arrives after the end must not reopen the build.
+    await setBuildStatus(ctx, row.id, { build_status: 'building', job_id: jobId }, ['pending', 'building'])
   } else {
     await setBuildStatus(ctx, row.id, {
       build_status: status === 'succeeded' ? 'success' : 'failed',
@@ -564,6 +600,8 @@ export const retryPublish = async (ctx: CmsContextType, publishId: number): Prom
     retry_of: failed.id
   }).select('id').single()
   if (error) {
+    // Someone else's retry of the same publish got there first.
+    if (error.code === '23505') return { ok: false, error: 'errors.publish.stale' }
     ctx.logger.error('[publish] retry failed:', error.code ?? error.message)
     return { ok: false, error: 'errors.publish.failed' }
   }

@@ -54,7 +54,7 @@ export const documentEditorRoute = (cms: CmsServerType) => {
             initialMissing={missing}
             references={references}
             initialLocale={locale}
-            toolbar={<DocumentActions key='actions' entryId={entryId} documentId={document.id} visible={state?.visible} canHide={!entry.referenceOnly} />}
+            toolbar={<DocumentActions key={`actions-${state?.visible ?? true}`} entryId={entryId} documentId={document.id} visible={state?.visible} canHide={!entry.referenceOnly} />}
           />
         </div>
       </main>

@@ -108,7 +108,7 @@ describe('site readers', () => {
     expect(content.find(item => item.title === 'Caso 20')?.photos[11].src).toBe(`https://db.test/storage/v1/object/public/media/casos/${total - 1}.webp`)
 
     db.failNext = { table: 'media', op: 'select', error: { code: '414', message: 'URI too long' } }
-    await expect(readers().getEntryContent('home')).rejects.toThrow('Could not read the media of the content: URI too long')
+    await expect(readers().getEntryContent('home')).rejects.toThrow('getEntryContent("home") could not read the media of the content from Supabase: URI too long')
   })
 
   it('reads a published page in one locale, with its media and its URLs', async () => {
@@ -170,6 +170,30 @@ describe('site readers', () => {
     expect(sitemap).toHaveLength(8)
   })
 
+  it('reads past the rows one response carries: every slug, URL and listed document', async () => {
+    db.maxRows = { published_documents: 1 }
+    expect(await readers().staticParams('posts', { locale: 'en' })).toEqual([{ slug: 'house' }, { slug: 'yard' }])
+    expect(await readers().sitemap()).toHaveLength(6)
+    expect((await readers().listDocuments('posts')).map(item => item.slug)).toEqual(['patio', 'casa'])
+    expect((await readers().listDocuments('posts', { limit: 1 })).map(item => item.slug)).toEqual(['patio'])
+    expect((await readers().listDocuments('posts', { offset: 1 })).map(item => item.slug)).toEqual(['casa'])
+  })
+
+  it('fails when the content cannot be read, naming the reader, instead of building the page without it', async () => {
+    const reads: [string, () => Promise<unknown>][] = [
+      ['getEntryContent("home") could not read the document', () => readers().getEntryContent('home')],
+      ['getDocumentBySlug("posts", "casa") could not read the document', () => readers().getDocumentBySlug('posts', 'casa')],
+      ['listDocuments("posts") could not read the documents', () => readers().listDocuments('posts')],
+      ['getDocuments("posts") could not read the documents', () => readers().getDocuments('posts', [ID(2)])],
+      ['staticParams("posts") could not read the published slugs', () => readers().staticParams('posts')],
+      ['sitemap() could not read the published URLs', () => readers().sitemap()]
+    ]
+    for (const [message, read] of reads) {
+      db.failNext = { table: 'published_documents', op: 'select', error: { code: '57014', message: 'canceling statement due to statement timeout' } }
+      await expect(read()).rejects.toThrow(`[@linkcharsoft/cms] ${message} from Supabase: canceling statement due to statement timeout`)
+    }
+  })
+
   it('refuses to build a sitemap without site.url', async () => {
     const relative = createSiteReaders({ config: defineCmsConfig({ schema, locales: ['es', 'en'] }), supabaseUrl: () => 'https://db.test', source: async () => source, published: () => fakeClient(db) })
     await expect(relative.sitemap()).rejects.toThrow('needs site.url')
@@ -192,6 +216,12 @@ describe('site metadata', () => {
       },
       openGraph: { title: 'Título casa', description: 'Resumen', url: 'https://norte.com/blog/casa', locale: 'es', type: 'article' }
     })
+  })
+
+  it('keeps a dollar sign of the title as written', async () => {
+    ;(db.tables.published_documents[1].data as { title: Record<string, string> }).title.es = 'Casa $$ a $\' de costo'
+    const found = (await readers().getDocumentBySlug('posts', 'casa'))!
+    expect(documentMetadata(config, found).title).toEqual({ absolute: 'Casa $$ a $\' de costo | Norte' })
   })
 
   it('fills what the SEO leaves empty with the site defaults, never over its own values', async () => {

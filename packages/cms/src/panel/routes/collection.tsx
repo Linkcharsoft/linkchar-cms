@@ -49,7 +49,7 @@ export const collectionRoute = (cms: CmsServerType) => {
       status,
       page: Number(param(query.page)) || 1
     }
-    const { items, total, page, pageSize, sort } = await cms.queries.listCollection(entryId, collectionQuery)
+    const { items, total, all, page, pageSize, sort } = await cms.queries.listCollection(entryId, collectionQuery)
     const tabs = collectionTabs(cms.config, entryId)
     const parent = entry.under ? getCollection(cms.config, entry.under) : null
     const title = resolveText((parent ?? entry).label, ctx)
@@ -59,7 +59,7 @@ export const collectionRoute = (cms: CmsServerType) => {
         <section className='CmsContainer py-6'>
           <DashboardPageHeader
             title={title}
-            subtitle={t('collectionList.count', { count: total })}
+            subtitle={search || status ? t('collectionList.countOf', { shown: total, count: all }) : t('collectionList.count', { count: total })}
             actions={<CreateDocumentButton entryId={entryId} label={collectionNewLabel(entry, ctx)} />}
           />
 

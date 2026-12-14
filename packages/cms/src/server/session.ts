@@ -1,13 +1,14 @@
 import { validateAcceptInvite, validateLogin, validatePasswordRecovery, validatePasswordReset } from '../core/forms'
 import { isRecord } from '../core/kinds/shared'
 import { emailLinkTarget, isEmailLinkType, panelPaths } from '../core/paths'
-import { needsSecondFactor } from '../core/roles'
+import { needsSecondFactor, verifiedDevices } from '../core/roles'
 import { logActivity } from './activity'
-import { openedFromEmailLink, requireRole } from './auth'
+import { getCurrentProfile, openedFromEmailLink, requireRole } from './auth'
 import { CmsRedirect } from './context'
 import type { CmsContextType } from './context'
 import type { MessageKeyType } from '../core/i18n/types'
 import type { EmailLinkType } from '../core/paths'
+import type { MfaDeviceType } from '../core/roles'
 
 export interface SessionResultType {
   error?: MessageKeyType
@@ -44,6 +45,59 @@ export const login = async (ctx: CmsContextType, values: unknown): Promise<Sessi
 
   await logActivity(ctx, 'auth.login', null)
   return { redirectTo: paths.home }
+}
+
+export type ReauthFailureType = 'wrongPassword' | 'rateLimit' | 'inactive' | 'wrongCode'
+
+export type ReauthResultType = { ok: true, devices: MfaDeviceType[] } | { ok: false, reason: ReauthFailureType }
+
+const signInFailure = (code: string | undefined): ReauthFailureType =>
+  code === 'over_request_rate_limit' ? 'rateLimit' : code === 'user_banned' ? 'inactive' : 'wrongPassword'
+
+// The editor's dialog after the session ended mid-edit: the same account only, and no redirect, so nothing typed is lost.
+// Checked without cookies: an action that writes them re-renders the page, which redirects a session short of its second step.
+// `devices` asks for that step; the dialog sends the password again with the code.
+export const reauthenticate = async (ctx: CmsContextType, values: unknown): Promise<ReauthResultType> => {
+  const userId = isRecord(values) && typeof values.userId === 'string' ? values.userId : null
+  const { value: credentials } = validateLogin(values)
+  if (!credentials || !userId) return { ok: false, reason: 'wrongPassword' }
+  const second = isRecord(values) && typeof values.factorId === 'string' && typeof values.code === 'string'
+    ? { factorId: values.factorId, code: values.code.trim() }
+    : null
+
+  const probe = ctx.anonymous()
+  const { data, error } = await probe.auth.signInWithPassword(credentials)
+  if (error) return { ok: false, reason: signInFailure(error.code) }
+  const fail = async (reason: ReauthFailureType): Promise<ReauthResultType> => {
+    await probe.auth.signOut({ scope: 'local' })
+    return { ok: false, reason }
+  }
+  if (data.user.id !== userId) return fail('wrongPassword')
+
+  const { data: profile } = await probe.from('profiles').select('active').eq('id', userId).maybeSingle()
+  if (!profile?.active) return fail('inactive')
+
+  let session = data.session
+  if (needsSecondFactor(data.user.factors, 'aal1')) {
+    if (!second) {
+      await probe.auth.signOut({ scope: 'local' })
+      return { ok: true, devices: verifiedDevices(data.user.factors) }
+    }
+    const verified = await probe.auth.mfa.challengeAndVerify(second)
+    if (verified.error) return fail(verified.error.code === 'over_request_rate_limit' ? 'rateLimit' : 'wrongCode')
+    session = verified.data
+  }
+
+  const { error: stored } = await ctx.db.auth.setSession({ access_token: session.access_token, refresh_token: session.refresh_token })
+  if (stored) return fail('wrongPassword')
+  await logActivity(ctx, 'auth.login', null, second ? { mfa: true } : undefined)
+  return { ok: true, devices: [] }
+}
+
+// Whose session this browser holds, past the second step, without redirecting: an editor waiting to sign in again asks.
+export const getSessionUser = async (ctx: CmsContextType): Promise<{ id: string } | null> => {
+  const { user, mfaPending } = await getCurrentProfile(ctx)
+  return user && !mfaPending ? { id: user.id } : null
 }
 
 // Always reports success so the form can't be used to find out which emails have an account.
@@ -101,7 +155,8 @@ export const completeSecondFactor = async (ctx: CmsContextType): Promise<Session
   return { redirectTo: panelPaths(ctx.config).home }
 }
 
+// Only this browser: Supabase's default scope ends every session of the user. The account page closes the others.
 export const logout = async (ctx: CmsContextType): Promise<never> => {
-  await ctx.db.auth.signOut()
+  await ctx.db.auth.signOut({ scope: 'local' })
   throw new CmsRedirect(panelPaths(ctx.config).login)
 }

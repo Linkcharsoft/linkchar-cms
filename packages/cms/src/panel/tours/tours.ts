@@ -217,7 +217,7 @@ export const buildTours = (config: CmsConfigType, { canPublish = true }: { canPu
             })
           }]
           : []),
-        step('collection.publish', 'publish', BELOW_END)
+        canPublish ? step('collection.publish', 'publish', BELOW_END) : { ...step('collection.publish', 'publish', BELOW_END), description: t('tours.collection.publish.descriptionNoPublish') }
       ]
     } : null,
     {
@@ -225,7 +225,12 @@ export const buildTours = (config: CmsConfigType, { canPublish = true }: { canPu
       title: t('tours.media.title'),
       path: items.media.href,
       matches: exactly(items.media.href),
-      steps: [step('media.upload', 'media-upload'), step('media.alt'), step('media.toolbar', 'media-toolbar'), step('media.trash')]
+      steps: [
+        step('media.upload', 'media-upload'),
+        { ...step('media.alt', 'media-alt'), fallback: { anchor: 'media-grid', ...BELOW } },
+        step('media.toolbar', 'media-toolbar'),
+        step('media.trash', 'media-trash', BELOW_END)
+      ]
     },
     {
       id: 'publish',

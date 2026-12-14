@@ -7,8 +7,8 @@ import type { CmsActionsType } from '../../client/context'
 const router = vi.hoisted(() => ({ replace: vi.fn(), refresh: vi.fn() }))
 vi.mock('next/navigation', () => ({ useRouter: () => router }))
 
-const renderPage = (confirmLink: CmsActionsType['confirmLink']) =>
-  renderPanel(<ConfirmLinkPage tokenHash='abc' type='invite' target='/dashboard/invitacion' />, { actions: { confirmLink } as unknown as CmsActionsType })
+const renderPage = (confirmLink: CmsActionsType['confirmLink'], type: 'invite' | 'recovery' = 'invite') =>
+  renderPanel(<ConfirmLinkPage tokenHash='abc' type={type} target='/dashboard/invitacion' />, { actions: { confirmLink } as unknown as CmsActionsType })
 
 describe('ConfirmLinkPage', () => {
   afterEach(cleanup)
@@ -23,10 +23,20 @@ describe('ConfirmLinkPage', () => {
     expect(confirmLink).toHaveBeenCalledWith({ tokenHash: 'abc', type: 'invite' })
   })
 
-  it('shows why a link no longer works and keeps the way back to sign in', async () => {
+  it('sends an invited person whose link expired back to whoever invited them, with no button that fails again', async () => {
     renderPage(vi.fn(async () => ({ error: 'auth.urlErrors.link-vencido' as const })))
     fireEvent.click(screen.getByRole('button', { name: 'Continuar' }))
-    expect(await screen.findByText('El link venció o ya fue usado. Pedí uno nuevo.')).toBeTruthy()
+    expect(await screen.findByText('El link venció o ya fue usado. Pedile a quien te invitó que te reenvíe la invitación.')).toBeTruthy()
+    expect(screen.queryByRole('button', { name: 'Continuar' })).toBeNull()
+    expect(screen.queryByRole('link', { name: 'Pedir un link nuevo' })).toBeNull()
     expect(screen.getByRole('link', { name: 'Volver a iniciar sesión' }).getAttribute('href')).toBe('/dashboard/login')
+  })
+
+  it('offers a new recovery link when the old one expired', async () => {
+    renderPage(vi.fn(async () => ({ error: 'auth.urlErrors.link-vencido' as const })), 'recovery')
+    fireEvent.click(screen.getByRole('button', { name: 'Continuar' }))
+    expect(await screen.findByText('El link venció o ya fue usado. Pedí uno nuevo desde "Olvidé mi contraseña".')).toBeTruthy()
+    expect(screen.queryByRole('button', { name: 'Continuar' })).toBeNull()
+    expect(screen.getByRole('link', { name: 'Pedir un link nuevo' }).getAttribute('href')).toBe('/dashboard/recuperar-contrasena')
   })
 })

@@ -104,6 +104,7 @@ describe('defineCmsConfig', () => {
     expect(broken({ title: text({ label: 'Título' }), slug: slug({ label: 'Slug', from: 'name' }) })).toThrow('generated from "name"')
     expect(broken({ name: text({ label: 'Nombre' }) })).toThrow('titleField "title"')
     expect(broken({ title: text({ label: 'Título' }), cover: image({ label: 'Portada', folder: 'blog' }) })).toThrow('folder "blog"')
+    expect(broken({ title: text({ label: 'Título' }), cover: image({ label: 'Portada', localized: false }) })).toThrow('posts.cover can\'t be localized: false')
     expect(broken({ title: text({ label: 'Título' }), lead: richText({ label: 'Bajada', inline: true, headings: [2] }) })).toThrow('posts.lead is inline')
     expect(broken({ title: text({ label: 'Título' }), tiles: list({ label: 'Mosaico', thumbnail: 'caption' }, { caption: text({ label: 'Texto' }) }) })).toThrow('posts.tiles.thumbnail "caption"')
   })

@@ -1,15 +1,17 @@
 'use client'
 import './VersionHistory.sass'
 import { Sidebar } from 'primereact/sidebar'
-import { useImperativeHandle, useState } from 'react'
+import { useImperativeHandle, useRef, useState } from 'react'
 import { dayOf } from '../../../core/dates'
 import { isHexColor } from '../../../core/kinds/color'
 import { useCms, useFormatDate, useT } from '../../client/context'
+import { NETWORK_ERROR, orFailure } from '../../client/orFailure'
 import { useConfirm } from '../../primitives/ConfirmAction/ConfirmAction'
 import CustomButton from '../../primitives/CustomButton/CustomButton'
 import EmptyState from '../../primitives/EmptyState/EmptyState'
 import Loader from '../../primitives/Loader/Loader'
 import Notice from '../../primitives/Notice/Notice'
+import { useNotify } from '../../providers/notify'
 import type { FieldDiffType } from '../../../core/diff'
 import type { ReplaceDraftResultType, VersionItemType } from '../../../server/versions'
 import type { Ref } from 'react'
@@ -59,9 +61,10 @@ const DiffList = ({ diff }: { diff: FieldDiffType[] }) => {
 }
 
 const VersionHistory = ({ entryId, documentId, canDiscard, replace, sections, flush, ref }: Props) => {
-  const { t } = useT()
+  const { t, translate } = useT()
   const { actions, config } = useCms()
   const confirm = useConfirm()
+  const notify = useNotify()
   const formatDate = useFormatDate()
   const [visible, setVisible] = useState(false)
   const [versions, setVersions] = useState<VersionItemType[] | null>(null)
@@ -83,11 +86,21 @@ const VersionHistory = ({ entryId, documentId, canDiscard, replace, sections, fl
     }
   }
 
+  const opener = useRef<HTMLElement | null>(null)
+
   const open = async () => {
+    const active = window.document.activeElement instanceof HTMLElement ? window.document.activeElement : null
+    // From the phone's "⋯" menu the item is gone once the panel opens: focus goes back to the menu's button.
+    opener.current = active?.closest('[role=menu]') ? window.document.querySelector<HTMLElement>('[data-tour=editor-more]') : active
     setVisible(true)
     setVersions(null)
     setPreview(null)
     await load()
+  }
+
+  const close = () => {
+    setVisible(false)
+    window.setTimeout(() => opener.current?.focus(), 0)
   }
 
   useImperativeHandle(ref, () => ({ open: () => void open() }))
@@ -128,7 +141,12 @@ const VersionHistory = ({ entryId, documentId, canDiscard, replace, sections, fl
     }
     setPreview({ versionId: version.id, diff: null })
     await flush()
-    const diff = await actions.getVersionDiff(entryId, documentId, version.id)
+    const diff = await orFailure(actions.getVersionDiff(entryId, documentId, version.id), NETWORK_ERROR)
+    if (diff === NETWORK_ERROR) {
+      setPreview(shown => (shown?.versionId === version.id ? null : shown))
+      notify({ severity: 'error', summary: translate(NETWORK_ERROR) })
+      return
+    }
     setPreview(shown => (shown?.versionId === version.id ? { versionId: version.id, diff: diff ?? [] } : shown))
   }
 
@@ -170,7 +188,7 @@ const VersionHistory = ({ entryId, documentId, canDiscard, replace, sections, fl
         {t('editor.history.open')}
       </CustomButton>
 
-      <Sidebar visible={visible} position='right' onHide={() => setVisible(false)} className='VersionHistory' header={t('editor.history.open')} aria-label={t('editor.history.open')}>
+      <Sidebar visible={visible} position='right' onHide={close} className='VersionHistory' header={t('editor.history.open')} aria-label={t('editor.history.open')}>
         <div className='VersionHistory__Body'>
           {canDiscard && (
             <Notice

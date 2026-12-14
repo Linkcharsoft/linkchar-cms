@@ -337,6 +337,7 @@ const MediaUploader = ({ defaultFolder, accept = 'any', onUploaded }: Props) => 
                     size='sm'
                     iconOnly
                     icon='pi pi-times'
+                    className='MediaUploader__Remove'
                     aria-label={t('media.uploader.remove', { name: item.file.name })}
                     disabled={isUploading}
                     onClick={() => remove(item.key)}

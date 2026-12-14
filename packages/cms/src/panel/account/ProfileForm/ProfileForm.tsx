@@ -7,6 +7,7 @@ import { useRef, useState } from 'react'
 import { NAME_MAX_LENGTH, validateProfile } from '../../../core/forms'
 import { AVATAR_SIZE, buildAvatarPath, isImageMime, MEDIA_BUCKET } from '../../../core/media'
 import { useCms, useT } from '../../client/context'
+import { NETWORK_ERROR, orFailure } from '../../client/orFailure'
 import { useBrowserSupabase } from '../../client/supabase'
 import { submitWithFocus, useFormValidation } from '../../forms/formik'
 import processImage from '../../media/processImage'
@@ -38,7 +39,7 @@ const ProfileForm = ({ userId, name, avatar }: Props) => {
     validateOnBlur: false,
     enableReinitialize: true,
     onSubmit: async values => {
-      const result = await actions.updateProfile(values)
+      const result = await orFailure(actions.updateProfile(values), { error: NETWORK_ERROR })
       if (result.error) return notify({ severity: 'error', summary: translate(result.error) })
       notify({ severity: 'success', summary: t('account.nameSaved') })
       router.refresh()
@@ -46,7 +47,7 @@ const ProfileForm = ({ userId, name, avatar }: Props) => {
   })
 
   const savePhoto = async (path: string | null) => {
-    const result = await actions.updateAvatar(path)
+    const result = await orFailure(actions.updateAvatar(path), { error: NETWORK_ERROR })
     if (result.error) return notify({ severity: 'error', summary: translate(result.error) })
     notify({ severity: 'success', summary: path ? t('account.photoSaved') : t('account.photoRemoved') })
     router.refresh()

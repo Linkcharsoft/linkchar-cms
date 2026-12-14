@@ -10,14 +10,14 @@ import type { ReactNode } from 'react'
 interface Props {
   groups: NavGroupType[]
   brand: { name: string, icon?: string, footer?: string }
-  user: { name: string, role: RoleType, canPublish: boolean, avatar: string | null, seenTours: string[] }
+  user: { id: string, email: string, name: string, role: RoleType, canPublish: boolean, avatar: string | null, seenTours: string[] }
   latestPublish: PublishRecordType | null
   pendingCounts: PendingCountsType
   children: ReactNode
 }
 
 const DashboardLayout = ({ groups, brand, user, latestPublish, pendingCounts, children }: Props) => (
-  <ViewerProvider viewer={{ role: user.role, canPublish: user.canPublish }}>
+  <ViewerProvider viewer={{ role: user.role, canPublish: user.canPublish, id: user.id, email: user.email }}>
     <div className='DashboardLayout'>
       <DashboardSidebar groups={groups} brand={brand} />
 

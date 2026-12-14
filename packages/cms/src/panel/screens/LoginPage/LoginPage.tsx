@@ -8,6 +8,7 @@ import { useState } from 'react'
 import { validateLogin } from '../../../core/forms'
 import { safePanelPath } from '../../../core/paths'
 import { useCms, usePaths, useT } from '../../client/context'
+import { NETWORK_ERROR, orFailure } from '../../client/orFailure'
 import { submitWithFocus, useFormValidation } from '../../forms/formik'
 import CustomButton from '../../primitives/CustomButton/CustomButton'
 import InputContainer from '../../primitives/InputContainer/InputContainer'
@@ -39,7 +40,7 @@ const LoginPage = ({ error, next }: Props) => {
     validateOnBlur: false,
     onSubmit: async values => {
       setSubmitError(null)
-      const result = await actions.login(values)
+      const result = await orFailure(actions.login(values), { error: NETWORK_ERROR, redirectTo: undefined })
       if (result.error) setSubmitError(translate(result.error))
       if (result.redirectTo) {
         const target = safePanelPath(next, config)

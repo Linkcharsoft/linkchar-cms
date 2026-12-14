@@ -16,7 +16,9 @@ export interface FakeDbType {
   failNext: { table: string, op: 'select' | 'insert' | 'update' | 'delete', error: ErrorType } | null
   // PostgREST behind Kong: an in() with more values than this answers 414 URI too long, like the real gateway past ~8 KB.
   inLimit: number | null
-  user: { id: string, factors?: unknown[] } | null
+  // PostgREST answers at most max_rows rows (1000 on Supabase), whatever range the request asks for; here per table.
+  maxRows: Record<string, number>
+  user: { id: string, email?: string, factors?: unknown[] } | null
   claims: Row
   storageRemoved: string[]
   // Supabase Auth and Admin API calls a test needs, e.g. signInWithPassword or admin.inviteUserByEmail.
@@ -53,7 +55,8 @@ const likeToRegExp = (pattern: string, flags: string) => {
 const UNIQUE: Record<string, (a: Row, b: Row) => boolean> = {
   documents: (a, b) => a.type === b.type && a.deleted_at === null && b.deleted_at === null
     && ((a.key !== null && a.key === b.key) || (a.slug !== null && a.slug === b.slug)),
-  published_documents: (a, b) => a.type === b.type && ((a.key !== null && a.key === b.key) || (a.slug !== null && a.slug === b.slug))
+  published_documents: (a, b) => a.type === b.type && ((a.key !== null && a.key === b.key) || (a.slug !== null && a.slug === b.slug)),
+  publish_log: (a, b) => a.retry_of != null && a.retry_of === b.retry_of
 }
 
 const DEFAULTS: Record<string, (db: FakeDbType) => Row> = {
@@ -204,6 +207,8 @@ class Query implements PromiseLike<Result> {
       }
       const count = rows.length
       if (this.window) rows = rows.slice(this.window[0], this.window[1] + 1)
+      const cap = this.db.maxRows[this.table]
+      if (cap !== undefined) rows = rows.slice(0, cap)
       return this.finish(rows, count)
     }
 
@@ -260,6 +265,7 @@ export const createFakeDb = (seed: Partial<Record<string, Row[]>> = {}): FakeDbT
   beforeWrite: null,
   failNext: null,
   inLimit: null,
+  maxRows: {},
   user: null,
   claims: {},
   storageRemoved: [],

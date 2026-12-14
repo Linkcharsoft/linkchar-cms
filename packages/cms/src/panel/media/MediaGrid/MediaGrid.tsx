@@ -21,9 +21,10 @@ const MediaGrid = ({ items, selectable = false, selectedIds = [], replacedIds, o
   const { t } = useT()
   const { config } = useCms()
   const mediaText = useMediaText()
+  const firstLacking = items.find(item => isImageMime(item.mime) && missingAltLocales(config, item.alt).length > 0)?.id
 
   return (
-    <ul className='MediaGrid'>
+    <ul className='MediaGrid' data-tour='media-grid'>
       {items.map(item => {
         const selected = selectedIds.includes(item.id)
         const alt = mediaText(item.alt)
@@ -63,7 +64,7 @@ const MediaGrid = ({ items, selectable = false, selectedIds = [], replacedIds, o
               <span className='MediaGrid__Name'>{item.filename || alt || t('media.untitled')}</span>
               {replacedIds?.has(item.id) && <span className='MediaGrid__Replaced'>{t('media.replace.tag')}</span>}
               {lacking.length > 0 && (
-                <span className='MediaGrid__Missing' title={missingIn}>
+                <span className='MediaGrid__Missing' title={missingIn} data-tour={item.id === firstLacking ? 'media-alt' : undefined}>
                   <span aria-hidden='true'>{t('media.library.altMissingShort')}</span>
                   <span className='sr-only'>{missingIn}</span>
                 </span>

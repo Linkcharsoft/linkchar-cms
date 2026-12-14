@@ -179,7 +179,6 @@ const MediaInput = ({ name, field }: Props) => {
           item={item}
           canPurge={false}
           onChanged={remember}
-          onRemoved={() => remember({ ...item, deletedAt: new Date().toISOString() })}
           onHide={() => setIsEditing(false)}
         />
       )}

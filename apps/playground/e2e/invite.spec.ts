@@ -25,7 +25,7 @@ test('an invited user creates the account from the email link', async ({ page, b
   await toast(page, `Invitación enviada a ${email}`)
 
   const message = await emailTo(email)
-  expect(message.Subject).toBe('Te invitaron al panel de contenido')
+  expect(message.Subject).toBe('Te invitaron al panel de contenido de Estudio Norte')
 
   const context = await browser.newContext()
   const invited = await context.newPage()
@@ -48,7 +48,8 @@ test('a link that was already used is refused', async ({ browser, baseURL }) => 
   const page = await context.newPage()
   await page.goto(await confirmLink(message, baseURL!))
   await page.getByRole('button', { name: 'Continuar' }).click()
-  await expect(page.locator('.Notice')).toHaveText('El link venció o ya fue usado. Pedí uno nuevo.')
+  await expect(page.locator('.Notice')).toHaveText('El link venció o ya fue usado. Pedile a quien te invitó que te reenvíe la invitación.')
+  await expect(page.locator('form')).toHaveCount(0)
   await expect(page).toHaveURL(/\/dashboard\/auth\/confirm\?/)
   await context.close()
 })
@@ -60,7 +61,7 @@ test('a forgotten password is replaced from the email link', async ({ page, brow
   await expect(page.getByText(/te llega un link/)).toBeVisible()
 
   const message = await emailTo(email, 2)
-  expect(message.Subject).toBe('Elegí una contraseña nueva')
+  expect(message.Subject).toBe('Elegí una contraseña nueva para el panel de Estudio Norte')
 
   const context = await browser.newContext()
   const reset = await context.newPage()

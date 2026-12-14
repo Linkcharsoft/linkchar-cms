@@ -187,6 +187,9 @@ const checkFields = (ctx: CheckContextType, fields: FieldsRecord, where: string)
     if (!isStructuralKind(field.kind) && !types.has(field.kind)) {
       throw new CmsConfigError(`${path} uses the field kind "${field.kind}", which is not registered: add it to \`fields\`.`)
     }
+    if ((field as { localized?: boolean }).localized === false && types.get(field.kind)?.localize === 'inherit') {
+      throw new CmsConfigError(`${path} can't be localized: false. Other languages already reuse its file until an editor gives them their own: remove the option.`)
+    }
     if (field.kind === 'relation' && schema[field.to]?.kind !== 'collection') {
       throw new CmsConfigError(`${path} points to "${field.to}", which is not a collection.`)
     }

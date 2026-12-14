@@ -14,6 +14,33 @@ const editor = {
     missing: 'To publish, fill in:',
     missingMore: ' and {count} more',
     resolveFirst: 'Some changes haven\'t been saved yet. Wait until it says "Saved" (or press Retry) and try again.',
+    session: {
+      title: 'Your session expired',
+      body: 'Your changes are still on screen, but they won\'t be saved until you sign in again.',
+      account: 'Signing in as {email}',
+      submit: 'Sign in and save',
+      verify: 'Verify and save',
+      copyFirst: 'Without the verification we can\'t save: copy your changes before leaving.',
+      wrongPassword: 'The password is wrong.',
+      inactive: 'Your account is deactivated, so we can\'t save. Copy your changes and contact an administrator.',
+      network: 'We couldn\'t connect. Check your connection and try again.',
+      otherOpen: 'The account {other} is now signed in on this browser. To save these changes, sign in again as {email}.',
+      leaveHeader: 'Leave without saving?',
+      leaveMessage: 'Your session expired and your latest changes weren\'t saved. If you leave, they\'re lost.',
+      leave: 'Leave without saving',
+      otherHeader: 'Use another account?',
+      otherMessage: 'The unsaved changes on this screen will be lost. If you need them, copy them first.',
+      back: 'Back',
+      saved: 'Your changes are saved'
+    },
+    trashedWhileEditing: {
+      title: 'Couldn\'t save: it was moved to the trash',
+      detail: 'Your latest changes are still on screen but weren\'t saved: copy them before leaving. To keep editing, restore it from {trash}.'
+    },
+    unsavedOnLeave: {
+      title: { one: '{fields} wasn\'t saved in "{title}"', other: '{fields} weren\'t saved in "{title}"' },
+      detail: { one: '{reason} Open it again and re-enter it.', other: 'Open it again and re-enter them.' }
+    },
     someoneSaved: 'Someone else saved changes',
     reloadAndRetry: 'Reload the page and try again.',
     couldNotFinish: 'We couldn\'t finish',
@@ -36,6 +63,9 @@ const editor = {
       partial: 'Saved, except the URL: another item already uses it',
       invalid: 'Some fields need fixing',
       conflict: 'Someone else saved changes',
+      trashed: 'In the trash: no longer saving',
+      signedOut: 'Session expired: not saved',
+      signIn: 'Sign in again',
       error: 'Couldn\'t save',
       retry: 'Retry'
     },

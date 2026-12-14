@@ -5,6 +5,7 @@ import { InputText } from 'primereact/inputtext'
 import { useState } from 'react'
 import { validatePasswordRecovery } from '../../../core/forms'
 import { useCms, usePaths, useT } from '../../client/context'
+import { NETWORK_ERROR, orFailure } from '../../client/orFailure'
 import { submitWithFocus, useFormValidation } from '../../forms/formik'
 import CustomButton from '../../primitives/CustomButton/CustomButton'
 import InputContainer from '../../primitives/InputContainer/InputContainer'
@@ -26,7 +27,7 @@ const PasswordRecoveryPage = () => {
     validateOnBlur: false,
     onSubmit: async values => {
       setSubmitError(null)
-      const result = await actions.requestPasswordReset(values)
+      const result = await orFailure(actions.requestPasswordReset(values), { error: NETWORK_ERROR })
       if (result.error) setSubmitError(translate(result.error))
       else setSent(true)
     }

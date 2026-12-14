@@ -5,6 +5,7 @@ import { Password } from 'primereact/password'
 import { useState } from 'react'
 import { PASSWORD_MIN_LENGTH, validatePasswordReset } from '../../../core/forms'
 import { useCms, useT } from '../../client/context'
+import { NETWORK_ERROR, orFailure } from '../../client/orFailure'
 import { submitWithFocus, useFormValidation } from '../../forms/formik'
 import CustomButton from '../../primitives/CustomButton/CustomButton'
 import InputContainer from '../../primitives/InputContainer/InputContainer'
@@ -31,7 +32,7 @@ const PasswordResetPage = ({ email }: Props) => {
     validateOnBlur: false,
     onSubmit: async values => {
       setSubmitError(null)
-      const result = await actions.updatePassword(values)
+      const result = await orFailure(actions.updatePassword(values), { error: NETWORK_ERROR, redirectTo: undefined })
       if (result.error) setSubmitError(translate(result.error, { min: PASSWORD_MIN_LENGTH }))
       if (result.redirectTo) {
         setNavigating(true)

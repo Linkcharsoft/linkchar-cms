@@ -71,6 +71,13 @@ describe('publishedMedia', () => {
     expect(rows.find(item => item.id === ID(4))).toEqual({ id: ID(4), path: 'sitio/2026/brochure.pdf', mime: 'application/pdf', size: 300, hash: PDF_HASH })
   })
 
+  it('reads every published document, past the rows one response carries', async () => {
+    db.maxRows = { published_documents: 1 }
+    db.tables.published_documents.push({ id: ID(11), type: 'home', key: 'home', slug: null, slugs: {}, paths: {}, sort_order: 0, published_at: '2026-10-01T00:00:00Z', data: { hero: { cover: { es: ID(6) } } } })
+    const paths = (await publishedMedia(config, fakeClient(db))).map(item => item.path)
+    expect(paths).toEqual(expect.arrayContaining(['sitio/2026/cover.webp', 'sitio/2026/draft-only.webp']))
+  })
+
   it('fails when Supabase cannot be read', async () => {
     db.failNext = { table: 'published_documents', op: 'select', error: { code: '42501', message: 'permission denied' } }
     await expect(publishedMedia(config, fakeClient(db))).rejects.toThrow('permission denied')
@@ -145,6 +152,20 @@ describe('runMediaPull', () => {
     expect(existsSync(join(dir, 'sitio', '2026', 'inline.webp.part'))).toBe(false)
     expect(warnings).toEqual([expect.stringContaining('sitio/2026/inline.webp (HTTP 404)')])
     expect((await readdir(join(dir, 'sitio', '2026'))).sort()).toEqual(['brochure.pdf', 'clip.mp4', 'cover.webp', 'poster.webp'])
+  })
+
+  it('never writes a file outside its folder or one Next would serve as a page', async () => {
+    db.tables.media.push(media(8, 'sitio/2026/x.html', 'image/png', 10), media(9, '../../src/app/page.tsx', 'image/png', 10))
+    db.tables.published_documents[0].data = { hero: { cover: { es: ID(8) }, clip: { es: ID(9) }, brochure: { es: ID(1) } } }
+    requested.length = 0
+    const warnings: string[] = []
+
+    const summary = await pull(warnings)
+    expect(summary).toMatchObject({ downloaded: 1, failed: ['sitio/2026/x.html', '../../src/app/page.tsx'] })
+    expect(requested).toEqual(['sitio/2026/cover.webp'])
+    expect(existsSync(join(root, 'public', 'cms-media', 'sitio', '2026', 'x.html'))).toBe(false)
+    expect(existsSync(join(root, 'src'))).toBe(false)
+    expect(warnings).toEqual([expect.stringContaining('Skipped sitio/2026/x.html'), expect.stringContaining('Skipped ../../src/app/page.tsx')])
   })
 
   it('downloads nothing the second time', async () => {

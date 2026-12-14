@@ -1,0 +1,48 @@
+@use '../../theme/mixins' as cms
+
+.SessionDialog
+  @include cms.dialog-width(sm)
+
+  &__Body
+    display: flex
+    flex-direction: column
+    gap: 12px
+    @apply cms-text-regular-14 text-cms-ink-700
+
+  &__Account
+    @apply cms-text-medium-14 text-cms-ink-900
+
+  &__Password,
+  &__Password input
+    width: 100%
+
+  &__Links
+    display: flex
+    flex-wrap: wrap
+    gap: 4px 16px
+
+  &__Link
+    display: inline-flex
+    align-items: center
+    gap: 6px
+    min-height: 44px
+    text-decoration: underline
+    @apply cms-text-medium-14 text-cms-primary
+
+  &__Help summary
+    cursor: pointer
+    min-height: 44px
+    display: flex
+    align-items: center
+    @apply cms-text-medium-14 text-cms-primary
+
+  // On a phone the buttons stack, the main one on top.
+  @media (max-width: 639px)
+    .DialogFooter__End
+      flex-direction: column-reverse
+      align-items: stretch
+      width: 100%
+
+      .CustomButton
+        width: 100%
+        min-height: 44px

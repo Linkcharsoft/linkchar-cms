@@ -15,9 +15,11 @@ const descriptions = (id: string) => tour(id).steps.map(step => step.description
 
 describe('guided tours', () => {
   it('tell who can\'t publish that an administrator publishes', () => {
-    const publishStep = (tours: ReturnType<typeof buildTours>) => tours.find(tour => tour.id === 'welcome')?.steps.find(step => step.anchor === 'publish')
+    const publishStep = (tours: ReturnType<typeof buildTours>, id = 'welcome') => tours.find(tour => tour.id === id)?.steps.find(step => step.anchor === 'publish')
     expect(publishStep(buildTours(cmsConfig))?.description).toContain('publicás todo junto')
     expect(publishStep(buildTours(cmsConfig, { canPublish: false }))?.description).toBe('Acá ves qué cambios esperan y qué les falta. Los publica un administrador; el sitio se actualiza en unos 5 minutos.')
+    expect(publishStep(buildTours(cmsConfig), 'collection')?.description).toBe('Cuando esté listo y visible, publicá los cambios para que aparezca en el sitio.')
+    expect(publishStep(buildTours(cmsConfig, { canPublish: false }), 'collection')?.description).toBe('Cuando esté listo y visible, lo publica un administrador y aparece en el sitio.')
   })
 
   it('point the preview and history steps at the editor\'s "⋯" when a phone folds them into it', () => {
@@ -61,6 +63,12 @@ describe('guided tours', () => {
     expect(tour('site').path).toBe('/dashboard/sitio/settings')
     expect(tour('collection').path).toBe('/dashboard/colecciones/projects')
     expect(tour('document').path).toBeNull()
+  })
+
+  it('point the Media steps at the trash button and the first missing alt text, or the grid when none is missing', () => {
+    const media = tour('media')
+    expect(media.steps.map(item => item.anchor)).toEqual(['media-upload', 'media-alt', 'media-toolbar', 'media-trash'])
+    expect(media.steps[1].fallback?.anchor).toBe('media-grid')
   })
 
   it('name menu places and routes through the navigation, never by hand', () => {

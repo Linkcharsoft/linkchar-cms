@@ -8,6 +8,7 @@ import { Paginator } from 'primereact/paginator'
 import { Tag } from 'primereact/tag'
 import { useRef, useState } from 'react'
 import { useCms, useFormatDate, useT } from '../../client/context'
+import { NETWORK_ERROR, orFailure } from '../../client/orFailure'
 import DocumentStatusTag from '../../lists/DocumentStatusTag/DocumentStatusTag'
 import { useConfirm } from '../../primitives/ConfirmAction/ConfirmAction'
 import CustomButton from '../../primitives/CustomButton/CustomButton'
@@ -50,7 +51,7 @@ const TrashList = ({ items, total, page, pageSize, search, canPurge }: Props) =>
 
   const restore = async (item: TrashItemType) => {
     setBusy(item.id)
-    const result = await actions.restoreDocument(item.id)
+    const result = await orFailure(actions.restoreDocument(item.id), { ok: false as const, error: NETWORK_ERROR })
     setBusy(null)
     if (!result.ok) {
       notify({ severity: 'error', summary: t('trashList.restoreFailed'), detail: translate(result.error) })
@@ -67,7 +68,7 @@ const TrashList = ({ items, total, page, pageSize, search, canPurge }: Props) =>
     tone: 'danger',
     accept: async () => {
       setBusy(item.id)
-      const result = await actions.purgeDocument(item.id)
+      const result = await orFailure(actions.purgeDocument(item.id), { ok: false as const, error: NETWORK_ERROR })
       setBusy(null)
       if (!result.ok) {
         notify({ severity: 'error', summary: t('trashList.purgeFailed'), detail: translate(result.error), life: 6000 })

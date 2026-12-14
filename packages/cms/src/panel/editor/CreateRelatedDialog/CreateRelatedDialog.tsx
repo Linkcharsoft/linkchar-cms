@@ -2,7 +2,7 @@
 import './CreateRelatedDialog.sass'
 import { Dialog } from 'primereact/dialog'
 import { InputText } from 'primereact/inputtext'
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 import { collectionNewLabel, getCollection } from '../../../core/entries'
 import { dataFields } from '../../../core/walk'
 import { useCms, useT, useTextContext } from '../../client/context'
@@ -34,6 +34,8 @@ const CreateRelatedDialog = ({ entryId, initialTitle = '', onCreated, onHide }: 
   const [title, setTitle] = useState(initialTitle.slice(0, maxLength))
   const [error, setError] = useState<string>()
   const [saving, setSaving] = useState(false)
+  // A second Enter arrives before the re-render that shows the loading button.
+  const busy = useRef(false)
   const label = titleField ? text(titleField.label) : t('createRelated.titleLabel')
 
   const submit = async () => {
@@ -41,6 +43,8 @@ const CreateRelatedDialog = ({ entryId, initialTitle = '', onCreated, onHide }: 
       setError(t('createRelated.required', { label: label.toLocaleLowerCase(locale) }))
       return
     }
+    if (busy.current) return
+    busy.current = true
     setSaving(true)
     try {
       const created = await actions.createRelated(entryId, title).catch(() => null)
@@ -50,6 +54,7 @@ const CreateRelatedDialog = ({ entryId, initialTitle = '', onCreated, onHide }: 
       }
       onCreated(created)
     } finally {
+      busy.current = false
       setSaving(false)
     }
   }

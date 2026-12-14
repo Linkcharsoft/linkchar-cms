@@ -29,18 +29,33 @@ describe('DraftRefresh', () => {
     expect(refresh).toHaveBeenCalledTimes(1)
   })
 
-  it('scrolls to the section the editor is on', () => {
+  it('scrolls its own page to the section the editor is on, never the panel around it', () => {
+    const scrollTo = vi.spyOn(window, 'scrollTo').mockImplementation(() => {})
+    const section = document.getElementById('contacto')!
+    section.style.scrollMarginTop = '80px'
+    vi.spyOn(section, 'getBoundingClientRect').mockReturnValue({ top: 500 } as DOMRect)
     render(<DraftRefresh />)
     post({ type: 'cms:scroll', anchor: 'contacto' })
-    expect(scrollIntoView).toHaveBeenCalledWith({ block: 'start' })
+    expect(scrollTo).toHaveBeenCalledWith({ top: 420 })
+    expect(scrollIntoView).not.toHaveBeenCalled()
+    scrollTo.mockRestore()
+  })
+
+  it('tells the panel around it that it can take a section', () => {
+    const parent = { postMessage: vi.fn() }
+    vi.spyOn(window, 'parent', 'get').mockReturnValue(parent as unknown as Window)
+    render(<DraftRefresh />)
+    expect(parent.postMessage).toHaveBeenCalledWith({ type: 'cms:ready' }, window.location.origin)
+    vi.restoreAllMocks()
   })
 
   it('ignores invalid anchors and other origins', () => {
+    const scrollTo = vi.spyOn(window, 'scrollTo').mockImplementation(() => {})
     render(<DraftRefresh />)
     post({ type: 'cms:scroll', anchor: 'contacto, body' })
     post({ type: 'cms:scroll', anchor: 'contacto' }, 'https://evil.example')
     post({ type: 'cms:refresh' }, 'https://evil.example')
-    expect(scrollIntoView).not.toHaveBeenCalled()
+    expect(scrollTo).not.toHaveBeenCalled()
     expect(refresh).not.toHaveBeenCalled()
   })
 

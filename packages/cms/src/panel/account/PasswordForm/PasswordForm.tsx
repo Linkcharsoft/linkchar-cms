@@ -5,6 +5,7 @@ import { Checkbox } from 'primereact/checkbox'
 import { Password } from 'primereact/password'
 import { PASSWORD_MIN_LENGTH, validateChangePassword } from '../../../core/forms'
 import { useCms, useT } from '../../client/context'
+import { NETWORK_ERROR, orFailure } from '../../client/orFailure'
 import { submitWithFocus, useFormValidation } from '../../forms/formik'
 import CustomButton from '../../primitives/CustomButton/CustomButton'
 import InputContainer from '../../primitives/InputContainer/InputContainer'
@@ -35,7 +36,7 @@ const PasswordForm = ({ email }: Props) => {
     validateOnChange: true,
     validateOnBlur: false,
     onSubmit: async (values, { resetForm, setFieldError, setFieldTouched }) => {
-      const result = await actions.changePassword(values)
+      const result = await orFailure(actions.changePassword(values), { error: NETWORK_ERROR })
       if (result.error === 'errors.account.wrongPassword') {
         await setFieldTouched('currentPassword', true, false)
         setFieldError('currentPassword', translate(result.error))

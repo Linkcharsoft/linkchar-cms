@@ -34,7 +34,6 @@ const MissingAlt = ({ ids }: Props) => {
       canPurge={false}
       focusLocale={locale}
       onChanged={remember}
-      onRemoved={() => remember({ ...editing, deletedAt: new Date().toISOString() })}
       onHide={() => setEditing(null)}
     />
   )
@@ -47,7 +46,7 @@ const MissingAlt = ({ ids }: Props) => {
         <Notice
           tone='warning'
           action={(
-            <CustomButton type='button' variant='secondary' size='xs' aria-label={t('mediaInput.completeAltOf', { language })} onClick={() => setEditing(lacking[0])}>
+            <CustomButton type='button' variant='secondary' size='xs' aria-label={t('mediaInput.completeAltOf', { language })} data-complete-alt='' onClick={() => setEditing(lacking[0])}>
               {t('mediaInput.completeAlt')}
             </CustomButton>
           )}
@@ -60,7 +59,7 @@ const MissingAlt = ({ ids }: Props) => {
           {lacking.map((item, index) => (
             <Fragment key={item.id}>
               {index > 0 && ', '}
-              <button type='button' className='MissingAlt__Link' onClick={() => setEditing(item)}>{item.filename}</button>
+              <button type='button' className='MissingAlt__Link' data-complete-alt='' onClick={() => setEditing(item)}>{item.filename}</button>
             </Fragment>
           ))}
           .

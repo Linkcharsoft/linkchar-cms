@@ -46,6 +46,13 @@
     border-radius: 12px
     @apply border border-cms-border bg-cms-surface
 
+    // Below 640 px the preview and the name share a row and the fields take the card's whole width.
+    @media (max-width: 639px)
+      display: grid
+      grid-template-columns: auto minmax(0, 1fr) auto
+      align-items: center
+      row-gap: 10px
+
   &__Preview
     position: relative
     flex-shrink: 0
@@ -75,6 +82,17 @@
     display: flex
     flex-direction: column
     gap: 10px
+
+    @media (max-width: 639px)
+      display: contents
+
+      > :not(.MediaUploader__Name)
+        grid-column: 1 / -1
+
+  &__Remove
+    @media (max-width: 639px)
+      grid-row: 1
+      grid-column: 3
 
   &__Name
     overflow: hidden

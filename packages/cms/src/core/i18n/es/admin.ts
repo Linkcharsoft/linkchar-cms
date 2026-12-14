@@ -323,7 +323,8 @@ const admin = {
       },
       publish: {
         title: 'Publicar',
-        description: 'Cuando esté listo y visible, publicá los cambios para que aparezca en el sitio.'
+        description: 'Cuando esté listo y visible, publicá los cambios para que aparezca en el sitio.',
+        descriptionNoPublish: 'Cuando esté listo y visible, lo publica un administrador y aparece en el sitio.'
       }
     },
     media: {

@@ -171,10 +171,14 @@
     gap: 6px
     @apply cms-text-regular-14 text-cms-danger-700
 
+    // Amber like the editor's "Para publicar falta completar": red is for what gets removed.
+    &--Missing
+      @apply text-cms-warning-800
+
   &__MissingLink
     text-decoration: underline
     text-underline-offset: 2px
-    @apply cms-text-semibold-14 text-cms-danger-700 hover:text-cms-ink-900
+    @apply cms-text-semibold-14 text-cms-warning-800 hover:text-cms-ink-900
 
   &__Warning
     display: flex

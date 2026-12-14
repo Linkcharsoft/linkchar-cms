@@ -51,7 +51,7 @@ export const documentMetadata = (config: CmsConfigType, document: SiteDocumentTy
   const links = alternates(config, document.urls, document.locale)
   const isArticle = getEntry(config, document.entry)?.kind === 'collection'
   return {
-    title: { absolute: config.site.titleTemplate.replace('%s', title) },
+    title: { absolute: config.site.titleTemplate.replace('%s', () => title) },
     ...(description ? { description } : {}),
     alternates: { canonical: links.canonical, languages: links.languages },
     openGraph: {

@@ -290,6 +290,16 @@ describe('retryPublish', () => {
     expect(db.tables.publish_log).toHaveLength(3)
   })
 
+  it('starts one build when two people retry the same publish at once', async () => {
+    ctx.publishTarget = target(async () => ({ ok: true, jobId: 'job-2' }))
+    const results = await Promise.all([retryPublish(ctx, 4), retryPublish(ctx, 4)])
+    expect(results).toEqual(expect.arrayContaining([
+      { ok: true, published: 0, removed: 0, buildStatus: 'building' },
+      { ok: false, error: 'errors.publish.stale' }
+    ]))
+    expect(db.tables.publish_log.filter(row => row.retry_of === 4)).toHaveLength(1)
+  })
+
   it('refuses editors without permission', async () => {
     signIn(db, { id: ID(91), can_publish: false })
     expect(await retryPublish(fakeContext(db, cmsConfig), 4)).toEqual({ ok: false, error: 'errors.publish.forbidden' })
@@ -346,6 +356,12 @@ describe('applyBuildEvent', () => {
     db.tables.publish_log.push(logRow(1, { job_id: '41', build_status: 'success' }), logRow(2, { job_id: '42', build_status: 'building' }))
     expect(await applyBuildEvent(ctx, { jobId: '42', status: 'succeeded' })).toBe(true)
     expect(db.tables.publish_log[1]).toMatchObject({ build_status: 'success', error_code: null, finished_at: at(0) })
+  })
+
+  it('keeps a finished build when its STARTED event arrives last', async () => {
+    db.tables.publish_log.push(logRow(1, { job_id: '42', build_status: 'success', finished_at: at(1) }))
+    expect(await applyBuildEvent(ctx, { jobId: '42', status: 'started' })).toBe(true)
+    expect(db.tables.publish_log[0]).toMatchObject({ build_status: 'success', finished_at: at(1) })
   })
 
   it('assigns an unknown job to the oldest open publication', async () => {
@@ -413,7 +429,10 @@ describe('publish targets', () => {
 })
 
 describe('getPublishHistory', () => {
+  const asAdmin = () => signIn(db, { id: ID(90), name: 'Ana', role: 'admin' })
+
   it('names who published and each item, and leaves purged ones without a title', async () => {
+    asAdmin()
     db.tables.documents.push(document(1, 'posts', completePost('Casa', 'casa')))
     db.tables.publish_log.push(logRow(1, {
       requested_by: ID(90), build_status: 'failed', error_code: 'hook_refused', error_detail: '503',
@@ -426,14 +445,32 @@ describe('getPublishHistory', () => {
   })
 
   it('marks the publishes of the simulated build', async () => {
+    asAdmin()
     db.tables.publish_log.push(logRow(1, { build_status: 'success', job_id: 'mock-1700000000' }), logRow(2, { build_status: 'success', job_id: '42' }))
     expect((await getPublishHistory(ctx)).map(record => [record.id, record.simulated])).toEqual([[1, true], [2, false]])
   })
 
   it('links the Amplify deployment the build reported', async () => {
+    asAdmin()
     db.tables.publish_log.push(logRow(1, { build_status: 'success', job_id: '7', app_id: 'd1abc', branch: 'main', region: 'us-east-1' }), logRow(2, { build_status: 'success', job_id: '8' }))
     expect((await getPublishHistory(ctx)).map(record => record.consoleUrl))
       .toEqual(['https://us-east-1.console.aws.amazon.com/amplify/apps/d1abc/branches/main/deployments/7', null])
+  })
+
+  it('marks a failure fixed by a later successful build of the same branch', async () => {
+    db.tables.publish_log.push(
+      logRow(1, { build_status: 'failed', error_code: 'build_failed', branch: 'main', requested_at: at(30) }),
+      logRow(2, { build_status: 'failed', error_code: 'build_failed', branch: 'main', requested_at: at(20) }),
+      logRow(3, { build_status: 'success', branch: 'preview', requested_at: at(15) }),
+      logRow(4, { build_status: 'success', branch: 'main', requested_at: at(10) })
+    )
+    const records = await getPublishHistory(ctx)
+    expect(Object.fromEntries(records.map(record => [record.id, record.resolvedAt]))).toEqual({ 1: at(10), 2: at(10), 3: null, 4: null })
+  })
+
+  it('keeps the build log, the job and the simulated mark from editors, publishers included', async () => {
+    db.tables.publish_log.push(logRow(1, { build_status: 'failed', error_code: 'build_failed', error_detail: 'npm ERR!', job_id: 'mock-1', app_id: 'd1abc', branch: 'main', region: 'us-east-1' }))
+    expect(await getPublishHistory(ctx)).toEqual([expect.objectContaining({ errorCode: 'build_failed', errorDetail: null, consoleUrl: null, simulated: false })])
   })
 
   describe('when a build reported its end', () => {

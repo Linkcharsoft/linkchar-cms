@@ -93,13 +93,20 @@ const pdf = (title) => {
   return Buffer.from(out)
 }
 
+// A replacement takes a library path ({folder}/{year}/{uuid}), as replace_media asks: this uuid prefix marks the QA ones.
+const QA_FILE = '0ae0a000-0000-4000-8000-'
+
 const clear = async () => {
   const qaUsers = (await admin.auth.admin.listUsers({ perPage: 1000 })).data.users.filter(user => QA_EMAILS.includes(user.email ?? ''))
+  const replaced = must('replaced media', await admin.from('media').select('path').like('path', `%/${QA_FILE}%`))
   must('activity', await admin.from('activity_log').delete().not('details->qa', 'is', null))
   must('publish log', await admin.from('publish_log').delete().like('job_id', 'qa-%'))
   must('documents', await admin.from('documents').delete().gte('id', id('0000', 0)).lte('id', 'd0000000-ffff-ffff-ffff-ffffffffffff'))
-  must('posters', await admin.from('media').update({ poster_id: null }).like('path', 'qa/%'))
-  must('media', await admin.from('media').delete().like('path', 'qa/%'))
+  for (const pattern of ['qa/%', `%/${QA_FILE}%`]) {
+    must('posters', await admin.from('media').update({ poster_id: null }).like('path', pattern))
+    must('media', await admin.from('media').delete().like('path', pattern))
+  }
+  if (replaced.length) must('storage remove replaced', await admin.storage.from('media').remove(replaced.map(row => row.path)))
   const files = must('storage list', await admin.storage.from('media').list('qa', { limit: 1000 }))
   if (files.length) must('storage remove', await admin.storage.from('media').remove(files.map(file => `qa/${file.name}`)))
   for (const user of qaUsers) must(`delete ${user.email}`, await admin.auth.admin.deleteUser(user.id))
@@ -384,26 +391,27 @@ const createPublishLog = async (users, published) => {
 const createReplacements = async (users, media) => {
   const editor = createClient(url, process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY ?? '', { auth })
   must('sign in qa-editor', await editor.auth.signInWithPassword({ email: 'qa-editor@local.test', password: PASSWORD }))
-  const replace = async (key, { name, ext = 'png', mime = 'image/png', body, width = null, height = null }) => {
-    const path = `qa/${key}-v2.${ext}`
+  let files = 0
+  const replace = async (key, { folder, name, ext = 'png', mime = 'image/png', body, width = null, height = null }) => {
+    const path = `${folder}/2026/${QA_FILE}${String(++files).padStart(12, '0')}.${ext}`
     must(`upload ${path}`, await admin.storage.from('media').upload(path, body, { contentType: mime, upsert: true }))
     must(`replace ${key}`, await editor.rpc('replace_media', { p_id: media[key], p_path: path, p_filename: `${name}.${ext}`, p_mime: mime, p_size: body.length, p_width: width, p_height: height }))
     return { id: media[key], name: `${name}.${ext}`, path }
   }
-  const live = await replace('retrato', { name: 'retrato-equipo-2026', body: png(600, 600, COLORS[4], COLORS[0]), width: 600, height: 600 })
+  const live = await replace('retrato', { folder: 'equipo', name: 'retrato-equipo-2026', body: png(600, 600, COLORS[4], COLORS[0]), width: 600, height: 600 })
   must('backdate retrato', await admin.from('media').update({ replaced_at: ago(24 * 3) }).eq('id', live.id))
   must('backdate retired', await admin.from('media_retired').update({ retired_at: ago(24 * 3) }).eq('media_id', live.id))
   must('publish with retrato', await admin.from('publish_log').update({ media: [{ id: live.id, name: live.name }] }).eq('job_id', 'qa-4'))
   const pending = [
-    await replace('fachada', { name: 'fachada-principal-2026', body: png(1600, 900, COLORS[2], COLORS[5]), width: 1600, height: 900 }),
-    await replace('ficha', { name: 'ficha-tecnica-casa-patio-rev-b', ext: 'pdf', mime: 'application/pdf', body: pdf('Ficha tecnica Casa Patio rev B') }),
-    await replace('sin-uso', { name: 'logo-alternativo-v2', body: png(600, 600, COLORS[5], COLORS[1]), width: 600, height: 600 })
+    await replace('fachada', { folder: 'proyectos', name: 'fachada-principal-2026', body: png(1600, 900, COLORS[2], COLORS[5]), width: 1600, height: 900 }),
+    await replace('ficha', { folder: 'proyectos', name: 'ficha-tecnica-casa-patio-rev-b', ext: 'pdf', mime: 'application/pdf', body: pdf('Ficha tecnica Casa Patio rev B') }),
+    await replace('sin-uso', { folder: 'sitio', name: 'logo-alternativo-v2', body: png(600, 600, COLORS[5], COLORS[1]), width: 600, height: 600 })
   ]
   const rows = [[live, ago(24 * 3)], ...pending.map(item => [item, ago(0)])]
   must('replace activity', await admin.from('activity_log').insert(rows.map(([item, at]) => ({
     user_id: users.editor, action: 'media.replace', created_at: at, details: { qa: true, mediaId: item.id, path: item.path, name: item.name }
   }))))
-  await editor.auth.signOut()
+  await editor.auth.signOut({ scope: 'local' })
 }
 
 const createActivity = async (users, docs) => {

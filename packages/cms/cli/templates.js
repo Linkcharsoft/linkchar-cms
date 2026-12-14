@@ -34,7 +34,7 @@ const escape = (/** @type {string} */ text) => text.replace(/&/g, '&amp;').repla
 /** @param {string} basePath @param {EmailType} type */
 export const confirmLink = (basePath, type) => `{{ .SiteURL }}${basePath}/auth/confirm?token_hash={{ .TokenHash }}&amp;type=${type}`
 
-// 0.10's own texts: a later catalog change must not make an untouched 0.10 email look edited.
+// 0.10 to 0.19's texts: a later catalog change must not make an untouched email look edited.
 const LEGACY_EMAILS = {
   es: {
     invite: {
@@ -82,9 +82,22 @@ const unbrandedHtml = (basePath, type, t) => [
   ''
 ].join('\n')
 
+const URL_MARK = '\u0000url\u0000'
+
+// A link in the text for when the button doesn't work: long, so it may break anywhere on a phone.
+/** @param {string} basePath @param {EmailType} type @param {TranslateType} t */
+const linkLines = (basePath, type, t) => {
+  const link = confirmLink(basePath, type)
+  const copy = escape(t(`emails.${type}.copyLink`, { url: URL_MARK })).replace(URL_MARK, `<a href="${link}" style="color:#6e14be;word-break:break-all;">${link}</a>`)
+  return [
+    `<p style="margin:24px 0 0;font-size:13px;line-height:1.5;color:#565066;">${copy}</p>`,
+    `<p style="margin:12px 0 0;font-size:13px;line-height:1.5;color:#565066;">${escape(t(`emails.${type}.expires`))}</p>`
+  ]
+}
+
 // Tables and inline styles: email clients drop <style> blocks, flexbox and SVG.
-/** @param {string} basePath @param {EmailType} type @param {TranslateType} t @param {string} product */
-export const emailHtml = (basePath, type, t, product) => [
+/** @param {string} basePath @param {EmailType} type @param {TranslateType} t @param {string} product @param {boolean} [withLinkLines] 0.11 to 0.20 wrote it without them */
+const brandedHtml = (basePath, type, t, product, withLinkLines = true) => [
   '<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#faf8ff;padding:32px 16px;font-family:Helvetica,Arial,sans-serif;">',
   '<tr><td align="center">',
   '<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:520px;background:#ffffff;border:1px solid #e9e4f1;border-radius:16px;overflow:hidden;">',
@@ -93,7 +106,8 @@ export const emailHtml = (basePath, type, t, product) => [
   `<h1 style="margin:0 0 12px;font-size:22px;line-height:1.3;">${escape(t(`emails.${type}.title`))}</h1>`,
   `<p style="margin:0 0 24px;font-size:15px;line-height:1.5;color:#3d3849;">${escape(t(`emails.${type}.body`))}</p>`,
   `<a href="${confirmLink(basePath, type)}" style="display:inline-block;padding:12px 20px;border-radius:8px;background:#6e14be;color:#ffffff;font-size:15px;font-weight:600;text-decoration:none;">${escape(t(`emails.${type}.action`))}</a>`,
-  `<p style="margin:24px 0 0;font-size:13px;line-height:1.5;color:#565066;">${escape(t(`emails.${type}.ignore`))}</p>`,
+  ...(withLinkLines ? linkLines(basePath, type, t) : []),
+  `<p style="margin:${withLinkLines ? 12 : 24}px 0 0;font-size:13px;line-height:1.5;color:#565066;">${escape(t(`emails.${type}.ignore`))}</p>`,
   '</td></tr>',
   '</table>',
   '<p style="margin:16px 0 0;font-size:12px;color:#6c6680;">Inferencia AI Solutions</p>',
@@ -102,11 +116,20 @@ export const emailHtml = (basePath, type, t, product) => [
   ''
 ].join('\n')
 
-/** @param {EmailType} type @param {TranslateType} t */
-const configBlock = (type, t) => [
+/** @param {string} basePath @param {EmailType} type @param {TranslateType} t @param {string} product */
+export const emailHtml = (basePath, type, t, product) => brandedHtml(basePath, type, t, product)
+
+// The product name comes from the config and may have changed since the file was written.
+const withoutProduct = (/** @type {string} */ html) => html.replace(/ <span style="color:#b4adc4;font-size:14px;font-weight:400;">&middot; [^<]*<\/span>/, '')
+
+/** @param {EmailType} type @param {TranslateType} t @param {string} product */
+const subjectOf = (type, t, product) => (product ? t(`emails.${type}.subjectFor`, { product }) : t(`emails.${type}.subject`))
+
+/** @param {EmailType} type @param {TranslateType} t @param {string} product */
+const configBlock = (type, t, product) => [
   '',
   `[auth.email.template.${type}]`,
-  `subject = ${JSON.stringify(t(`emails.${type}.subject`))}`,
+  `subject = ${JSON.stringify(subjectOf(type, t, product))}`,
   `content_path = "./supabase/templates/${type}.html"`,
   ''
 ].join('\n')
@@ -129,8 +152,15 @@ export const syncTemplates = async ({ supabaseDir, basePath, t, product = '', wr
     if (existsSync(file)) {
       const html = await readFile(file, 'utf8')
       const normalized = html.replace(/\r\n/g, '\n')
+      if (normalized === emailHtml(basePath, type, t, product)) {
+        changes.push({ file: shown, status: 'same' })
+        continue
+      }
       const untouched = [t, ...Object.values(LEGACY_EMAILS).map(legacyTranslator)]
-      if (untouched.some(translate => normalized === unbrandedHtml(basePath, type, translate))) {
+      const branded = withoutProduct(normalized)
+      const wroteBefore = (/** @type {TranslateType} */ translate) => normalized === unbrandedHtml(basePath, type, translate)
+        || branded === brandedHtml(basePath, type, translate, '', false) || branded === brandedHtml(basePath, type, translate, '')
+      if (untouched.some(wroteBefore)) {
         if (write) await writeFile(file, emailHtml(basePath, type, t, product))
         changes.push({ file: shown, status: 'updated' })
         continue
@@ -146,12 +176,30 @@ export const syncTemplates = async ({ supabaseDir, basePath, t, product = '', wr
     changes.push({ file: shown, status: 'added' })
   }
 
-  const toml = await readFile(configToml, 'utf8')
+  let toml = await readFile(configToml, 'utf8')
   for (const type of EMAILS) {
+    const file = `config.toml [auth.email.template.${type}]`
+    const lines = toml.split(/\r?\n/)
     // supabase init writes these blocks commented out: only a live header counts.
-    const has = toml.split(/\r?\n/).some(line => line.trim() === `[auth.email.template.${type}]`)
-    if (!has && write) await appendFile(configToml, configBlock(type, t))
-    changes.push({ file: `config.toml [auth.email.template.${type}]`, status: has ? 'same' : 'added' })
+    const header = lines.findIndex(line => line.trim() === `[auth.email.template.${type}]`)
+    if (header < 0) {
+      if (write) await appendFile(configToml, configBlock(type, t, product))
+      changes.push({ file, status: 'added' })
+      continue
+    }
+    const end = lines.findIndex((line, index) => index > header && line.trim().startsWith('['))
+    const at = lines.findIndex((line, index) => index > header && (end < 0 || index < end) && /^\s*subject\s*=/.test(line))
+    const current = at < 0 ? null : lines[at].replace(/^\s*subject\s*=\s*/, '').trim()
+    const wanted = JSON.stringify(subjectOf(type, t, product))
+    // Only the subject an earlier version wrote is replaced: a project's own subject stays.
+    if (current === null || current === wanted || current !== JSON.stringify(t(`emails.${type}.subject`))) {
+      changes.push({ file, status: current === null || current === wanted ? 'same' : 'kept' })
+      continue
+    }
+    lines[at] = lines[at].replace(current, wanted)
+    toml = lines.join(toml.includes('\r\n') ? '\r\n' : '\n')
+    if (write) await writeFile(configToml, toml)
+    changes.push({ file, status: 'updated' })
   }
   return changes
 }

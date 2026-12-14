@@ -11,6 +11,33 @@ const editor = {
     missing: 'Para publicar falta completar:',
     missingMore: ' y {count} más',
     resolveFirst: 'Hay cambios que todavía no se guardaron. Esperá a que diga "Guardado" (o tocá Reintentar) y volvé a intentar.',
+    session: {
+      title: 'Tu sesión venció',
+      body: 'Tus cambios siguen en pantalla, pero no se guardan hasta que vuelvas a entrar.',
+      account: 'Entrás como {email}',
+      submit: 'Entrar y guardar',
+      verify: 'Verificar y guardar',
+      copyFirst: 'Sin la verificación no podemos guardar: copiá lo que escribiste antes de salir.',
+      wrongPassword: 'La contraseña no es correcta.',
+      inactive: 'Tu cuenta está desactivada, así que no podemos guardar. Copiá lo que escribiste y contactá a un administrador.',
+      network: 'No pudimos conectarnos. Revisá tu conexión y volvé a intentar.',
+      otherOpen: 'En este navegador ahora está abierta la cuenta {other}. Para guardar estos cambios, volvé a entrar como {email}.',
+      leaveHeader: '¿Salir sin guardar?',
+      leaveMessage: 'Tu sesión venció y los últimos cambios no se guardaron. Si salís, se pierden.',
+      leave: 'Salir sin guardar',
+      otherHeader: '¿Usar otra cuenta?',
+      otherMessage: 'Los cambios sin guardar de esta pantalla se pierden. Si los necesitás, copialos antes.',
+      back: 'Volver',
+      saved: 'Guardamos tus cambios'
+    },
+    trashedWhileEditing: {
+      title: 'No pudimos guardar: lo mandaron a la papelera',
+      detail: 'Lo último que escribiste sigue en pantalla, pero no se guardó: copialo antes de salir. Para seguir editando, recuperalo desde {trash}.'
+    },
+    unsavedOnLeave: {
+      title: { one: 'No se guardó {fields} en "{title}"', other: 'No se guardaron {fields} en "{title}"' },
+      detail: { one: '{reason} Abrilo de nuevo y volvé a cargarlo.', other: 'Abrilo de nuevo y volvé a cargarlos.' }
+    },
     someoneSaved: 'Otra persona guardó cambios',
     reloadAndRetry: 'Recargá la página y volvé a intentar.',
     couldNotFinish: 'No pudimos terminar',
@@ -33,6 +60,9 @@ const editor = {
       partial: 'Guardado, salvo la URL: ya la usa otro contenido',
       invalid: 'Hay campos para corregir',
       conflict: 'Otra persona guardó cambios',
+      trashed: 'En la papelera: ya no se guarda',
+      signedOut: 'Sesión vencida: sin guardar',
+      signIn: 'Volver a entrar',
       error: 'No pudimos guardar',
       retry: 'Reintentar'
     },

@@ -14,12 +14,15 @@ const pageButton = (disabled?: boolean, active?: boolean) => classNames(
 
 const navButton = ({ context }: PaginatorPassThroughMethodOptions) => ({ className: pageButton(context.disabled) })
 
+// Five page links plus the four arrows don't fit one line on a phone: first and last go below 640 px.
+const edgeButton = ({ context }: PaginatorPassThroughMethodOptions) => ({ className: classNames(pageButton(context.disabled), 'max-sm:hidden') })
+
 const paginator: PaginatorPassThroughOptions = {
   root: { className: 'flex flex-wrap items-center justify-center gap-1 px-4 py-3' },
-  firstPageButton: navButton,
+  firstPageButton: edgeButton,
   prevPageButton: navButton,
   nextPageButton: navButton,
-  lastPageButton: navButton,
+  lastPageButton: edgeButton,
   pages: { className: 'flex items-center gap-1' },
   pageButton: ({ context }: PaginatorPassThroughMethodOptions) => ({ className: pageButton(false, context.active) }),
   current: { className: 'px-2 cms-text-regular-14 text-cms-ink-600' }

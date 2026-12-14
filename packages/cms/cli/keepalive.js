@@ -66,7 +66,8 @@ export const keepaliveProblems = text => {
 export const syncKeepalive = async ({ root, write = true }) => {
   const path = join(root, KEEPALIVE_FILE)
   const wanted = keepaliveWorkflow()
-  const current = existsSync(path) ? await readFile(path, 'utf8') : null
+  // A checkout with core.autocrlf turns the file to CRLF: same content, other line ends.
+  const current = existsSync(path) ? (await readFile(path, 'utf8')).replace(/\r\n/g, '\n') : null
   if (current === wanted) return { file: KEEPALIVE_FILE, status: 'same', problems: keepaliveProblems(current) }
   if (current !== null && !current.startsWith(KEEPALIVE_MARKER)) return { file: KEEPALIVE_FILE, status: 'kept', problems: keepaliveProblems(current) }
   if (write) {

@@ -1,3 +1,5 @@
+@use '../../theme/mixins' as cms
+
 .PageFields
   display: flex
   flex-direction: column
@@ -14,6 +16,11 @@
 
     .PageOutline__Mobile
       display: block
+
+    // The sticky select stays on wide screens too: a section lands below it, header included.
+    .PageSection
+      @media (min-width: 1024px)
+        scroll-margin-top: calc(#{cms.editor-top()} + 5rem)
 
   &__Sections
     display: flex

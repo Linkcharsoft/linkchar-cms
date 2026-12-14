@@ -53,7 +53,7 @@ beforeEach(() => {
 describe('createCmsServer', () => {
   it('turns the server layer redirects into Next redirects', async () => {
     const cms = createCmsServer({ config, supabase })
-    await expect(cms.actions.saveDocument({ entryId: 'x', id: null, patch: {}, base: {} })).rejects.toThrow('NEXT_REDIRECT /dashboard/auth/signout?error=sesion')
+    await expect(cms.actions.getPublishStatus()).rejects.toThrow('NEXT_REDIRECT /dashboard/auth/signout?error=sesion')
     expect(state.redirect).toHaveBeenCalledWith('/dashboard/auth/signout?error=sesion')
   })
 
@@ -144,6 +144,9 @@ describe('createCmsServer', () => {
     expect((await cms.proxy(request('/dashboard'))).headers.get('location')).toBe('http://localhost/dashboard/login')
     expect((await cms.proxy(request('/dashboard/login'))).headers.get('location')).toBeNull()
     expect((await cms.proxy(request('/dashboard/auth/confirm'))).headers.get('location')).toBeNull()
+    // A server action answers for itself: a 307 would make the browser repeat its POST on the sign-in page.
+    const action = new NextRequest('http://localhost/dashboard/paginas/home', { method: 'POST', headers: { 'next-action': 'abc123' } })
+    expect((await cms.proxy(action)).headers.get('location')).toBeNull()
 
     db.claims = { sub: 'u1' }
     expect((await cms.proxy(request('/dashboard/login'))).headers.get('location')).toBe('http://localhost/dashboard')

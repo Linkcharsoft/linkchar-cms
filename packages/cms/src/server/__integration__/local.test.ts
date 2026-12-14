@@ -5,6 +5,7 @@ import { createClient } from '@supabase/supabase-js'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import { withDefaults } from '../../core/defaults'
 import { mockBuild } from '../../publish/mock'
+import { logActivity } from '../activity'
 import { createDocument, setDocumentVisibility } from '../collections'
 import { CmsRedirect } from '../context'
 import { listCollection } from '../documents'
@@ -174,5 +175,48 @@ describe('media against the database', () => {
     await saveDocument(superadmin, { entryId: 'posts', id, patch: { cover: { es: file!.id } }, base: withDefaults(cmsConfig, cmsConfig.schema.posts.fields, {}) as DataRecord })
     const usage = await getMediaUsage(superadmin, [file!.id])
     expect(usage[file!.id]).toEqual([expect.objectContaining({ documentId: id, href: `/dashboard/colecciones/posts/${id}`, onlyPublished: false })])
+  })
+})
+
+describe('deleting a user', () => {
+  it('keeps what they wrote, uploaded and did, without an author, and none of it reads as edited', async () => {
+    const email = `int-${stamp}@local.test`
+    const { data: made, error } = await admin.auth.admin.createUser({ email, password: 'QaLocal12345', email_confirm: true })
+    if (error) throw error
+    const userId = made.user.id
+    let mediaId: string | undefined
+    try {
+      const author = await signedIn(email)
+      const id = await newPost(author)
+      const base = withDefaults(cmsConfig, cmsConfig.schema.posts.fields, {}) as DataRecord
+      expect(await saveDocument(author, { entryId: 'posts', id, patch: { title: { es: `Borrado ${stamp}` } }, base })).toMatchObject({ status: 'saved' })
+      expect((await author.db.from('document_versions').insert({ document_id: id, data: {}, reason: 'restore' })).error).toBeNull()
+      const { data: file } = await author.db.from('media')
+        .insert({ path: `blog/2026/${crypto.randomUUID()}.webp`, filename: `borrado-${stamp}.webp`, folder: 'blog', mime: 'image/webp', size: 10 })
+        .select('id').single()
+      mediaId = file!.id
+      await logActivity(author, 'document.create', id)
+      expect((await admin.from('publish_log').insert({ job_id: `int-${stamp}-deleted`, requested_by: userId, documents_count: 0, items: [], build_status: 'success', media: [] })).error).toBeNull()
+
+      const { data: before } = await admin.from('documents').select('revision, updated_at, created_by, updated_by').eq('id', id).single()
+      expect(before).toMatchObject({ created_by: userId, updated_by: userId })
+      const { data: logged } = await admin.from('activity_log').select('id').eq('user_id', userId)
+      expect(logged?.length).toBeGreaterThan(0)
+
+      expect((await admin.auth.admin.deleteUser(userId)).error).toBeNull()
+
+      expect((await admin.from('documents').select('revision, updated_at, created_by, updated_by').eq('id', id).single()).data)
+        .toEqual({ ...before, created_by: null, updated_by: null })
+      const versions = (await admin.from('document_versions').select('created_by').eq('document_id', id)).data ?? []
+      expect(versions.length).toBeGreaterThan(0)
+      expect(versions.every(row => row.created_by === null)).toBe(true)
+      expect((await admin.from('media').select('created_by').eq('id', mediaId).single()).data).toEqual({ created_by: null })
+      expect((await admin.from('activity_log').select('user_id').in('id', logged!.map(row => row.id))).data?.every(row => row.user_id === null)).toBe(true)
+      expect((await admin.from('publish_log').select('requested_by').eq('job_id', `int-${stamp}-deleted`)).data).toEqual([{ requested_by: null }])
+    } finally {
+      await admin.auth.admin.deleteUser(userId).catch(() => {})
+      if (mediaId) await admin.from('media').delete().eq('id', mediaId)
+      await admin.from('publish_log').delete().eq('job_id', `int-${stamp}-deleted`)
+    }
   })
 })

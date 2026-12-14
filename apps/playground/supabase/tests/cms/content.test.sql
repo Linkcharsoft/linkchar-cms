@@ -71,7 +71,7 @@ select is(
 select isnt_empty('select * from public.document_versions', 'editors read the history');
 select throws_ok(
   $$ insert into public.document_versions (document_id, data, reason) values ('30000000-0000-0000-0000-0000000000d1', '{}', 'capricho') $$,
-  '23514', null, 'only known reasons are accepted'
+  '42501', null, 'only known reasons are accepted'
 );
 select throws_ok(
   $$ insert into public.document_versions (document_id, data, reason, created_by) values ('30000000-0000-0000-0000-0000000000d1', '{}', 'restore', '30000000-0000-0000-0000-00000000000a') $$,
@@ -179,7 +179,14 @@ select throws_ok(
 );
 select throws_ok($$ update public.activity_log set action = 'x' $$, '42501', null, 'the log cannot be rewritten');
 select throws_ok($$ delete from public.activity_log $$, '42501', null, 'the log cannot be deleted');
-select isnt_empty('select * from public.publish_log', 'editors see the publish history');
+select isnt_empty('select id, requested_at, build_status, error_code from public.publish_log', 'editors see the publish history');
+select throws_ok(
+  $$ insert into public.redirects (from_path, to_path) values ('/viejo-ct', 'https://otro.example') $$,
+  '42501', null, 'editors cannot create redirects: publishing writes them'
+);
+
+reset role;
+
 select throws_ok(
   $$ insert into public.redirects (from_path, to_path) values ('sin-barra', '/destino') $$,
   '23514', null, 'redirects start with a slash'
@@ -188,12 +195,10 @@ select throws_ok(
   $$ insert into public.redirects (from_path, to_path, status) values ('/a', '/b', 307) $$,
   '23514', null, 'redirects are 301 or 302'
 );
-select lives_ok(
-  $$ insert into public.redirects (from_path, to_path) values ('/viejo-ct', 'https://otro.example') $$,
-  'editors create redirects, also to external sites'
-);
-delete from public.redirects where from_path = '/viejo-ct';
+insert into public.redirects (from_path, to_path) values ('/viejo-ct', 'https://otro.example');
 
+set local role authenticated;
+delete from public.redirects where from_path = '/viejo-ct';
 reset role;
 
 select isnt_empty($$ select 1 from public.media where id = '30000000-0000-0000-0000-0000000000e1' $$, 'editors cannot delete library entries');

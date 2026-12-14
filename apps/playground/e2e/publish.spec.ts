@@ -80,6 +80,36 @@ test('publishes only the ticked changes', async ({ page }) => {
   await admin.from('documents').delete().in('id', [goes.id, stays.id])
 })
 
+test('without a connection the visibility switch goes back and publishing says why', async ({ page, context }) => {
+  const doc = (text: string) => ({ type: 'doc', content: [{ type: 'paragraph', content: [{ type: 'text', text }] }] })
+  const { data: row } = await admin.from('documents')
+    .insert({ type: 'faq', visible: true, data: { question: { es: 'E2E ¿Sin conexión?', en: 'E2E Offline?' }, answer: { es: doc('Sí'), en: doc('Yes') } } })
+    .select('id').single()
+  await signIn(page, QA.super.email)
+  await page.goto(`/dashboard/colecciones/faq/${row!.id}`)
+  await page.waitForLoadState('networkidle')
+  const shown = page.locator('[data-tour=visibility]').getByRole('switch')
+  await expect(shown).toBeChecked()
+
+  await context.setOffline(true)
+  await page.getByText('Mostrar en el sitio', { exact: true }).click()
+  await toast(page, 'No pudimos cambiar si se muestra en el sitio')
+  await expect(shown).toBeChecked()
+  await context.setOffline(false)
+
+  const lastPublish = async () => (await admin.from('publish_log').select('id').order('id', { ascending: false }).limit(1)).data?.[0]?.id
+  const before = await lastPublish()
+  await page.goto('/dashboard/publicar')
+  await page.waitForLoadState('networkidle')
+  await context.setOffline(true)
+  await page.locator('[data-tour=publish-button]').click()
+  await page.locator('.ConfirmAction').getByRole('button', { name: 'Publicar' }).click()
+  await toast(page, 'No pudimos conectarnos')
+  await expect(page.locator('[data-tour=publish-button]')).toBeEnabled()
+  await context.setOffline(false)
+  expect(await lastPublish()).toBe(before)
+})
+
 test('an editor without permission reads what is pending and goes to what is missing', async ({ page, cleanup }) => {
   const doc = (text: string) => ({ type: 'doc', content: [{ type: 'paragraph', content: [{ type: 'text', text }] }] })
   const { data: rows } = await admin.from('documents').insert({

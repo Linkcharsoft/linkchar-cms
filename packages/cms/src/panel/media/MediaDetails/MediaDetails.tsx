@@ -11,6 +11,7 @@ import { languageInSentence } from '../../../core/i18n/translator'
 import { buildMediaPath, EGRESS_SAMPLE_PLAYS, egressGigabytes, formatBytes, formatDuration, isImageMime, isVideoMime, MAX_MEDIA_BYTES, mediaTypeOf, missingAltLocales } from '../../../core/media'
 import { panelPaths } from '../../../core/paths'
 import { useCms, useFormatDate, useT } from '../../client/context'
+import { NETWORK_ERROR, orFailure } from '../../client/orFailure'
 import { useBrowserSupabase } from '../../client/supabase'
 import { useViewer } from '../../client/viewer'
 import { useText } from '../../fields/fieldUtils'
@@ -38,7 +39,8 @@ interface Props {
   item: MediaItemType
   canPurge: boolean
   onChanged: (item: MediaItemType) => void
-  onRemoved: (id: string) => void
+  // Left the list it was opened from: trashed, recovered or deleted for good.
+  onRemoved?: (id: string) => void
   onHide: () => void
   // Opens on the alt text of this language: the one a field said was missing.
   focusLocale?: string
@@ -112,7 +114,7 @@ const MediaDetails = ({ item: opened, canPurge, onChanged, onRemoved, onHide, fo
 
   const save = async () => {
     setIsSaving(true)
-    const result = await actions.updateMedia(item.id, { alt, caption, folder, focalX: focal.x, focalY: focal.y, ...(isVideo ? { posterId: poster?.id ?? null } : {}) })
+    const result = await orFailure(actions.updateMedia(item.id, { alt, caption, folder, focalX: focal.x, focalY: focal.y, ...(isVideo ? { posterId: poster?.id ?? null } : {}) }), { ok: false as const, error: NETWORK_ERROR })
     setIsSaving(false)
     if (!result.ok) {
       setError(translate(result.error, { max: MAX_MEDIA_BYTES / 1024 / 1024 }))
@@ -125,14 +127,16 @@ const MediaDetails = ({ item: opened, canPurge, onChanged, onRemoved, onHide, fo
 
   const toggleTrash = async () => {
     setIsMoving(true)
-    const result = await (inTrash ? actions.restoreMedia(item.id) : actions.trashMedia(item.id)).finally(() => setIsMoving(false))
+    const result = await orFailure(inTrash ? actions.restoreMedia(item.id) : actions.trashMedia(item.id), { ok: false as const, error: NETWORK_ERROR, usage: [] })
+    setIsMoving(false)
     if (!result.ok) {
       if (result.usage.length > 0) setUsage(result.usage)
       notify({ severity: 'error', summary: result.usage.length > 0 ? t('media.details.inUse') : t('media.details.actionFailed') })
       return
     }
     notify({ severity: 'success', summary: inTrash ? t('media.details.restored') : t('media.details.trashed') })
-    onRemoved(item.id)
+    onChanged({ ...item, deletedAt: inTrash ? null : new Date().toISOString() })
+    onRemoved?.(item.id)
     onHide()
   }
 
@@ -142,14 +146,14 @@ const MediaDetails = ({ item: opened, canPurge, onChanged, onRemoved, onHide, fo
     acceptLabel: t('media.details.purge'),
     tone: 'danger',
     accept: async () => {
-      const result = await actions.purgeMedia(item.id)
+      const result = await orFailure(actions.purgeMedia(item.id), { ok: false as const, error: NETWORK_ERROR, usage: [] })
       if (!result.ok) {
         if (result.usage.length > 0) setUsage(result.usage)
         notify({ severity: 'error', summary: result.usage.length > 0 ? t('media.details.inUse') : t('media.details.purgeFailed') })
         return
       }
       notify({ severity: 'success', summary: t('media.details.purged') })
-      onRemoved(item.id)
+      onRemoved?.(item.id)
       onHide()
     }
   })

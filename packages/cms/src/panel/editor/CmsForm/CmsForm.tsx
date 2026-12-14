@@ -6,7 +6,7 @@ import { Dropdown } from 'primereact/dropdown'
 import { classNames } from 'primereact/utils'
 import { Fragment, useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { documentTitle, getEntry } from '../../../core/entries'
-import { languageInSentence, languageName } from '../../../core/i18n/translator'
+import { formatList, languageInSentence, languageName } from '../../../core/i18n/translator'
 import { changedKeys, pickKeys, rebase, sameContent } from '../../../core/merge'
 import { countByLocale, loadedMediaChecks, missingContent } from '../../../core/missing'
 import { pageSections } from '../../../core/pages'
@@ -16,6 +16,7 @@ import { entryPath, slugsOf } from '../../../core/urls'
 import { validateContent } from '../../../core/validation'
 import { fieldLabel } from '../../../core/walk'
 import { useCms, usePaths, useT, useTextContext } from '../../client/context'
+import { NETWORK_ERROR, orFailure } from '../../client/orFailure'
 import { announceSaved } from '../../client/savedEvent'
 import { useViewer } from '../../client/viewer'
 import { EntryContext } from '../../fields/entryContext'
@@ -30,13 +31,16 @@ import CustomButton from '../../primitives/CustomButton/CustomButton'
 import DashboardPageHeader from '../../primitives/DashboardPageHeader/DashboardPageHeader'
 import Notice from '../../primitives/Notice/Notice'
 import { useNotify } from '../../providers/notify'
+import { navItems } from '../../shell/navigation'
 import AutosaveStatus from '../AutosaveStatus/AutosaveStatus'
 import CmsFields from '../CmsFields/CmsFields'
 import ConflictDialog from '../ConflictDialog/ConflictDialog'
 import EditorMoreMenu, { EditorMenuContext } from '../EditorMoreMenu/EditorMoreMenu'
+import { EditorSaveContext } from '../editorSave'
 import PageFields from '../PageFields/PageFields'
 import PreviewPane from '../PreviewPane/PreviewPane'
 import PreviewResizer, { PREVIEW_SHARE } from '../PreviewResizer/PreviewResizer'
+import SessionDialog from '../SessionDialog/SessionDialog'
 import useAutosave from '../useAutosave'
 import type { MissingContentType } from '../../../core/missing'
 import type { DocumentStatusType } from '../../../core/status'
@@ -88,7 +92,8 @@ const CmsForm = ({
 }: Props) => {
   const { t } = useT()
   const { config, actions } = useCms()
-  const { canPublish } = useViewer()
+  const viewer = useViewer()
+  const { canPublish } = viewer
   const paths = usePaths()
   const textCtx = useTextContext()
   const router = useRouter()
@@ -102,10 +107,19 @@ const CmsForm = ({
   const base = useRef(initialData)
   const [locale, setLocale] = useState(initialLocale && config.locales.includes(initialLocale) ? initialLocale : config.defaultLocale)
   const [conflict, setConflict] = useState<{ data: DataRecord, updatedAt: string, updatedBy: string | null, keys: string[] } | null>(null)
+  const [trashed, setTrashed] = useState(false)
+  // The session ended or belongs to another account: nothing saves until the editor signs in again.
+  const [signedOut, setSignedOut] = useState<{ other: string | null } | null>(null)
+  const [sessionDialog, setSessionDialog] = useState(false)
+  const signedOutRef = useRef(false)
+  const askedToSignIn = useRef(false)
+  const lastField = useRef<string | null>(null)
+  const focusAfterDialog = useRef(false)
   const [remounts, setRemounts] = useState<Record<string, number>>({})
   const [missing, setMissing] = useState<MissingContentType[] | null>(initialMissing ?? null)
   const [anchor, setAnchor] = useState<string | null>(entry?.anchor ?? null)
   const [edited, setEdited] = useState(false)
+  const [replacements, setReplacements] = useState(0)
   const [previewOpen, setPreviewOpen] = useState(false)
   const [previewShare, setPreviewShare] = useState(PREVIEW_SHARE.initial)
   const [resizing, setResizing] = useState(false)
@@ -157,35 +171,51 @@ const CmsForm = ({
     remount(keys)
   }
 
+  // What the last save left out, by path: an invalid field keeps its stored value until it's fixed.
+  const unsaved = useRef<ContentErrorsType>({})
+
   const save = async (values: DataRecord): Promise<AutosaveOutcomeType> => {
+    if (trashed) return 'trashed'
+    if (signedOutRef.current) return 'signedOut'
     // Plain JSON only: ProseMirror attrs aren't plain objects and would reach the server action as empty references.
     const data = JSON.parse(JSON.stringify(values)) as DataRecord
     const keys = changedKeys(data, base.current)
-    if (keys.length === 0) return 'saved'
+    if (keys.length === 0) {
+      unsaved.current = {}
+      return 'saved'
+    }
 
     const isNew = !document.current.id
     const result = await actions.saveDocument({
       entryId,
       id: document.current.id,
       patch: pickKeys(data, keys),
+      userId: viewer.id,
       base: isNew ? base.current : pickKeys(base.current, keys)
     })
 
     switch (result.status) {
       case 'saved': {
         document.current = { id: result.id, revision: result.revision }
+        // The history and publishing need the new document's id and status, which come from the server.
+        if (isNew) router.refresh()
         const rebased = rebase(latestValues.current, base.current, result.data, keys)
         base.current = rebased.base
         // A slug the server replaced is taken unless the editor typed over it meanwhile.
         const adjusted = (result.adjusted ?? []).filter(key => sameContent(latestValues.current[key], data[key]))
         const adopted = [...rebased.adopted, ...adjusted]
         if (adopted.length > 0) adopt({ ...rebased.values, ...pickKeys(result.data, adjusted) }, adopted)
+        unsaved.current = result.errors ?? {}
         showServerErrors({ ...result.warnings, ...result.errors }, data)
         setEdited(true)
         announceSaved()
-        return result.errors ? 'partial' : 'saved'
+        if (!result.errors) return 'saved'
+        // A taken URL is the only gap that reads as saved; an invalid field still needs the editor.
+        const slugField = entry?.kind === 'collection' ? entry.slugField : undefined
+        return Object.keys(result.errors).every(path => path === slugField || path.startsWith(`${slugField}.`)) ? 'partial' : 'invalid'
       }
       case 'invalid':
+        unsaved.current = result.errors
         formik.setErrors(toNested(result.errors, message => message) as FormikErrors<DataRecord>)
         formik.setTouched(toNested(result.errors, () => true) as FormikTouched<DataRecord>, false)
         return 'invalid'
@@ -193,8 +223,24 @@ const CmsForm = ({
         document.current = { id: result.id, revision: result.revision }
         setConflict({ data: result.data, updatedAt: result.updatedAt, updatedBy: result.updatedBy, keys: result.keys })
         return 'conflict'
+      case 'session':
+        signedOutRef.current = true
+        setSignedOut({ other: result.other })
+        if (!askedToSignIn.current) {
+          askedToSignIn.current = true
+          openSessionDialog()
+        }
+        return 'signedOut'
       default:
-        return 'error'
+        if (result.error !== 'errors.documents.gone') return 'error'
+        setTrashed(true)
+        notify({
+          severity: 'error',
+          sticky: true,
+          summary: t('editor.trashedWhileEditing.title'),
+          detail: t('editor.trashedWhileEditing.detail', { trash: navItems(config).trash.label })
+        })
+        return 'trashed'
     }
   }
 
@@ -205,7 +251,7 @@ const CmsForm = ({
     void formik.validateForm()
   }
 
-  const autosave = useAutosave({ values: formik.values, save, enabled: !conflict })
+  const autosave = useAutosave({ values: formik.values, save, enabled: !conflict && !trashed && !signedOut })
 
   useEffect(() => {
     let cancelled = false
@@ -215,10 +261,29 @@ const CmsForm = ({
     return () => {
       cancelled = true
     }
-  // Re-checked after each save, not on every keystroke, and when a file or its alt text changes.
-  }, [autosave.savedAt, media])
+  // Re-checked after each save or replaced version, not on every keystroke, and when a file or its alt text changes.
+  }, [autosave.savedAt, media, replacements])
 
-  useEffect(() => () => void autosave.flush(), [])
+  const leaving = useRef({ title, notify })
+  useEffect(() => {
+    leaving.current = { title: entry?.kind === 'collection' ? documentTitle(entry, formik.values, textCtx) : title, notify }
+  })
+
+  // Leaving the editor drops what the server couldn't take: the next screen says so.
+  const warnUnsaved = () => {
+    const paths = Object.keys(unsaved.current)
+    if (paths.length === 0) return
+    const labels = [...new Set(paths.map(path => fieldLabel(fields, path, textCtx)))]
+    const reason = unsaved.current[paths[0]]
+    leaving.current.notify({
+      severity: 'error',
+      sticky: true,
+      summary: t('editor.unsavedOnLeave.title', { count: labels.length, fields: formatList(textCtx.locale, labels), title: leaving.current.title }),
+      detail: t('editor.unsavedOnLeave.detail', { count: labels.length, reason: /[.!?]$/.test(reason) ? reason : `${reason}.` })
+    })
+  }
+
+  useEffect(() => () => void autosave.flush().then(warnUnsaved), [])
 
   const replaceValues = (values: DataRecord) => {
     const keys = changedKeys(latestValues.current, values)
@@ -226,6 +291,7 @@ const CmsForm = ({
     formik.resetForm({ values })
     autosave.markSaved(values)
     remount(keys)
+    setReplacements(count => count + 1)
   }
 
   const loadCurrent = () => {
@@ -243,7 +309,7 @@ const CmsForm = ({
       return false
     }
 
-    const result = await run(revision)
+    const result = await orFailure(run(revision), { status: 'error' as const, error: NETWORK_ERROR })
     if (result.status === 'replaced') {
       document.current = { id: document.current.id, revision: result.revision }
       replaceValues(result.data)
@@ -275,10 +341,93 @@ const CmsForm = ({
 
   const onAnchorChange = useCallback((next: string | null) => setAnchor(next), [])
 
-  const reviewAndPublish = async () => {
-    await autosave.flush()
-    router.push(paths.publishItem(document.current.id ?? undefined) as Route)
+  const settle = async () => {
+    const saved = await autosave.flush()
+    const [field] = Object.keys(unsaved.current)
+    if (!field) return saved
+    const own = field.split('.').at(-1) ?? ''
+    if (config.locales.includes(own)) showField(field.slice(0, -own.length - 1), own)
+    else showField(field, null)
+    return false
   }
+
+  const reviewAndPublish = async () => {
+    const publishPath = paths.publishItem(document.current.id ?? undefined) as Route
+    if (signedOutRef.current && autosave.isDirty) return askLeave(() => router.push(publishPath))
+    if (await settle()) router.push(publishPath)
+  }
+
+  // The dialog may open with the focus on a link (the leave question); back in, it goes to the last field.
+  useEffect(() => {
+    const remember = (event: FocusEvent) => {
+      const field = event.target instanceof HTMLElement ? event.target : null
+      if (field?.id && field.closest('.CmsForm') && !field.closest('.p-dialog')) lastField.current = field.id
+    }
+    window.document.addEventListener('focusin', remember)
+    return () => window.document.removeEventListener('focusin', remember)
+  }, [])
+
+  const openSessionDialog = () => setSessionDialog(true)
+
+  const closeSessionDialog = () => {
+    focusAfterDialog.current = true
+    setSessionDialog(false)
+  }
+
+  // Once the dialog is gone (it traps the focus); by id, since a sign-in refresh may re-render the field.
+  useEffect(() => {
+    if (sessionDialog || !focusAfterDialog.current) return
+    focusAfterDialog.current = false
+    if (lastField.current) window.document.getElementById(lastField.current)?.focus({ preventScroll: true })
+  }, [sessionDialog])
+
+  // Back in, the pending changes save at once; the toast says so, since a phone may not show the status.
+  const signedIn = async () => {
+    signedOutRef.current = false
+    setSignedOut(null)
+    closeSessionDialog()
+    if (!autosave.isDirty) return autosave.markSaved(latestValues.current)
+    if (await autosave.flush()) notify({ severity: 'success', summary: t('editor.session.saved') })
+  }
+
+  const askLeave = (leave: () => void) => confirm({
+    header: t('editor.session.leaveHeader'),
+    message: t('editor.session.leaveMessage'),
+    acceptLabel: t('editor.session.leave'),
+    tone: 'danger',
+    rejectLabel: t('editor.autosave.signIn'),
+    rejectVariant: 'primary',
+    accept: leave,
+    reject: openSessionDialog
+  })
+
+  // Leaving within the panel would drop what didn't save: links ask first, like the browser does on reload.
+  useEffect(() => {
+    if (!signedOut || !autosave.isDirty) return
+    const onClick = (event: MouseEvent) => {
+      const link = event.target instanceof Element ? event.target.closest<HTMLAnchorElement>('a[href]') : null
+      if (!link || link.target === '_blank' || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || link.closest('.p-dialog')) return
+      const url = new URL(link.href, window.location.href)
+      if (url.origin !== window.location.origin || url.pathname === window.location.pathname) return
+      event.preventDefault()
+      event.stopPropagation()
+      askLeave(() => router.push(`${url.pathname}${url.search}${url.hash}` as Route))
+    }
+    window.document.addEventListener('click', onClick, true)
+    return () => window.document.removeEventListener('click', onClick, true)
+  }, [signedOut, autosave.isDirty])
+
+  // Signed in again from another tab with the same account: no need to type the password here.
+  useEffect(() => {
+    if (!sessionDialog) return
+    const onVisible = async () => {
+      if (window.document.visibilityState !== 'visible') return
+      const current = await actions.getSessionUser().catch(() => null)
+      if (current && current.id === viewer.id) void signedIn()
+    }
+    window.document.addEventListener('visibilitychange', onVisible)
+    return () => window.document.removeEventListener('visibilitychange', onVisible)
+  }, [sessionDialog])
 
   // The language lives in the URL, so a reload or a shared link opens the same one.
   const switchLocale = (next: string) => {
@@ -291,15 +440,17 @@ const CmsForm = ({
   }
 
   // Opens whatever hides the field (language, tab, panel, group, page section) and then focuses it.
-  const showField = (field: string, own: string | null) => {
+  // A missing alt text is completed from the field's notice, not by picking another file.
+  const showField = (field: string, own: string | null, kind?: MissingContentType['kind']) => {
     if (own && own !== locale) switchLocale(own)
     setReveal({ path: field, nonce: Date.now() })
     window.setTimeout(() => {
       // Inputs are named after the field, never the locale: "hero.title.en" lives in #cms-hero-title.
       const id = fieldId(field)
       const element = window.document.getElementById(id) ?? window.document.querySelector<HTMLElement>(`[id^="${id}"]`)
-      element?.scrollIntoView({ block: 'center' })
-      element?.focus({ preventScroll: true })
+      const target = kind === 'alt' ? element?.closest('.InputContainer, .GalleryInput')?.querySelector<HTMLElement>('[data-complete-alt]') ?? element : element
+      target?.scrollIntoView({ block: 'center' })
+      target?.focus({ preventScroll: true })
     }, 350)
   }
 
@@ -364,7 +515,7 @@ const CmsForm = ({
             meta={(
               <>
                 {shownStatus && <DocumentStatusTag status={displayStatus(shownStatus, isIncomplete)} />}
-                <AutosaveStatus status={autosave.status} savedAt={autosave.savedAt} onRetry={autosave.retry} />
+                <AutosaveStatus status={autosave.status} savedAt={autosave.savedAt} onRetry={autosave.retry} onSignIn={openSessionDialog} />
                 {multilingual && (
                   <Dropdown
                     inputId={`${entryId}-locale`}
@@ -418,13 +569,17 @@ const CmsForm = ({
                   </CustomButton>
                 )}
                 {!canPublish && listed.length > 0 && (
-                  <CustomButton type='button' size='sm' variant='secondary' className='CmsForm__Primary' onClick={() => showField(listed[0][1].field, listed[0][1].locale)}>
+                  <CustomButton type='button' size='sm' variant='secondary' className='CmsForm__Primary' onClick={() => showField(listed[0][1].field, listed[0][1].locale, listed[0][1].kind)}>
                     <i className='pi pi-exclamation-circle' aria-hidden='true' />
                     {t('editor.seeMissing')}
                   </CustomButton>
                 )}
                 {toolbar
-                  ? <EditorMenuContext.Provider value={menuItems}>{toolbar}</EditorMenuContext.Provider>
+                  ? (
+                    <EditorSaveContext.Provider value={{ flush: autosave.flush, settle }}>
+                      <EditorMenuContext.Provider value={menuItems}>{toolbar}</EditorMenuContext.Provider>
+                    </EditorSaveContext.Provider>
+                  )
                   : <EditorMoreMenu items={menuItems} />}
               </>
             )}
@@ -442,7 +597,7 @@ const CmsForm = ({
                   className='CmsForm__MissingLink'
                   onClick={event => {
                     event.preventDefault()
-                    showField(item.field, item.locale)
+                    showField(item.field, item.locale, item.kind)
                   }}
                 >
                   {fieldName}
@@ -491,6 +646,10 @@ const CmsForm = ({
           {showPreview && previewPath && <PreviewPane path={previewPath} savedAt={autosave.savedAt} anchor={anchor} language={multilingual ? languageInSentence(locale, config.panelLocale) : undefined} />}
         </div>
       </div>
+
+      {sessionDialog && viewer.id && (
+        <SessionDialog email={viewer.email ?? ''} userId={viewer.id} other={signedOut?.other ?? null} onSignedIn={() => void signedIn()} onHide={closeSessionDialog} />
+      )}
 
       <ConflictDialog
         visible={!!conflict}

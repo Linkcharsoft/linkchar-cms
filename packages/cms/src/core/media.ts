@@ -60,6 +60,9 @@ const FOLDER_NAME = /^[a-z0-9-]+$/
 export const isPathInFolder = (path: string, folder: string) =>
   FOLDER_NAME.test(folder) && new RegExp(`^${folder}/\\d{4}/[0-9a-f-]{36}\\.(jpg|png|webp|avif|gif|pdf|mp4|webm)$`).test(path)
 
+// What media:pull writes under public/: plain segments and a media extension, never outside its folder or a page Next would serve as HTML.
+export const isPullablePath = (path: string) => /^[a-z0-9][a-z0-9._-]*(\/[a-z0-9][a-z0-9._-]*)*\.(jpe?g|png|webp|avif|gif|pdf|mp4|webm)$/i.test(path)
+
 export const AVATAR_SIZE = 256
 
 // Profile photos live outside the library (no media row): avatars/{userId}/{uuid}.{ext}.

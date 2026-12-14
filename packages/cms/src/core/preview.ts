@@ -23,7 +23,8 @@ export const safePreviewPath = (path: string | null, basePath: string): string |
     return null
   }
 
-  if (url.origin !== ORIGIN) return null
+  // Dot segments collapse after the checks above: /.//host becomes //host, a protocol-relative redirect.
+  if (url.origin !== ORIGIN || url.pathname.startsWith('//') || url.pathname.includes('\\')) return null
   if ([basePath, '/api'].some(prefix => url.pathname === prefix || url.pathname.startsWith(`${prefix}/`))) return null
   return `${url.pathname}${url.search}`
 }

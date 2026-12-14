@@ -6,6 +6,7 @@ import { useEffect, useRef, useState } from 'react'
 import { validateMfaCode } from '../../../core/forms'
 import { safePanelPath } from '../../../core/paths'
 import { useCms, useT } from '../../client/context'
+import { NETWORK_ERROR, orFailure } from '../../client/orFailure'
 import { useBrowserSupabase } from '../../client/supabase'
 import { submitWithFocus, useFormValidation } from '../../forms/formik'
 import CustomButton from '../../primitives/CustomButton/CustomButton'
@@ -17,15 +18,25 @@ import type { MfaDeviceType } from '../../../core/roles'
 interface Props {
   devices: MfaDeviceType[]
   next?: string
+  // The submit button lives elsewhere (a dialog's footer) and points at this form by its id.
+  formId?: string
+  // Checks the code elsewhere and stays on the screen: the editor signing in again keeps what was typed. Answers an error text.
+  verify?: (values: MfaCodeFormType) => Promise<string | null>
 }
 
-const MfaChallengeForm = ({ devices, next }: Props) => {
-  const { t } = useT()
+const MfaChallengeForm = ({ devices, next, formId, verify }: Props) => {
+  const { t, translate } = useT()
   const { actions, config } = useCms()
   const supabase = useBrowserSupabase()
   const [submitError, setSubmitError] = useState<string | null>(null)
   const [navigating, setNavigating] = useState(false)
   const codeInput = useRef<HTMLInputElement>(null)
+
+  const challenge = async (values: MfaCodeFormType) => {
+    const { error } = await supabase.auth.mfa.challengeAndVerify(values)
+    if (!error) return null
+    return error.code === 'over_request_rate_limit' ? t('auth.mfa.rateLimit') : t('auth.mfa.wrongCode')
+  }
 
   // The code is the only thing this screen asks for.
   useEffect(() => codeInput.current?.focus(), [])
@@ -37,13 +48,16 @@ const MfaChallengeForm = ({ devices, next }: Props) => {
     validateOnBlur: false,
     onSubmit: async values => {
       setSubmitError(null)
-      const { error } = await supabase.auth.mfa.challengeAndVerify({ factorId: values.factorId, code: values.code.trim() })
-      if (error) {
+      const code = { factorId: values.factorId, code: values.code.trim() }
+      const failed = verify ? await verify(code) : await challenge(code)
+      if (failed) {
         codeInput.current?.focus()
         codeInput.current?.select()
-        return setSubmitError(error.code === 'over_request_rate_limit' ? t('auth.mfa.rateLimit') : t('auth.mfa.wrongCode'))
+        return setSubmitError(failed)
       }
-      const result = await actions.completeSecondFactor()
+      if (verify) return
+      const result = await orFailure(actions.completeSecondFactor(), { error: NETWORK_ERROR, redirectTo: undefined })
+      if (result.error) return setSubmitError(translate(result.error))
       // Full load: the client router cache still holds the redirects it got while the session was aal1.
       if (result.redirectTo) {
         setNavigating(true)
@@ -58,7 +72,7 @@ const MfaChallengeForm = ({ devices, next }: Props) => {
         <Notice tone='error'>{submitError}</Notice>
       )}
 
-      <form className='DashboardAuthLayout__Form' onSubmit={submitWithFocus(formik, ['factorId', 'code'])} noValidate>
+      <form id={formId} className='DashboardAuthLayout__Form' onSubmit={submitWithFocus(formik, ['factorId', 'code'])} noValidate>
         {devices.length > 1 && (
           <InputContainer label={t('auth.mfa.device')} htmlFor='factorId' error={formik.touched.factorId ? formik.errors.factorId : undefined}>
             <Dropdown
@@ -86,9 +100,11 @@ const MfaChallengeForm = ({ devices, next }: Props) => {
           />
         </InputContainer>
 
-        <CustomButton type='submit' className='DashboardAuthLayout__Submit' loading={formik.isSubmitting || navigating}>
-          {t('auth.mfa.submit')}
-        </CustomButton>
+        {!formId && (
+          <CustomButton type='submit' className='DashboardAuthLayout__Submit' loading={formik.isSubmitting || navigating}>
+            {t('auth.mfa.submit')}
+          </CustomButton>
+        )}
       </form>
     </>
   )

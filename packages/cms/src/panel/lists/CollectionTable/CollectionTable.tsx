@@ -9,6 +9,7 @@ import { Paginator } from 'primereact/paginator'
 import { Tag } from 'primereact/tag'
 import { useState } from 'react'
 import { useCms, useT } from '../../client/context'
+import { NETWORK_ERROR, orFailure } from '../../client/orFailure'
 import DocumentActions from '../../editor/DocumentActions/DocumentActions'
 import CustomButton from '../../primitives/CustomButton/CustomButton'
 import DashboardToolbar from '../../primitives/DashboardToolbar/DashboardToolbar'
@@ -44,14 +45,11 @@ const CollectionTable = ({ entryId, orderable, items, total, page, pageSize, sor
   const pathname = usePathname()
   const searchParams = useSearchParams()
   const notify = useNotify()
-  const [rows, setRows] = useState(items)
-  const [lastItems, setLastItems] = useState(items)
+  // A new order shows at once and gives way to the next list the server sends.
+  const [reorder, setReorder] = useState<{ items: CollectionItemType[], rows: CollectionItemType[] } | null>(null)
+  const rows = reorder?.items === items ? reorder.rows : items
+  const setRows = (next: CollectionItemType[]) => setReorder({ items, rows: next })
   const [saving, setSaving] = useState(false)
-
-  if (items !== lastItems) {
-    setLastItems(items)
-    setRows(items)
-  }
 
   const statusOptions = [
     { label: t('collectionList.allStatuses'), value: ALL },
@@ -85,7 +83,7 @@ const CollectionTable = ({ entryId, orderable, items, total, page, pageSize, sor
     const previous = rows
     setRows(reordered)
     setSaving(true)
-    const result = await actions.reorderCollection(entryId, reordered.map(row => row.id), (page - 1) * pageSize)
+    const result = await orFailure(actions.reorderCollection(entryId, reordered.map(row => row.id), (page - 1) * pageSize), { ok: false as const, error: NETWORK_ERROR })
     setSaving(false)
     if (!result.ok) {
       setRows(previous)
@@ -130,6 +128,15 @@ const CollectionTable = ({ entryId, orderable, items, total, page, pageSize, sor
       <DocumentActions entryId={item.entryId} documentId={item.id} title={item.title} compact />
     </div>
   )
+
+  // An empty collection has nothing to search, sort or filter: only the way to start.
+  if (total === 0 && !search && !status) {
+    return (
+      <div className='CollectionTable'>
+        <EmptyState icon='pi pi-file' title={t('collectionList.empty')} description={t('collectionList.emptyHelp')} />
+      </div>
+    )
+  }
 
   return (
     <div className='CollectionTable'>

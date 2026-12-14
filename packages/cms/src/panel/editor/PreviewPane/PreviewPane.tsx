@@ -36,8 +36,8 @@ const PreviewPane = ({ path, savedAt, anchor, language }: Props) => {
   const frame = useRef<HTMLIFrameElement>(null)
   const [device, setDevice] = useState<PreviewDeviceType>('desktop')
   const anchorRef = useRef(anchor)
-  // The redirect from the draft route keeps the hash, so the first load already opens on the section.
-  const src = useMemo(() => withHash(draftUrl(path), anchorRef.current), [path])
+  // No hash: the browser's scroll to it inside a same-origin iframe scrolls the editor too. The page asks for it instead.
+  const src = useMemo(() => draftUrl(path), [path])
   const viewport = useRef<HTMLDivElement>(null)
   const root = useRef<HTMLDivElement>(null)
   const [box, setBox] = useState({ width: 0, height: 0 })
@@ -63,6 +63,16 @@ const PreviewPane = ({ path, savedAt, anchor, language }: Props) => {
   useEffect(() => {
     if (savedAt) frame.current?.contentWindow?.postMessage({ type: 'cms:refresh' }, window.location.origin)
   }, [savedAt])
+
+  useEffect(() => {
+    const onMessage = (event: MessageEvent) => {
+      const target = frame.current?.contentWindow
+      if (!target || event.source !== target || event.origin !== window.location.origin || event.data?.type !== 'cms:ready') return
+      if (anchorRef.current) target.postMessage({ type: 'cms:scroll', anchor: anchorRef.current }, window.location.origin)
+    }
+    window.addEventListener('message', onMessage)
+    return () => window.removeEventListener('message', onMessage)
+  }, [])
 
   useEffect(() => {
     if (anchorRef.current === anchor) return

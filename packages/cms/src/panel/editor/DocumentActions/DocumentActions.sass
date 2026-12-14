@@ -25,12 +25,21 @@
     @media (min-width: 640px)
       display: none
 
+  // Below 1280 px duplicate and trash fold into the header's menu, so the bar keeps one row.
+  &__Wide
+    @media (max-width: 1279px)
+      display: none
+
   &__Visibility
     display: flex
     align-items: center
     gap: 8px
     min-height: 44px
     padding: 0 8px
+
+    // A state, not an action: after the menu, and the one that wraps when the row is full.
+    @media (min-width: 640px) and (max-width: 1279px)
+      order: 1
 
   &__Label
     cursor: pointer

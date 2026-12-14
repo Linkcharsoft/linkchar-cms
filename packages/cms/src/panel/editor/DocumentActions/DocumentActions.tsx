@@ -5,11 +5,14 @@ import { InputSwitch } from 'primereact/inputswitch'
 import { Menu } from 'primereact/menu'
 import { useRef, useState } from 'react'
 import { useCms, usePaths, useT, useTextContext } from '../../client/context'
+import { NETWORK_ERROR, orFailure } from '../../client/orFailure'
 import { useConfirm } from '../../primitives/ConfirmAction/ConfirmAction'
 import CustomButton from '../../primitives/CustomButton/CustomButton'
 import { useNotify } from '../../providers/notify'
 import EditorMoreMenu, { useEditorMenu } from '../EditorMoreMenu/EditorMoreMenu'
+import { useEditorSave } from '../editorSave'
 import type { Route } from 'next'
+import type { MenuItem } from 'primereact/menuitem'
 
 interface Props {
   entryId: string
@@ -32,19 +35,14 @@ const DocumentActions = ({ entryId, documentId, title, visible = true, canHide =
   const confirm = useConfirm()
   const name = title ? `"${title}"` : t('editor.document.thisContent')
   const [shown, setShown] = useState(visible)
-  const [lastVisible, setLastVisible] = useState(visible)
   const [duplicating, setDuplicating] = useState(false)
   const menuRef = useRef<Menu>(null)
   const editorMenu = useEditorMenu()
-
-  if (visible !== lastVisible) {
-    setLastVisible(visible)
-    setShown(visible)
-  }
+  const editorSave = useEditorSave()
 
   const toggleVisibility = async (next: boolean) => {
     setShown(next)
-    const result = await actions.setDocumentVisibility(entryId, documentId, next)
+    const result = await orFailure(actions.setDocumentVisibility(entryId, documentId, next), { ok: false as const, error: NETWORK_ERROR })
     if (!result.ok) {
       setShown(!next)
       notify({ severity: 'error', summary: t('editor.document.visibilityFailed') })
@@ -63,7 +61,8 @@ const DocumentActions = ({ entryId, documentId, title, visible = true, canHide =
     if (duplicating) return
     setDuplicating(true)
     try {
-      const result = await actions.duplicateDocument(entryId, documentId)
+      if (editorSave && !(await editorSave.settle())) return
+      const result = await orFailure(actions.duplicateDocument(entryId, documentId), { ok: false as const, error: NETWORK_ERROR })
       if (!result.ok) notify({ severity: 'error', summary: t('editor.document.duplicateFailed'), detail: translator.translate(result.error) })
     } finally {
       setDuplicating(false)
@@ -92,7 +91,8 @@ const DocumentActions = ({ entryId, documentId, title, visible = true, canHide =
       tone: 'danger',
       scrollable: usage.length > 0,
       accept: async () => {
-        const result = await actions.trashDocument(entryId, documentId)
+        await editorSave?.flush()
+        const result = await orFailure(actions.trashDocument(entryId, documentId), { ok: false as const, error: NETWORK_ERROR })
         if (!result.ok) {
           notify({ severity: 'error', summary: t('editor.document.trashFailed') })
           return
@@ -156,6 +156,11 @@ const DocumentActions = ({ entryId, documentId, title, visible = true, canHide =
     )
   }
 
+  const documentItems: MenuItem[] = [
+    { label: t('editor.document.duplicate'), icon: 'pi pi-copy', disabled: duplicating, command: () => void duplicate() },
+    { label: t('editor.document.trashHeader'), icon: 'pi pi-trash', className: 'CmsMenuDanger', command: () => void askTrash() }
+  ]
+
   return (
     <div className='DocumentActions'>
       {canHide && (
@@ -172,15 +177,8 @@ const DocumentActions = ({ entryId, documentId, title, visible = true, canHide =
         <i className='pi pi-trash' aria-hidden='true' />
         {t('editor.document.trash')}
       </CustomButton>
-      {editorMenu && (
-        <EditorMoreMenu
-          items={[
-            ...editorMenu,
-            { label: t('editor.document.duplicate'), icon: 'pi pi-copy', disabled: duplicating, command: () => void duplicate() },
-            { label: t('editor.document.trashHeader'), icon: 'pi pi-trash', className: 'CmsMenuDanger', command: () => void askTrash() }
-          ]}
-        />
-      )}
+      {editorMenu && <EditorMoreMenu items={[...editorMenu, ...documentItems]} />}
+      {editorMenu && <EditorMoreMenu tablet items={documentItems} />}
     </div>
   )
 }

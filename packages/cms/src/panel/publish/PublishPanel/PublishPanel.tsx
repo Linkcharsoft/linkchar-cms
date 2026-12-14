@@ -12,6 +12,7 @@ import { isImageMime, mediaTypeOf } from '../../../core/media'
 import { publishDisplayStatus, publishHelpKey, publishMinutes } from '../../../core/publish'
 import { selectionWarnings } from '../../../core/publishSelection'
 import { useCms, useFormatDate, useT } from '../../client/context'
+import { NETWORK_ERROR, orFailure } from '../../client/orFailure'
 import { useViewer } from '../../client/viewer'
 import { useConfirm } from '../../primitives/ConfirmAction/ConfirmAction'
 import CustomButton from '../../primitives/CustomButton/CustomButton'
@@ -110,7 +111,7 @@ const ChangeItem = ({ change, highlighted, conflicted, warnings, checked, select
         </p>
       ))}
       {missing.length > 0 && (
-        <p id={`${blockers}-missing`} className='PublishPanel__Problem'>
+        <p id={`${blockers}-missing`} className='PublishPanel__Problem PublishPanel__Problem--Missing'>
           <i className='pi pi-exclamation-triangle' aria-hidden='true' />
           <span>
             {fillTemplate(t('publishPanel.problems', { fields: '{fields}' }), {
@@ -198,7 +199,9 @@ const HistoryItem = ({ record, retriedBy, onRetry }: HistoryItemProps) => {
   const minutes = publishMinutes(record.requestedAt)
   const statusLabel = displayed !== 'building' ? t(`publishStatus.${displayed}`) : minutes < 1 ? t('publishStatus.buildingStarted') : t('publishStatus.buildingFor', { minutes })
   const problem = displayed === 'failed' || displayed === 'unconfirmed'
-  const superseded = problem && retriedBy !== undefined
+  // A retry speaks for this publish first; otherwise a later successful build already shipped its content.
+  const resolvedAt = retriedBy ? null : record.resolvedAt ?? null
+  const superseded = problem && (retriedBy !== undefined || resolvedAt !== null)
   const support = technical && (record.errorDetail || record.consoleUrl)
   const replaced = record.replaced ?? []
 
@@ -229,17 +232,22 @@ const HistoryItem = ({ record, retriedBy, onRetry }: HistoryItemProps) => {
           {replaced.map(file => <li key={`media-${file.id}`}>{t('publishPanel.replacedItem', { name: file.name })}</li>)}
         </ul>
       </details>
-      {superseded ? (
+      {superseded && retriedBy ? (
         <p className='PublishPanel__Note'>
           <i className={publishDisplayStatus(retriedBy) === 'success' ? 'pi pi-check' : 'pi pi-refresh'} aria-hidden='true' />
           {t(publishDisplayStatus(retriedBy) === 'success' ? 'publishPanel.resolvedByRetry' : 'publishPanel.retriedAt', { time: formatDate(retriedBy.requestedAt, 'time') })}
+        </p>
+      ) : superseded && resolvedAt ? (
+        <p className='PublishPanel__Note'>
+          <i className='pi pi-check' aria-hidden='true' />
+          {t('publishPanel.resolvedByLater', { time: formatDate(resolvedAt, 'time') })}
         </p>
       ) : (
         <>
           {problem && (
             <p className={displayed === 'failed' ? 'PublishPanel__Problem' : 'PublishPanel__Warning'}>
               <i className='pi pi-info-circle' aria-hidden='true' />
-              {t(`publishStatusHelp.${publishHelpKey(displayed, canPublish)}`)}
+              {t(`publishStatusHelp.${displayed === 'failed' && canPublish ? 'failedHere' : publishHelpKey(displayed, canPublish)}`)}
             </p>
           )}
           {record.errorCode && <p className='PublishPanel__Note'>{t('publishPanel.errorReason', { reason: t(`errors.build.${record.errorCode}`) })}</p>}
@@ -332,10 +340,10 @@ const PublishPanel = ({ changes, replaced = [], history, circuit, highlight, act
 
   const publish = async () => {
     setPublishing(true)
-    const result = await actions.publishChanges({
+    const result = await orFailure(actions.publishChanges({
       publish: selectedReady.map(({ id, revision }) => ({ id, revision })),
       remove: selectedRemovals.map(change => change.id)
-    })
+    }), { ok: false as const, error: NETWORK_ERROR, conflicts: [] })
     setPublishing(false)
 
     if (!result.ok) {
@@ -348,7 +356,8 @@ const PublishPanel = ({ changes, replaced = [], history, circuit, highlight, act
         detail: names.length > 0 ? `${translate(result.error)} ${t('publishPanel.conflictDetail', { names: formatList(locale, names) })}` : translate(result.error),
         life: 8000
       })
-      router.refresh()
+      // Without a connection a refresh would leave the panel for the browser's offline page.
+      if (result.error !== NETWORK_ERROR) router.refresh()
       return
     }
 
@@ -361,9 +370,10 @@ const PublishPanel = ({ changes, replaced = [], history, circuit, highlight, act
   }
 
   const retry = async (publishId: number) => {
-    const result = await actions.retryPublish(publishId)
+    const result = await orFailure(actions.retryPublish(publishId), { ok: false as const, error: NETWORK_ERROR })
     if (!result.ok) {
       notify({ severity: 'error', summary: t('publishPanel.retryFailed'), detail: translate(result.error), life: 6000 })
+      if (result.error === NETWORK_ERROR) return
     } else {
       notify(result.buildStatus === 'failed'
         ? { severity: 'warn', summary: t('publishPanel.retryFailed'), detail: t('publishPanel.buildNotStarted'), life: 8000 }

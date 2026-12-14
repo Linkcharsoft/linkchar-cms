@@ -159,6 +159,24 @@ test('another language can use its own image and go back to the original', async
   expect(await homeCover()).toEqual({ es: original })
 })
 
+test('going back to the published section checks again what is missing', async ({ page, cleanup }) => {
+  const draft = await read('documents', HOME)
+  cleanup(() => admin.from('documents').update({ data: draft.data }).eq('id', HOME))
+  await updateHome(draft, data => {
+    data.hero.title = { es: '' }
+  })
+  await signIn(page, QA.super.email)
+  await openEditor(page, '/dashboard/paginas/home')
+  const missing = page.locator('[data-tour=missing]')
+  await expect(missing).toContainText('Portada › Título')
+
+  await page.locator('#section-hero').getByRole('button', { name: 'Volver a lo publicado' }).click()
+  await page.locator('.ConfirmAction').getByRole('button', { name: 'Volver a lo publicado' }).click()
+  await toast(page, 'Portada: cambios descartados')
+  await expect(page.locator('#cms-hero-title')).not.toHaveValue('')
+  await expect(missing.getByRole('link', { name: 'Portada › Título' })).toHaveCount(0)
+})
+
 test('Media and image fields point at the alt text missing in a language', async ({ page, cleanup }) => {
   const lacking = await upload('e2e-sin-alt', { es: 'E2E Escalera' })
   await upload('e2e-con-alt', { es: 'E2E Ventana', en: 'E2E Window' })
@@ -183,6 +201,8 @@ test('Media and image fields point at the alt text missing in a language', async
   await page.keyboard.press('Escape')
   const cover = page.locator('.InputContainer').filter({ hasText: 'Imagen de portada' })
   await expect(cover).toContainText('Falta el texto alternativo en inglés.')
+  await page.locator('[data-tour=missing]').getByRole('link', { name: 'Texto alternativo de Portada › Imagen de portada' }).click()
+  await expect(cover.getByRole('button', { name: 'Completar el texto alternativo en inglés' })).toBeFocused()
   await cover.getByRole('button', { name: 'Completar el texto alternativo en inglés' }).click()
   await expect(page.locator('#media-alt-en')).toBeFocused()
 })

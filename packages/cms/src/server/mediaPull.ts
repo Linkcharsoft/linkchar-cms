@@ -1,10 +1,10 @@
 import { createHash } from 'node:crypto'
 import { mkdir, readdir, readFile, rename, rm, rmdir, stat, writeFile } from 'node:fs/promises'
 import { dirname, join, relative, sep } from 'node:path'
-import { inChunks } from '../core/chunks'
+import { allPages, inChunks } from '../core/chunks'
 import { withDefaults } from '../core/defaults'
 import { getEntry } from '../core/entries'
-import { isImageMime, LOCAL_MEDIA_FOLDER, mediaPublicUrl } from '../core/media'
+import { isImageMime, isPullablePath, LOCAL_MEDIA_FOLDER, mediaPublicUrl } from '../core/media'
 import { documentReferences } from '../core/references'
 import type { CmsClientType } from './context'
 import type { CmsConfigType } from '../core/config'
@@ -42,7 +42,7 @@ const rowsById = async (db: CmsClientType, ids: string[]) => {
 
 // The files of the published content, posters included: the same references the site readers resolve, read with the publishable key.
 export const publishedMedia = async (config: CmsConfigType, db: CmsClientType): Promise<PulledMediaRowType[]> => {
-  const { data, error } = await db.from('published_documents').select('id, type, data')
+  const { data, error } = await allPages<{ id: string, type: string, data: unknown }>((from, to) => db.from('published_documents').select('id, type, data').order('id').range(from, to))
   if (error) throw new Error(`[@linkcharsoft/cms] Could not read published_documents: ${error.message}`)
   const ids = new Set<string>()
   for (const row of data ?? []) {
@@ -126,9 +126,13 @@ export interface MediaPullOptionsType {
 // Copies the published files into public/cms-media, keeping the ones already there and dropping the ones no longer used.
 export const runMediaPull = async ({ config, db, supabaseUrl, root, fetch: get = fetch, warn = () => {} }: MediaPullOptionsType): Promise<MediaPullSummaryType> => {
   const dir = join(root, 'public', LOCAL_MEDIA_FOLDER)
-  const rows = await publishedMedia(config, db)
+  const published = await publishedMedia(config, db)
+  const rows = published.filter(row => isPullablePath(row.path))
   const local = await listFiles(dir)
   const plan = await planMediaPull(rows, local, path => sha256(join(dir, path)))
+
+  const skipped = published.filter(row => !isPullablePath(row.path)).map(row => row.path)
+  for (const path of skipped) warn(`Skipped ${path}: not a media file path; the site serves it from Storage.`)
 
   const failed: string[] = []
   let downloadedBytes = 0
@@ -155,7 +159,7 @@ export const runMediaPull = async ({ config, db, supabaseUrl, root, fetch: get =
     downloaded: plan.download.length - failed.length,
     reused: plan.reuse.length,
     removed: plan.remove.length,
-    failed,
+    failed: [...skipped, ...failed],
     downloadedBytes,
     totalBytes: rows.reduce((sum, row) => sum + row.size, 0)
   }

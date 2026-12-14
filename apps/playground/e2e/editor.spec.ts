@@ -62,6 +62,8 @@ test.describe('page editor', () => {
     await autosaved(page)
     await expect(frame.getByTestId('hero-title')).toHaveText('E2E Vista previa al día')
 
+    // Playwright can't scroll the editor to a link inside the scaled preview frame.
+    await page.locator('.PreviewPane').scrollIntoViewIfNeeded()
     await frame.getByRole('link', { name: 'Vista previa con borradores · Salir' }).click()
     await expect(frame.getByTestId('hero-title')).not.toHaveText('E2E Vista previa al día')
     await expect(frame.getByRole('link', { name: 'Vista previa con borradores · Salir' })).toHaveCount(0)
@@ -122,5 +124,22 @@ test.describe('page editor', () => {
     await page.waitForLoadState('networkidle')
     await expect(page.locator('.PageOutline__Item--Active')).toContainText('Servicios')
     await expect(page.locator('#section-services')).toHaveClass(/PageSection--Open/)
+  })
+
+  test('a page saved for the first time offers its history and publishing without a reload', async ({ page }) => {
+    await admin.from('documents').delete().eq('type', 'notFound')
+    try {
+      await signIn(page, QA.super.email)
+      await page.goto('/dashboard/paginas/notFound')
+      await page.waitForLoadState('networkidle')
+      await expect(page.getByRole('button', { name: 'Historial' })).toHaveCount(0)
+      await page.locator('#cms-content-title').fill('E2E No encontramos esta página')
+      await autosaved(page)
+      await expect(page.getByRole('button', { name: 'Historial' })).toBeVisible()
+      await expect(page.getByRole('button', { name: 'Revisar y publicar' })).toBeVisible()
+      await expect(page.locator('#cms-content-title')).toHaveValue('E2E No encontramos esta página')
+    } finally {
+      await admin.from('documents').delete().eq('type', 'notFound')
+    }
   })
 })

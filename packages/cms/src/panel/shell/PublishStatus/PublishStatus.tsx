@@ -2,9 +2,10 @@
 import './PublishStatus.sass'
 import { usePathname } from 'next/navigation'
 import { Tag } from 'primereact/tag'
-import { useEffect, useEffectEvent, useState } from 'react'
+import { useEffect, useEffectEvent, useRef, useState } from 'react'
 import { headerPublishStatus, publishHelpKey } from '../../../core/publish'
 import { useCms, usePaths, useT } from '../../client/context'
+import { orFailure } from '../../client/orFailure'
 import { onSaved } from '../../client/savedEvent'
 import { useViewer } from '../../client/viewer'
 import CustomButton from '../../primitives/CustomButton/CustomButton'
@@ -55,9 +56,13 @@ const PublishStatus = ({ latest: initialLatest, counts: initialCounts }: Props) 
     return shown.minutes < 1 ? t('publishStatus.buildingStarted') : t('publishStatus.buildingFor', { minutes: shown.minutes })
   }
 
+  // A slow answer that arrives after a newer one would bring back an old count.
+  const asked = useRef(0)
   const refresh = useEffectEvent(async () => {
     const over = { latest: initialLatest, counts: initialCounts }
-    setPolled({ over, snapshot: await actions.getPublishStatus() })
+    const request = ++asked.current
+    const snapshot = await orFailure(actions.getPublishStatus(), null)
+    if (snapshot && request === asked.current) setPolled({ over, snapshot })
   })
 
   useEffect(() => {
@@ -89,6 +94,7 @@ const PublishStatus = ({ latest: initialLatest, counts: initialCounts }: Props) 
       <CustomButton
         href={paths.publish}
         size='sm'
+        className='PublishStatus__Publish'
         variant={canPublish && counts.ready > 0 ? 'primary' : 'secondary'}
         tooltip={onlyIncomplete ? t('shell.incompleteChanges', { count: counts.incomplete }) : undefined}
       >
@@ -99,6 +105,8 @@ const PublishStatus = ({ latest: initialLatest, counts: initialCounts }: Props) 
           <span className='PublishStatus__Count' aria-label={t('shell.pendingChanges', { count: counts.ready })} data-testid='publish-count'>{counts.ready}</span>
         )}
         {onlyIncomplete && <span className='sr-only'>{t('shell.incompleteChanges', { count: counts.incomplete })}</span>}
+        {/* Below 768 px the status chip doesn't fit: a failed publish still shows, as a dot. */}
+        {status === 'failed' && <span className='PublishStatus__Failed' role='img' aria-label={`${label()}. ${help}`} />}
       </CustomButton>
     </div>
   )
