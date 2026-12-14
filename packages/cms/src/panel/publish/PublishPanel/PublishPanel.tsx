@@ -170,22 +170,21 @@ const HistoryItem = ({ record, retriedBy, onRetry }: HistoryItemProps) => {
 
   return (
     <li className='PublishPanel__Item'>
-      <div className='PublishPanel__ItemMain'>
-        <span className='PublishPanel__ItemTitle'>
-          {[formatDate(record.requestedAt), record.requestedBy].filter(Boolean).join(' · ')}
-        </span>
-        <span className='PublishPanel__ItemTags'>
-          {record.retryOf !== null && <Tag value={t('publishPanel.retryOf')} severity='secondary' />}
-          {record.simulated && technical && <Tag value={t('publishPanel.simulated')} severity='secondary' />}
-          <Tag value={statusLabel} severity={superseded ? 'secondary' : PUBLISH_SEVERITIES[displayed]} />
-        </span>
-      </div>
+      <span className='PublishPanel__ItemTitle'>
+        {[formatDate(record.requestedAt), record.requestedBy].filter(Boolean).join(' · ')}
+      </span>
       <details className='PublishPanel__Details'>
+        {/* The chips ride on the summary so they never squeeze the name into two lines. */}
         <summary className='PublishPanel__Meta'>
           {[
             t('publishPanel.published', { count: record.published }),
             record.removed > 0 && t('publishPanel.removed', { count: record.removed })
           ].filter(Boolean).join(' · ')}
+          <span className='PublishPanel__SummaryTags'>
+            {record.retryOf !== null && <Tag value={t('publishPanel.retryOf')} severity='secondary' />}
+            {record.simulated && technical && <Tag value={t('publishPanel.simulated')} severity='secondary' />}
+            <Tag value={statusLabel} severity={superseded ? 'secondary' : PUBLISH_SEVERITIES[displayed]} />
+          </span>
         </summary>
         <ul className='PublishPanel__Detail'>
           {record.items.map(item => {
