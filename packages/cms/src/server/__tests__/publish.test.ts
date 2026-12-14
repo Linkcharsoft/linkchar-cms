@@ -348,6 +348,12 @@ describe('applyBuildEvent', () => {
     expect(db.tables.publish_log[1]).toMatchObject({ build_status: 'success', error_code: null, finished_at: at(0) })
   })
 
+  it('keeps a finished build when its STARTED event arrives last', async () => {
+    db.tables.publish_log.push(logRow(1, { job_id: '42', build_status: 'success', finished_at: at(1) }))
+    expect(await applyBuildEvent(ctx, { jobId: '42', status: 'started' })).toBe(true)
+    expect(db.tables.publish_log[0]).toMatchObject({ build_status: 'success', finished_at: at(1) })
+  })
+
   it('assigns an unknown job to the oldest open publication', async () => {
     db.tables.publish_log.push(logRow(3, { requested_at: at(10) }), logRow(4, { requested_at: at(2) }))
     expect(await applyBuildEvent(ctx, { jobId: '43', status: 'started' })).toBe(true)

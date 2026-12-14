@@ -409,10 +409,10 @@ const isBuilding = async (ctx: CmsContextType) => {
 type BuildValuesType = { build_status: BuildStatusType, job_id?: string, error_code?: BuildErrorCodeType | null, error_detail?: string | null, finished_at?: string }
 
 // publish_log is written with the service role: the build webhook has no user session.
-const setBuildStatus = async (ctx: CmsContextType, publishId: number, values: BuildValuesType, onlyWhile?: BuildStatusType) => {
+const setBuildStatus = async (ctx: CmsContextType, publishId: number, values: BuildValuesType, onlyWhile?: BuildStatusType | BuildStatusType[]) => {
   let request = ctx.admin().from('publish_log').update(values).eq('id', publishId)
   // The "started" event can beat the hook response, and a deploy confirmation a webhook: neither is overwritten.
-  if (onlyWhile) request = request.eq('build_status', onlyWhile)
+  if (onlyWhile) request = request.in('build_status', [onlyWhile].flat())
   const { error } = await request
   if (error) ctx.logger.error('[publish] status update failed:', error.code ?? error.message)
 }
@@ -439,7 +439,8 @@ export const applyBuildEvent = async (ctx: CmsContextType, { jobId, status }: Bu
   if (!row) return false
 
   if (status === 'started') {
-    await setBuildStatus(ctx, row.id, { build_status: 'building', job_id: jobId })
+    // EventBridge does not keep the order: a STARTED that arrives after the end must not reopen the build.
+    await setBuildStatus(ctx, row.id, { build_status: 'building', job_id: jobId }, ['pending', 'building'])
   } else {
     await setBuildStatus(ctx, row.id, {
       build_status: status === 'succeeded' ? 'success' : 'failed',
