@@ -209,6 +209,8 @@ export type Database = {
           mime: string;
           path: string;
           poster_id: string | null;
+          replaced_at: string | null;
+          replaced_by: string | null;
           size: number;
           updated_at: string;
           width: number | null;
@@ -232,6 +234,8 @@ export type Database = {
           mime: string;
           path: string;
           poster_id?: string | null;
+          replaced_at?: string | null;
+          replaced_by?: string | null;
           size: number;
           updated_at?: string;
           width?: number | null;
@@ -254,6 +258,8 @@ export type Database = {
           mime?: string;
           path?: string;
           poster_id?: string | null;
+          replaced_at?: string | null;
+          replaced_by?: string | null;
           size?: number;
           updated_at?: string;
           width?: number | null;
@@ -269,6 +275,40 @@ export type Database = {
           {
             foreignKeyName: 'media_poster_id_fkey';
             columns: ['poster_id'];
+            isOneToOne: false;
+            referencedRelation: 'media';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'media_replaced_by_fkey';
+            columns: ['replaced_by'];
+            isOneToOne: false;
+            referencedRelation: 'profiles';
+            referencedColumns: ['id'];
+          }
+        ];
+      };
+      media_retired: {
+        Row: {
+          media_id: string;
+          path: string;
+          retired_at: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          media_id: string;
+          path: string;
+          retired_at?: string;
+        };
+        Update: {
+          media_id?: string;
+          path?: string;
+          retired_at?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'media_retired_media_id_fkey';
+            columns: ['media_id'];
             isOneToOne: false;
             referencedRelation: 'media';
             referencedColumns: ['id'];
@@ -327,6 +367,7 @@ export type Database = {
           id: number;
           items: NonNullable<Json>;
           job_id: string | null;
+          media: NonNullable<Json>;
           region: string | null;
           removed_count: number;
           requested_at: string;
@@ -348,6 +389,7 @@ export type Database = {
           id?: never;
           items?: NonNullable<Json>;
           job_id?: string | null;
+          media?: NonNullable<Json>;
           region?: string | null;
           removed_count?: number;
           requested_at?: string;
@@ -368,6 +410,7 @@ export type Database = {
           id?: never;
           items?: NonNullable<Json>;
           job_id?: string | null;
+          media?: NonNullable<Json>;
           region?: string | null;
           removed_count?: number;
           requested_at?: string;
@@ -567,6 +610,50 @@ export type Database = {
         }[];
       };
       publish_site: { Args: { p_publish: Json; p_remove?: string[] }; Returns: Json };
+      replace_media: {
+        Args: {
+          p_blur_data_url?: string;
+          p_duration?: number;
+          p_filename: string;
+          p_hash?: string;
+          p_height?: number;
+          p_id: string;
+          p_mime: string;
+          p_path: string;
+          p_size: number;
+          p_width?: number;
+        };
+        Returns: {
+          alt: NonNullable<Json>;
+          blur_data_url: string | null;
+          caption: NonNullable<Json>;
+          created_at: string;
+          created_by: string | null;
+          deleted_at: string | null;
+          duration: number | null;
+          filename: string;
+          focal_x: number | null;
+          focal_y: number | null;
+          folder: string;
+          hash: string | null;
+          height: number | null;
+          id: string;
+          mime: string;
+          path: string;
+          poster_id: string | null;
+          replaced_at: string | null;
+          replaced_by: string | null;
+          size: number;
+          updated_at: string;
+          width: number | null;
+        };
+        SetofOptions: {
+          from: '*';
+          to: 'media';
+          isOneToOne: true;
+          isSetofReturn: false;
+        };
+      };
     };
     Enums: {
       app_role: 'editor' | 'admin' | 'superadmin';
