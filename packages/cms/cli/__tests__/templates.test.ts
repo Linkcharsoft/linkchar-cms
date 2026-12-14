@@ -28,7 +28,9 @@ describe('syncTemplates', () => {
     expect(invite).toContain('Inferencia <span style="color:#b4adc4;font-size:14px;font-weight:400;">&middot; Estudio &lt;Norte&gt;</span>')
     expect(await read('templates/recovery.html')).toContain(confirmLink('/cms', 'recovery'))
     const toml = await read('config.toml')
-    expect(toml).toContain('[auth.email.template.invite]\nsubject = "Te invitaron al panel de contenido"\ncontent_path = "./supabase/templates/invite.html"')
+    expect(toml).toContain('[auth.email.template.invite]\nsubject = "Te invitaron al panel de contenido de Estudio <Norte>"\ncontent_path = "./supabase/templates/invite.html"')
+    expect(invite).toContain('Si el botón no funciona, copiá este link y pegalo en el navegador: <a href="{{ .SiteURL }}/cms/auth/confirm?token_hash={{ .TokenHash }}&amp;type=invite" style="color:#6e14be;word-break:break-all;">{{ .SiteURL }}/cms/auth/confirm')
+    expect(invite).toContain('Si el link venció, pedile a quien te invitó que te reenvíe la invitación.')
     expect(toml).toContain('[auth.email.template.recovery]')
   })
 
@@ -42,7 +44,7 @@ describe('syncTemplates', () => {
     expect(changes).toEqual([
       { file: 'templates/invite.html', status: 'kept' },
       { file: 'templates/recovery.html', status: 'stale' },
-      { file: 'config.toml [auth.email.template.invite]', status: 'same' },
+      { file: 'config.toml [auth.email.template.invite]', status: 'kept' },
       { file: 'config.toml [auth.email.template.recovery]', status: 'added' }
     ])
     expect(await read('templates/invite.html')).toContain('<p>Hola</p>')
@@ -96,6 +98,29 @@ describe('syncTemplates', () => {
     const invite = await read('templates/invite.html')
     expect(invite).toContain('>Crear mi cuenta</a>')
     expect(invite).toContain('&middot; Norte')
+  })
+
+  it('adds the link lines and the site to the subject of what 0.20 wrote, and keeps a subject of the project', async () => {
+    await mkdir(join(supabaseDir, 'templates'))
+    const t = await translatorOf('es')
+    const old = emailHtml('/cms', 'invite', t, 'Norte')
+      .replace(/\n<p style="margin:24px 0 0;[^\n]*copiá este link[^\n]*\n<p style="margin:12px 0 0;[^\n]*\n/, '\n')
+      .replace('<p style="margin:12px 0 0;font-size:13px;line-height:1.5;color:#565066;">Si no esperabas', '<p style="margin:24px 0 0;font-size:13px;line-height:1.5;color:#565066;">Si no esperabas')
+    expect(old).not.toContain('copiá este link')
+    await writeFile(join(supabaseDir, 'templates', 'invite.html'), old)
+    await appendFile(join(supabaseDir, 'config.toml'), '[auth.email.template.invite]\nsubject = "Te invitaron al panel de contenido"\ncontent_path = "./supabase/templates/invite.html"\n\n[auth.email.template.recovery]\nsubject = "Tu acceso a Norte"\n')
+
+    const changes = await syncTemplates({ supabaseDir, basePath: '/cms', t, product: 'Norte' })
+    expect(changes).toEqual([
+      { file: 'templates/invite.html', status: 'updated' },
+      { file: 'templates/recovery.html', status: 'added' },
+      { file: 'config.toml [auth.email.template.invite]', status: 'updated' },
+      { file: 'config.toml [auth.email.template.recovery]', status: 'kept' }
+    ])
+    expect(await read('templates/invite.html')).toBe(emailHtml('/cms', 'invite', t, 'Norte'))
+    const toml = await read('config.toml')
+    expect(toml).toContain('subject = "Te invitaron al panel de contenido de Norte"')
+    expect(toml).toContain('subject = "Tu acceso a Norte"')
   })
 
   it('recognizes an English email as 0.10 wrote it, after the catalog moved on', async () => {

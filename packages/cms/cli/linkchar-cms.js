@@ -225,7 +225,7 @@ const doctor = async ({ config, src, dir, 'env-file': envFile }) => {
       ? { level: 'ok', text: 'Migrations are in sync with the package' }
       : { level: 'fail', text: 'Migrations are behind the package: linkchar-cms migrations sync' })
     if (loaded) {
-      const emails = await syncTemplates({ supabaseDir, basePath: loaded.basePath, t: await translatorOf(loaded), write: false })
+      const emails = await syncTemplates({ supabaseDir, basePath: loaded.basePath, t: await translatorOf(loaded), product: loaded.branding?.name, write: false })
       checks.push(emails.some(change => change.status !== 'same' && change.status !== 'kept')
         ? { level: 'fail', text: 'Email templates are missing, unbranded or link elsewhere: linkchar-cms templates' }
         : { level: 'ok', text: 'Email templates link to the panel' })
