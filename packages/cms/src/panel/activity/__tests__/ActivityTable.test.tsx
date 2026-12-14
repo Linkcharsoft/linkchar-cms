@@ -24,6 +24,17 @@ beforeEach(() => {
 afterEach(cleanup)
 
 describe('ActivityTable', () => {
+  it('gives a phone the short date and the user next to it, under the action', () => {
+    render({
+      items: [{ id: 1, createdAt: '2026-12-14T14:03:00Z', userName: 'QA Editor', action: 'document.update', group: null, details: {}, subject: { title: 'Inicio', href: null, deleted: false } }],
+      total: 1
+    })
+    const row = screen.getByText('QA Editor').closest('tr')!
+    expect(row.querySelector('.ActivityTable__DateShort')?.textContent).toMatch(/^14\/12, \d{2}:03$/)
+    expect(row.querySelector('.ActivityTable__UserCell')?.textContent).toContain('QA Editor')
+    expect(row.querySelector('.ActivityTable__ActionCell')?.textContent).toContain('Inicio')
+  })
+
   it('leaves sign-ins out until the checkbox includes them', () => {
     render()
     const checkbox = screen.getByLabelText('Incluir ingresos al panel') as HTMLInputElement

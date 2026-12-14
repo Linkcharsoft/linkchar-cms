@@ -21,6 +21,14 @@
   &__DateColumn
     width: 160px
 
+  &__DateShort
+    @media (min-width: 640px)
+      display: none
+
+  &__DateLong
+    @media (max-width: 639px)
+      display: none
+
   &__Action
     display: flex
     flex-direction: column
@@ -32,3 +40,37 @@
 
   &__Detail
     @apply cms-text-regular-12 text-cms-ink-600
+
+// Phone card: the action on top, "14/12, 11:03 · QA Editor" below; stronger than DashboardLayout's stacked-table rules.
+.ActivityTable .ActivityTable__Table[data-pc-name="datatable"]
+  @media (max-width: 639px)
+    tbody > tr
+      display: grid
+      grid-template-columns: auto minmax(0, 1fr)
+      grid-template-areas: "action action" "date user"
+      align-items: center
+      gap: 4px 6px
+      padding: 10px 16px
+
+    tbody > tr > td
+      width: auto
+      padding: 0
+
+      > [data-pc-section="columntitle"]
+        display: none
+
+    tbody > tr > td.ActivityTable__DateColumn
+      grid-area: date
+      @apply cms-text-regular-14 text-cms-ink-600
+
+    tbody > tr > td.ActivityTable__UserCell
+      grid-area: user
+      justify-content: flex-start
+      gap: 6px
+      @apply cms-text-regular-14 text-cms-ink-600
+
+      &::before
+        content: "·"
+
+    tbody > tr > td.ActivityTable__ActionCell
+      grid-area: action

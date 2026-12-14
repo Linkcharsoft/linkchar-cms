@@ -46,7 +46,12 @@ const fromDay = (day: string) => {
   return match ? new Date(Number(match[1]), Number(match[2]) - 1, Number(match[3])) : null
 }
 
-const dateTemplate = (row: ActivityRowType) => <DateCell value={row.createdAt} />
+const dateTemplate = (row: ActivityRowType) => (
+  <>
+    <span className='ActivityTable__DateLong'><DateCell value={row.createdAt} /></span>
+    <span className='ActivityTable__DateShort'><DateCell value={row.createdAt} style='shortDateTime' /></span>
+  </>
+)
 
 const ActivityTable = ({ items, total, page, pageSize, users, group, userId, from, to, logins, loginsHidden }: Props) => {
   const translator = useT()
@@ -164,8 +169,8 @@ const ActivityTable = ({ items, total, page, pageSize, users, group, userId, fro
         className='ActivityTable__Table'
       >
         <Column header={t('activityScreen.columns.date')} body={dateTemplate} className='ActivityTable__DateColumn' />
-        <Column header={t('activityScreen.columns.user')} body={(row: ActivityRowType) => row.userName ?? t('activityScreen.deletedUser')} />
-        <Column header={t('activityScreen.columns.action')} body={actionTemplate} />
+        <Column header={t('activityScreen.columns.user')} body={(row: ActivityRowType) => row.userName ?? t('activityScreen.deletedUser')} bodyClassName='ActivityTable__UserCell' />
+        <Column header={t('activityScreen.columns.action')} body={actionTemplate} bodyClassName='ActivityTable__ActionCell' />
       </DataTable>
 
       {total > pageSize && (
