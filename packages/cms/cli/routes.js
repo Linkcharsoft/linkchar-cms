@@ -216,7 +216,8 @@ export const syncRoutes = async ({ sourceDir, config, configFile, write = true }
 export const checkProxy = async ({ sourceDir, basePath }) => {
   const file = ['proxy.ts', 'proxy.js'].map(name => join(sourceDir, name)).find(path => existsSync(path))
   if (!file) return 'missing'
-  return (await readFile(file, 'utf8')).includes(`'${basePath}/:path*'`) ? 'ok' : 'stale'
+  const text = await readFile(file, 'utf8')
+  return ['\'', '"', '`'].some(quote => text.includes(`${quote}${basePath}/:path*${quote}`)) ? 'ok' : 'stale'
 }
 
 // Copies a JSON string token whole, so the "//" of a URL inside it is not taken for a comment.

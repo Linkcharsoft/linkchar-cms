@@ -95,6 +95,13 @@ describe('checkProxy', () => {
     expect(await checkProxy({ sourceDir, basePath: '/dashboard' })).toBe('stale')
     expect(await checkProxy({ sourceDir, basePath: '/admin' })).toBe('ok')
   })
+
+  it('takes the matcher in any quotes a formatter leaves', async () => {
+    await writeFile(join(sourceDir, 'proxy.ts'), 'export const config = { matcher: ["/dashboard/:path*"] }\n')
+    expect(await checkProxy({ sourceDir, basePath: '/dashboard' })).toBe('ok')
+    await writeFile(join(sourceDir, 'proxy.ts'), 'export const config = { matcher: [`/dashboard/:path*`] }\n')
+    expect(await checkProxy({ sourceDir, basePath: '/dashboard' })).toBe('ok')
+  })
 })
 
 describe('loadConfig', () => {
