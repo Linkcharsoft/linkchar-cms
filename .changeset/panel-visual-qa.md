@@ -20,5 +20,3 @@ Panel fixes from a visual review at 1440, 768 and 375 px in both panel languages
   - The "To publish, fill in" notice and the per-language counts come with the first render instead of pushing the form down once the check finished.
   - The language dropdown no longer renders wider before PrimeReact mounts, which dropped it to a second line and back.
 - Dropdown options are named by what they show, which includes counts such as "faltan 3". The dropdown root drops `aria-activedescendant`, which it does not allow. Calendar days drop `aria-selected` and mark the chosen day as the current date. The month and year buttons are named by the month and year they show.
-
-To update a project: `pnpm up @linkcharsoft/cms@0.19.4`; nothing else.
