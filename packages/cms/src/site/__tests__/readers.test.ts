@@ -218,6 +218,12 @@ describe('site metadata', () => {
     })
   })
 
+  it('keeps a dollar sign of the title as written', async () => {
+    ;(db.tables.published_documents[1].data as { title: Record<string, string> }).title.es = 'Casa $$ a $\' de costo'
+    const found = (await readers().getDocumentBySlug('posts', 'casa'))!
+    expect(documentMetadata(config, found).title).toEqual({ absolute: 'Casa $$ a $\' de costo | Norte' })
+  })
+
   it('fills what the SEO leaves empty with the site defaults, never over its own values', async () => {
     const cover = { id: ID(7), src: 'https://cdn.test/share.webp', alt: 'Fachada', caption: '', width: 1200, height: 630, focalX: null, focalY: null, blurDataUrl: null }
     const defaults = { description: 'Arquitectura que se habita', image: cover }
