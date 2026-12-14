@@ -176,6 +176,9 @@ describe('an import session', () => {
 
     const report = await session.transform({ entry: 'posts', map: (data, { slug }) => (mine(slug) ? { ...data, title: { ...title(data), es: slug === `imp-${stamp}-adopt` ? 'x'.repeat(130) : `${title(data).es} (t)` } } : null) })
     expect(report.changed).toBe(dry.changed - 1)
+    const { changed } = await session.summary()
+    expect(changed).toContainEqual({ entry: 'posts', id: documents[0], title: `Casa nueva ${stamp} (t)`, fields: ['title.es'] })
+    expect(changed.filter(change => change.title.endsWith('(dry)'))).toEqual([])
     expect(report.unchanged).toBeGreaterThan(0)
     expect(report.invalid).toEqual([expect.objectContaining({ title: `Adopta ${stamp}`, problems: [expect.stringContaining('title.es')] })])
     expect((await admin.from('documents').select('data').eq('id', documents[0]).single()).data?.data).toMatchObject({ title: { es: `Casa nueva ${stamp} (t)` } })

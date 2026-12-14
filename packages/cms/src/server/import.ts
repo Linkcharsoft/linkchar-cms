@@ -447,9 +447,14 @@ export const createImportSession = async (options: ImportSessionOptionsType) => 
         report.unchanged++
         continue
       }
-      const { errors } = await validateContent(config, entry.fields, { ...current, ...patch }, { mode: 'draft' })
+      const { value, errors } = await validateContent(config, entry.fields, { ...current, ...patch }, { mode: 'draft' })
       if (errors) {
         report.invalid.push({ id: row.id, title: title(row.data), problems: problems(errors) })
+        continue
+      }
+      const fields = changedFields(current, value as DataRecord)
+      if (fields.length === 0) {
+        report.unchanged++
         continue
       }
       if (!dryRun && !dryTransform) {
@@ -461,6 +466,11 @@ export const createImportSession = async (options: ImportSessionOptionsType) => 
         if (saved.status === 'conflict') throw new CmsImportError(`${entryId}: someone saved ${saved.keys.join(', ')} while transforming`)
         if (saved.status === 'error') throw failed(entryId, saved.error)
         touched.add(saved.id)
+      }
+      // The plan and the summary list it like an upsert's change; a transform's own dry run wrote nothing.
+      if (!dryTransform) {
+        changes.push({ entry: entryId, id: row.id, title: title(value), fields })
+        updated++
       }
       report.changed++
     }
