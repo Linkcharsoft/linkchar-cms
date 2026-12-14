@@ -10,7 +10,7 @@ import CustomButton from '../../primitives/CustomButton/CustomButton'
 import { useNotify } from '../../providers/notify'
 import { isEditing } from '../focus'
 import { buildTours, tourAnchor, tourForPath, tourProgress } from '../tours'
-import type { TourType } from '../tours'
+import type { TourStepType, TourType } from '../tours'
 import type { DriveStep } from 'driver.js'
 import type { Route } from 'next'
 import type { MenuItem } from 'primereact/menuitem'
@@ -45,13 +45,18 @@ const resolver = (anchor: string) => () => visibleAnchor(anchor) as Element
 // Only an anchor still loading is worth the wait: one the layout hides (the sidebar on a phone) is skipped at once.
 const hiddenByLayout = (anchor: string) => document.querySelector(tourAnchor(anchor))?.checkVisibility?.() === false
 
-export const toSteps = (tour: TourType): DriveStep[] => tour.steps.map(step => ({
+const placed = (step: TourStepType): TourStepType =>
+  (step.anchor && step.fallback && !visibleAnchor(step.anchor) && visibleAnchor(step.fallback.anchor) ? { ...step, ...step.fallback } : step)
+
+const isShown = (step: TourStepType) => { const { anchor } = placed(step); return !anchor || !!visibleAnchor(anchor) }
+
+export const toSteps = (tour: TourType): DriveStep[] => tour.steps.map(placed).map(step => ({
   ...(step.anchor ? { element: resolver(step.anchor), ...(hiddenByLayout(step.anchor) ? { waitForElement: 0 } : {}) } : {}),
   popover: { title: step.title, description: step.description, side: step.side, align: step.align }
 }))
 
 // Anchors missing on this screen (a hidden mobile menu, a section without tabs) are skipped; a tour with none never starts.
-const hasSomethingToShow = (tour: TourType) => tour.steps.some(step => !step.anchor || visibleAnchor(step.anchor))
+const hasSomethingToShow = (tour: TourType) => tour.steps.some(isShown)
 
 const prefersReducedMotion = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches
 
@@ -85,7 +90,7 @@ const HelpMenu = ({ seenTours }: Props) => {
       showProgress: true,
       // driver.js counts the steps it skips in {{total}}: the footer is rewritten with the ones this screen shows.
       onPopoverRender: (popover, { state }) => {
-        const shown = tour.steps.map(step => !step.anchor || !!visibleAnchor(step.anchor))
+        const shown = tour.steps.map(isShown)
         popover.progress.innerText = t('help.progress', tourProgress(shown, state.activeIndex ?? 0))
       },
       nextBtnText: t('help.next'),

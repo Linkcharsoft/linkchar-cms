@@ -26,6 +26,8 @@ interface PlacementType {
 export interface TourStepType extends PlacementType {
   // data-tour anchor; a step without one (or whose anchor isn't on screen) shows as a centered card.
   anchor?: string
+  // Where the step goes when the layout hides its anchor: the sidebar's step points at the menu button on a phone.
+  fallback?: { anchor: string } & PlacementType
   title: string
   description: string
 }
@@ -118,6 +120,7 @@ export const buildTours = (config: CmsConfigType, { canPublish = true }: { canPu
         {
           anchor: 'nav',
           ...RIGHT,
+          fallback: { anchor: 'nav-menu', ...BELOW_END },
           title: t('tours.welcome.nav.title'),
           description: [...navSentence('content', contentGroup), ...navSentence('site', siteGroup)].join(' ')
         },

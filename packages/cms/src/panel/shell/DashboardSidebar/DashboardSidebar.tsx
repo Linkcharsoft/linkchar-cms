@@ -56,6 +56,7 @@ const DashboardSidebar = ({ groups, brand }: Props) => {
           ref={toggle}
           type='button'
           className='DashboardSidebar__Toggle'
+          data-tour='nav-menu'
           aria-label={isOpen ? t('shell.closeMenu') : t('shell.openMenu')}
           aria-expanded={isOpen}
           aria-controls='cms-panel-nav'

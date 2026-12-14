@@ -34,4 +34,30 @@ describe('tour steps', () => {
     expect(tasks).not.toHaveProperty('waitForElement')
     expect(history).not.toHaveProperty('waitForElement')
   })
+
+  it('points a step at its fallback when the layout hides its anchor, so phones keep every step', () => {
+    vi.spyOn(Element.prototype, 'getBoundingClientRect').mockImplementation(function (this: Element) {
+      const size = (this as HTMLElement).style.display === 'none' ? 0 : 44
+      return { width: size, height: size } as DOMRect
+    })
+    const { container } = render(
+      <>
+        <button type='button' data-tour='nav-menu' />
+        <nav data-tour='nav' style={{ display: 'none' }} />
+      </>
+    )
+    const withFallback: TourType = {
+      ...tour([]),
+      steps: [{ anchor: 'nav', side: 'right', align: 'start', fallback: { anchor: 'nav-menu', side: 'bottom', align: 'end' }, title: 'Contenido', description: '' }]
+    }
+    const [phone] = toSteps(withFallback)
+    expect((phone.element as () => Element)()).toBe(container.querySelector('[data-tour=nav-menu]'))
+    expect(phone.popover).toMatchObject({ side: 'bottom', align: 'end' })
+
+    container.querySelector<HTMLElement>('[data-tour=nav]')!.style.display = ''
+    const [desktop] = toSteps(withFallback)
+    expect((desktop.element as () => Element)()).toBe(container.querySelector('[data-tour=nav]'))
+    expect(desktop.popover).toMatchObject({ side: 'right', align: 'start' })
+    vi.restoreAllMocks()
+  })
 })
