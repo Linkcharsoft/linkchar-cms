@@ -2,8 +2,8 @@
 import { existsSync } from 'node:fs'
 import { readFile } from 'node:fs/promises'
 import { join, resolve } from 'node:path'
-import { parseArgs } from 'node:util'
 import { applyProjectEnv, createSuperadmin, readProjectEnv } from './admin.js'
+import { parseCli } from './args.js'
 import { buildIdentity, describeBuildReport, reportSettings, runBuildReport } from './build.js'
 import { authChecks, brandIconCheck, environmentChecks, mediaDeliveryChecks } from './doctor.js'
 import { askYesNo, importSettings, planLines, readPasswordFromStdin, runImport, summaryLines } from './import.js'
@@ -325,39 +325,7 @@ const buildReport = async ({ start, ok, failed, 'env-file': envFile }) => {
 }
 
 const main = async () => {
-  const { positionals, values } = parseArgs({
-    allowPositionals: true,
-    allowNegative: true,
-    options: {
-      dir: { type: 'string', default: 'supabase' },
-      config: { type: 'string', default: 'cms.config.ts' },
-      src: { type: 'string' },
-      check: { type: 'boolean', default: false },
-      name: { type: 'string' },
-      email: { type: 'string' },
-      password: { type: 'string' },
-      'password-stdin': { type: 'boolean', default: false },
-      otp: { type: 'string' },
-      publish: { type: 'boolean', default: true },
-      create: { type: 'boolean', default: true },
-      'dry-run': { type: 'boolean', default: false },
-      yes: { type: 'boolean', default: false },
-      'allow-remote': { type: 'boolean', default: false },
-      'env-file': { type: 'string' },
-      timeout: { type: 'string', default: '20' },
-      start: { type: 'boolean', default: false },
-      ok: { type: 'boolean', default: false },
-      failed: { type: 'boolean', default: false },
-      'base-path': { type: 'string', default: '/dashboard' },
-      locales: { type: 'string', default: 'es' },
-      'panel-locale': { type: 'string', default: 'es' },
-      'site-url': { type: 'string', default: 'http://localhost:3000' },
-      'media-delivery': { type: 'string', default: 'storage' },
-      help: { type: 'boolean', short: 'h' }
-    }
-  })
-
-  const command = positionals.join(' ')
+  const { command, positionals, values } = parseCli(process.argv.slice(2))
   if (values.help) {
     console.log(USAGE)
     return 0
@@ -365,7 +333,7 @@ const main = async () => {
   if (command === 'init') return init(values)
   if (command === 'admin') return admin(values)
   if (command === 'doctor') return doctor(values)
-  if (positionals[0] === 'import') return importContent(positionals[1], values)
+  if (command === 'import') return importContent(positionals[1], values)
   if (command === 'publish:ping') return publishPing(values)
   if (command === 'build:report') return buildReport(values)
   if (command === 'media:pull') return mediaPull(values)
@@ -373,7 +341,7 @@ const main = async () => {
   if (command === 'routes') return routes(values)
   if (command === 'templates') return templates(values)
   console.log(USAGE)
-  return values.help ? 0 : 1
+  return 1
 }
 
 main().then(code => { process.exitCode = code }).catch(error => {
