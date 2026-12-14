@@ -23,6 +23,7 @@ const ConfirmLinkPage = ({ tokenHash, type, target }: Props) => {
   const paths = usePaths()
   const router = useRouter()
   const [error, setError] = useState<string | null>(null)
+  const [expired, setExpired] = useState(false)
   const [busy, setBusy] = useState(false)
 
   const onSubmit = async (event: FormEvent<HTMLFormElement>) => {
@@ -31,6 +32,7 @@ const ConfirmLinkPage = ({ tokenHash, type, target }: Props) => {
     setError(null)
     const result = await actions.confirmLink({ tokenHash, type })
     if (result.error) {
+      setExpired(result.error === 'auth.urlErrors.link-vencido')
       setError(translate(result.error))
       setBusy(false)
       return
@@ -47,14 +49,21 @@ const ConfirmLinkPage = ({ tokenHash, type, target }: Props) => {
       </div>
 
       {error && (
-        <Notice tone='error'>{error}</Notice>
+        <Notice tone='error'>{expired ? t(`auth.confirm.${type}.expired`) : error}</Notice>
       )}
 
-      <form className='DashboardAuthLayout__Form' onSubmit={onSubmit}>
-        <CustomButton type='submit' className='DashboardAuthLayout__Submit' loading={busy}>
-          {t('auth.confirm.submit')}
+      {!expired && (
+        <form className='DashboardAuthLayout__Form' onSubmit={onSubmit}>
+          <CustomButton type='submit' className='DashboardAuthLayout__Submit' loading={busy}>
+            {t('auth.confirm.submit')}
+          </CustomButton>
+        </form>
+      )}
+      {expired && type === 'recovery' && (
+        <CustomButton href={paths.passwordRecovery} className='DashboardAuthLayout__Submit'>
+          {t('auth.confirm.newLink')}
         </CustomButton>
-      </form>
+      )}
 
       <Link href={paths.login as Route} className='DashboardAuthLayout__Link'>
         {t('auth.backToLogin')}

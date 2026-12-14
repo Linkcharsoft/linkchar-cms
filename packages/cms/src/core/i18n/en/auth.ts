@@ -36,13 +36,16 @@ const auth = {
     confirm: {
       title: 'Confirm the link',
       submit: 'Continue',
+      newLink: 'Get a new link',
       invite: {
         title: 'Your invitation to the panel',
-        subtitle: 'Press the button to create your account. The link only activates when you press it.'
+        subtitle: 'Press the button to create your account. The link only activates when you press it.',
+        expired: 'The link expired or was already used. Ask whoever invited you to resend the invitation.'
       },
       recovery: {
         title: 'Change your password',
-        subtitle: 'Press the button to choose a new password. The link only activates when you press it.'
+        subtitle: 'Press the button to choose a new password. The link only activates when you press it.',
+        expired: 'The link expired or was already used. Ask for a new one from “Forgot your password?”.'
       }
     },
     invite: {
