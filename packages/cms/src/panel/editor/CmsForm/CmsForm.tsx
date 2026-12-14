@@ -6,7 +6,7 @@ import { Dropdown } from 'primereact/dropdown'
 import { classNames } from 'primereact/utils'
 import { Fragment, useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { documentTitle, getEntry } from '../../../core/entries'
-import { languageInSentence, languageName } from '../../../core/i18n/translator'
+import { formatList, languageInSentence, languageName } from '../../../core/i18n/translator'
 import { changedKeys, pickKeys, rebase, sameContent } from '../../../core/merge'
 import { countByLocale, loadedMediaChecks, missingContent } from '../../../core/missing'
 import { pageSections } from '../../../core/pages'
@@ -157,11 +157,17 @@ const CmsForm = ({
     remount(keys)
   }
 
+  // What the last save left out, by path: an invalid field keeps its stored value until it's fixed.
+  const unsaved = useRef<ContentErrorsType>({})
+
   const save = async (values: DataRecord): Promise<AutosaveOutcomeType> => {
     // Plain JSON only: ProseMirror attrs aren't plain objects and would reach the server action as empty references.
     const data = JSON.parse(JSON.stringify(values)) as DataRecord
     const keys = changedKeys(data, base.current)
-    if (keys.length === 0) return 'saved'
+    if (keys.length === 0) {
+      unsaved.current = {}
+      return 'saved'
+    }
 
     const isNew = !document.current.id
     const result = await actions.saveDocument({
@@ -180,12 +186,17 @@ const CmsForm = ({
         const adjusted = (result.adjusted ?? []).filter(key => sameContent(latestValues.current[key], data[key]))
         const adopted = [...rebased.adopted, ...adjusted]
         if (adopted.length > 0) adopt({ ...rebased.values, ...pickKeys(result.data, adjusted) }, adopted)
+        unsaved.current = result.errors ?? {}
         showServerErrors({ ...result.warnings, ...result.errors }, data)
         setEdited(true)
         announceSaved()
-        return result.errors ? 'partial' : 'saved'
+        if (!result.errors) return 'saved'
+        // A taken URL is the only gap that reads as saved; an invalid field still needs the editor.
+        const slugField = entry?.kind === 'collection' ? entry.slugField : undefined
+        return Object.keys(result.errors).every(path => path === slugField || path.startsWith(`${slugField}.`)) ? 'partial' : 'invalid'
       }
       case 'invalid':
+        unsaved.current = result.errors
         formik.setErrors(toNested(result.errors, message => message) as FormikErrors<DataRecord>)
         formik.setTouched(toNested(result.errors, () => true) as FormikTouched<DataRecord>, false)
         return 'invalid'
@@ -218,7 +229,26 @@ const CmsForm = ({
   // Re-checked after each save, not on every keystroke, and when a file or its alt text changes.
   }, [autosave.savedAt, media])
 
-  useEffect(() => () => void autosave.flush(), [])
+  const leaving = useRef({ title, notify })
+  useEffect(() => {
+    leaving.current = { title: entry?.kind === 'collection' ? documentTitle(entry, formik.values, textCtx) : title, notify }
+  })
+
+  // Leaving the editor drops what the server couldn't take: the next screen says so.
+  const warnUnsaved = () => {
+    const paths = Object.keys(unsaved.current)
+    if (paths.length === 0) return
+    const labels = [...new Set(paths.map(path => fieldLabel(fields, path, textCtx)))]
+    const reason = unsaved.current[paths[0]]
+    leaving.current.notify({
+      severity: 'error',
+      sticky: true,
+      summary: t('editor.unsavedOnLeave.title', { count: labels.length, fields: formatList(textCtx.locale, labels), title: leaving.current.title }),
+      detail: t('editor.unsavedOnLeave.detail', { count: labels.length, reason: /[.!?]$/.test(reason) ? reason : `${reason}.` })
+    })
+  }
+
+  useEffect(() => () => void autosave.flush().then(warnUnsaved), [])
 
   const replaceValues = (values: DataRecord) => {
     const keys = changedKeys(latestValues.current, values)
@@ -276,8 +306,13 @@ const CmsForm = ({
   const onAnchorChange = useCallback((next: string | null) => setAnchor(next), [])
 
   const reviewAndPublish = async () => {
-    await autosave.flush()
-    router.push(paths.publishItem(document.current.id ?? undefined) as Route)
+    const saved = await autosave.flush()
+    const [field] = Object.keys(unsaved.current)
+    if (field) {
+      const own = field.split('.').at(-1) ?? ''
+      return config.locales.includes(own) ? showField(field.slice(0, -own.length - 1), own) : showField(field, null)
+    }
+    if (saved) router.push(paths.publishItem(document.current.id ?? undefined) as Route)
   }
 
   // The language lives in the URL, so a reload or a shared link opens the same one.

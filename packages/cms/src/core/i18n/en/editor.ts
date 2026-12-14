@@ -14,6 +14,10 @@ const editor = {
     missing: 'To publish, fill in:',
     missingMore: ' and {count} more',
     resolveFirst: 'Some changes haven\'t been saved yet. Wait until it says "Saved" (or press Retry) and try again.',
+    unsavedOnLeave: {
+      title: { one: '{fields} wasn\'t saved in "{title}"', other: '{fields} weren\'t saved in "{title}"' },
+      detail: { one: '{reason} Open it again and re-enter it.', other: 'Open it again and re-enter them.' }
+    },
     someoneSaved: 'Someone else saved changes',
     reloadAndRetry: 'Reload the page and try again.',
     couldNotFinish: 'We couldn\'t finish',

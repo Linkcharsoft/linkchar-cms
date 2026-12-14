@@ -11,6 +11,10 @@ const editor = {
     missing: 'Para publicar falta completar:',
     missingMore: ' y {count} más',
     resolveFirst: 'Hay cambios que todavía no se guardaron. Esperá a que diga "Guardado" (o tocá Reintentar) y volvé a intentar.',
+    unsavedOnLeave: {
+      title: { one: 'No se guardó {fields} en "{title}"', other: 'No se guardaron {fields} en "{title}"' },
+      detail: { one: '{reason} Abrilo de nuevo y volvé a cargarlo.', other: 'Abrilo de nuevo y volvé a cargarlos.' }
+    },
     someoneSaved: 'Otra persona guardó cambios',
     reloadAndRetry: 'Recargá la página y volvé a intentar.',
     couldNotFinish: 'No pudimos terminar',

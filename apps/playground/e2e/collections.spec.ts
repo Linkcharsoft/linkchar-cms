@@ -1,12 +1,25 @@
 import { expect, test } from '@playwright/test'
 import { admin, QA } from './support/db'
 import { autosaved, autosaveText, signIn, toast, watchConsole } from './support/panel'
+import type { Page } from '@playwright/test'
 
 const QUESTION = 'E2E ¿Cuánto tarda una obra?'
 
 test.afterAll(async () => {
   await admin.from('documents').delete().eq('type', 'faq').like('data->question->>es', 'E2E%')
+  await admin.from('documents').delete().eq('type', 'team').like('data->>name', 'E2E%')
 })
+
+const newMember = async (page: Page) => {
+  await page.goto('/dashboard/colecciones/team')
+  await page.waitForLoadState('networkidle')
+  await page.getByRole('button', { name: /^Nuev/ }).first().click()
+  await page.waitForURL(/\/dashboard\/colecciones\/team\/[0-9a-f-]{36}$/)
+  await page.waitForLoadState('networkidle')
+  return page.url().split('/').pop()!
+}
+
+const storedName = async (id: string) => (await admin.from('documents').select('data').eq('id', id).single()).data?.data.name
 
 test('creates, edits, trashes and restores a collection item', async ({ page }) => {
   const console = watchConsole(page)
@@ -129,4 +142,33 @@ test('the relation search ends with an option that creates what was typed', asyn
   await expect(page.locator('#create-related-title')).toHaveValue('E2E Hormigón')
 
   await admin.from('documents').delete().eq('id', id)
+})
+
+test('leaving the editor with an invalid field keeps the valid changes and says what was not saved', async ({ page }) => {
+  const console = watchConsole(page)
+  await signIn(page, QA.super.email)
+  const id = await newMember(page)
+  await page.locator('#cms-name').fill('E2E Integrante base')
+  await autosaved(page)
+
+  await page.locator('#cms-name').fill('E2E Integrante')
+  await page.locator('#cms-linkedin').fill('www.ejemplo')
+  await page.getByRole('link', { name: 'Medios' }).first().click()
+  await page.waitForURL(/\/dashboard\/media$/)
+  await toast(page, 'No se guardó LinkedIn en "E2E Integrante"')
+  await expect.poll(() => storedName(id)).toBe('E2E Integrante')
+  console.expectClean()
+})
+
+test('Review and publish stays on the editor and opens a field that could not be saved', async ({ page }) => {
+  await signIn(page, QA.super.email)
+  const id = await newMember(page)
+  await page.locator('#cms-name').fill('E2E Integrante a revisar')
+  await page.locator('#cms-linkedin').fill('www.ejemplo')
+  await expect(autosaveText(page)).toContainText('Hay campos para corregir', { timeout: 15_000 })
+  await expect.poll(() => storedName(id)).toBe('E2E Integrante a revisar')
+
+  await page.getByRole('button', { name: 'Revisar y publicar' }).click()
+  await expect(page.locator('#cms-linkedin')).toBeFocused()
+  await expect(page).toHaveURL(new RegExp(`/team/${id}$`))
 })
