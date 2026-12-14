@@ -2,7 +2,7 @@
 import './MediaLibrary.sass'
 import { Dropdown } from 'primereact/dropdown'
 import { useEffect, useRef, useState } from 'react'
-import { languageName } from '../../../core/i18n/translator'
+import { languageInSentence } from '../../../core/i18n/translator'
 import { useCms, useT } from '../../client/context'
 import { useText } from '../../fields/fieldUtils'
 import CustomButton from '../../primitives/CustomButton/CustomButton'
@@ -86,7 +86,7 @@ const MediaLibrary = ({
   const otherLocales = config.locales.filter(locale => locale !== config.defaultLocale)
   const altOptions = [
     { label: t('media.library.altAll'), value: ALL },
-    ...otherLocales.map(locale => ({ value: locale, label: t('media.library.altMissingIn', { languages: languageName(locale, config.panelLocale) }) }))
+    ...otherLocales.map(locale => ({ value: locale, label: t('media.library.altMissingIn', { languages: languageInSentence(locale, config.panelLocale) }) }))
   ]
 
   const load = async (nextQuery: MediaQueryType, nextPage = 1) => {

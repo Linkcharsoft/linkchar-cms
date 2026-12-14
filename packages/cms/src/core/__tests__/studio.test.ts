@@ -69,7 +69,7 @@ describe('the home page', () => {
     data.hero.intro = { es: 'Diseñamos casas y espacios de trabajo.', en: '' }
     expect((await validateContent(cmsConfig, fields, data, { mode: 'publish' })).errors).toEqual({
       'hero.cover.es': 'Este campo es obligatorio',
-      'hero.intro.en': 'Falta en Inglés'
+      'hero.intro.en': 'Falta en inglés'
     })
 
     data.hero.cover = { es: ID(1) }
@@ -117,7 +117,7 @@ describe('collections', () => {
 
     const changed = { ...project, year: 2024, title: { ...project.title, en: 'The Lake House' } }
     expect(diffContent(cmsConfig, fields, project, changed, { media: {} })).toEqual([
-      { path: 'title.en', label: 'Nombre (Inglés)', current: 'Lake House', version: 'The Lake House' },
+      { path: 'title.en', label: 'Nombre (inglés)', current: 'Lake House', version: 'The Lake House' },
       { path: 'year', label: 'Año', current: '—', version: '2024' }
     ])
   })

@@ -7,7 +7,7 @@ import { Tag } from 'primereact/tag'
 import { classNames } from 'primereact/utils'
 import { Fragment, useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { documentTitle, getEntry } from '../../../core/entries'
-import { languageName } from '../../../core/i18n/translator'
+import { languageInSentence, languageName } from '../../../core/i18n/translator'
 import { changedKeys, pickKeys, rebase, sameContent } from '../../../core/merge'
 import { countByLocale, loadedMediaChecks, missingContent } from '../../../core/missing'
 import { pageSections } from '../../../core/pages'
@@ -308,7 +308,7 @@ const CmsForm = ({
   const multilingual = config.locales.length > 1
   const missingLabel = (item: MissingContentType) => {
     const name = item.kind === 'alt' ? t('validation.altOf', { field: label(item.field) }) : item.kind === 'poster' ? t('validation.posterOf', { field: label(item.field) }) : label(item.field)
-    return multilingual && item.locale && item.locale !== locale ? `${name} (${languageName(item.locale, config.panelLocale)})` : name
+    return multilingual && item.locale && item.locale !== locale ? `${name} (${languageInSentence(item.locale, config.panelLocale)})` : name
   }
   const known = missing ?? []
   const isIncomplete = missing ? missing.length > 0 : incomplete
@@ -372,7 +372,7 @@ const CmsForm = ({
                     aria-pressed={previewOpen}
                     data-tour='preview'
                     disabled={!previewPath}
-                    tooltip={previewPath ? undefined : multilingual ? t('editor.previewNeedsUrlIn', { language: languageName(locale, config.panelLocale) }) : t('editor.previewNeedsUrl')}
+                    tooltip={previewPath ? undefined : multilingual ? t('editor.previewNeedsUrlIn', { language: languageInSentence(locale, config.panelLocale) }) : t('editor.previewNeedsUrl')}
                     onClick={() => setPreviewOpen(open => !open)}
                   >
                     <i className='pi pi-eye' aria-hidden='true' />
@@ -454,7 +454,7 @@ const CmsForm = ({
               </EntryContext>
             </FormFocusContext>
           </form>
-          {showPreview && previewPath && <PreviewPane path={previewPath} savedAt={autosave.savedAt} anchor={anchor} language={multilingual ? languageName(locale, config.panelLocale) : undefined} />}
+          {showPreview && previewPath && <PreviewPane path={previewPath} savedAt={autosave.savedAt} anchor={anchor} language={multilingual ? languageInSentence(locale, config.panelLocale) : undefined} />}
         </div>
       </div>
 

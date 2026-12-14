@@ -65,13 +65,13 @@ describe('PublishPanel', () => {
   })
 
   it('links each missing field to the editor in its language, once per label', () => {
-    const english = { path: 'title.en', locale: 'en', kind: 'field' as const, label: 'Título (Inglés)', href: '/dashboard/colecciones/posts/b?locale=en#title' }
+    const english = { path: 'title.en', locale: 'en', kind: 'field' as const, label: 'Título (inglés)', href: '/dashboard/colecciones/posts/b?locale=en#title' }
     renderPanel(<PublishPanel
-      changes={[change({ id: 'b', problems: ['Título', 'Título (Inglés)'], missing: [missingTitle, english, { ...english, path: 'title.en.0' }] })]}
+      changes={[change({ id: 'b', problems: ['Título', 'Título (inglés)'], missing: [missingTitle, english, { ...english, path: 'title.en.0' }] })]}
       history={[]}
       canPublish
     />)
-    expect(screen.getByRole('link', { name: 'Título (Inglés)' }).getAttribute('href')).toBe('/dashboard/colecciones/posts/b?locale=en#title')
+    expect(screen.getByRole('link', { name: 'Título (inglés)' }).getAttribute('href')).toBe('/dashboard/colecciones/posts/b?locale=en#title')
     expect(screen.getAllByRole('link', { name: /^Título/ })).toHaveLength(2)
   })
 

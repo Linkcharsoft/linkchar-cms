@@ -2,7 +2,7 @@ import { inChunks } from '../core/chunks'
 import { textContext, translatorFor } from '../core/config'
 import { withDefaults } from '../core/defaults'
 import { getEntry } from '../core/entries'
-import { languageName } from '../core/i18n/translator'
+import { languageInSentence } from '../core/i18n/translator'
 import { isVideoMime } from '../core/media'
 import { missingContent } from '../core/missing'
 import { documentReferences } from '../core/references'
@@ -40,7 +40,7 @@ export const missingItems = async (
   const texts = textContext(config)
   const { t } = translatorFor(config)
   const named = (label: string, locale: string | null) =>
-    (locale && locale !== config.defaultLocale ? `${label} (${languageName(locale, config.panelLocale)})` : label)
+    (locale && locale !== config.defaultLocale ? `${label} (${languageInSentence(locale, config.panelLocale)})` : label)
 
   return (await missingContent(config, fields, data, media)).map(item => {
     const label = fieldLabel(fields, item.field, texts)

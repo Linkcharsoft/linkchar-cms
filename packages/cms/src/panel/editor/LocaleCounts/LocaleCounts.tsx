@@ -2,7 +2,7 @@
 import './LocaleCounts.sass'
 import { classNames } from 'primereact/utils'
 import { use } from 'react'
-import { languageName } from '../../../core/i18n/translator'
+import { languageInSentence } from '../../../core/i18n/translator'
 import { useCms, useT } from '../../client/context'
 import { EntryContext } from '../../fields/entryContext'
 
@@ -29,7 +29,7 @@ const LocaleCounts = ({ counts }: Props) => {
         </span>
       ))}
       <span className='sr-only'>
-        {shown.map(code => t('editor.page.missingIn', { count: counts[code], language: languageName(code, config.panelLocale) })).join(', ')}
+        {shown.map(code => t('editor.page.missingIn', { count: counts[code], language: languageInSentence(code, config.panelLocale) })).join(', ')}
       </span>
     </span>
   )

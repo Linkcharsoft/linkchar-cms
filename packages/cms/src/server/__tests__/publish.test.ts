@@ -109,10 +109,10 @@ describe('getPendingChanges', () => {
 
     const [change] = await getPendingChanges(ctx)
     expect(change.missing).toEqual([
-      { path: 'title.en', locale: 'en', kind: 'field', label: 'Título (Inglés)', href: `/dashboard/colecciones/posts/${ID(1)}?locale=en#title` },
-      { path: 'cover', locale: 'en', kind: 'alt', label: 'Texto alternativo de Imagen (Inglés)', href: `/dashboard/colecciones/posts/${ID(1)}?locale=en#cover` }
+      { path: 'title.en', locale: 'en', kind: 'field', label: 'Título (inglés)', href: `/dashboard/colecciones/posts/${ID(1)}?locale=en#title` },
+      { path: 'cover', locale: 'en', kind: 'alt', label: 'Texto alternativo de Imagen (inglés)', href: `/dashboard/colecciones/posts/${ID(1)}?locale=en#cover` }
     ])
-    expect(change.problems).toEqual(['Título (Inglés)', 'Texto alternativo de Imagen (Inglés)'])
+    expect(change.problems).toEqual(['Título (inglés)', 'Texto alternativo de Imagen (inglés)'])
   })
 
   it('names the picked items that go out only if they are ticked too', async () => {

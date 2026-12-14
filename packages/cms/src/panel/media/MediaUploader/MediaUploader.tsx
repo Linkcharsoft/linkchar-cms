@@ -6,7 +6,7 @@ import { InputText } from 'primereact/inputtext'
 import { ProgressBar } from 'primereact/progressbar'
 import { classNames } from 'primereact/utils'
 import { useEffect, useRef, useState } from 'react'
-import { languageName } from '../../../core/i18n/translator'
+import { languageInSentence } from '../../../core/i18n/translator'
 import { buildMediaPath, formatBytes, isImageMime, isVideoMime, MAX_MEDIA_BYTES, MAX_RAW_IMAGE_BYTES, MAX_VIDEO_BYTES, maxBytesFor, MEDIA_MIME_TYPES, mediaTypeOf } from '../../../core/media'
 import { useCms, useT } from '../../client/context'
 import { useBrowserSupabase } from '../../client/supabase'
@@ -105,7 +105,7 @@ const MediaUploader = ({ defaultFolder, accept = 'any', onUploaded }: Props) => 
   const latestQueue = useRef<QueueItemType[]>([])
   const folderOptions = config.mediaFolders.map(option => ({ value: option.value, label: text(option.label) }))
   const altLabel = config.locales.length > 1
-    ? t('media.texts.altIn', { language: languageName(config.defaultLocale, config.panelLocale) })
+    ? t('media.texts.altIn', { language: languageInSentence(config.defaultLocale, config.panelLocale) })
     : t('media.texts.alt')
 
   useEffect(() => () => previewUrls.current.forEach(url => URL.revokeObjectURL(url)), [])

@@ -20,7 +20,7 @@ describe('LocaleNote', () => {
 
   it('says when the original is empty', () => {
     renderField(<TextInput name='title' field={title} />, { values: { title: { es: '', en: '' } }, locale: 'en' })
-    expect(screen.getByText('Sin texto en Español.')).toBeTruthy()
+    expect(screen.getByText('Sin texto en español.')).toBeTruthy()
   })
 
   it('cuts a long original and shows it whole on request', () => {

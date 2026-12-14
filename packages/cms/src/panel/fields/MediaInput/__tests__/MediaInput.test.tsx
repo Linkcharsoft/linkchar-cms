@@ -38,15 +38,15 @@ describe('MediaInput per language', () => {
   it('shows the original in another language and offers one of its own', () => {
     renderField(<MediaInput name='cover' field={cover} />, { values: { cover: { es: A.id } }, locale: 'en', media: known })
     expect(screen.getByText('foto-1.webp')).toBeTruthy()
-    expect(screen.getByText('Igual que en Español')).toBeTruthy()
-    expect(screen.getByRole('button', { name: /Usar otra imagen para Inglés/ })).toBeTruthy()
+    expect(screen.getByText('Igual que en español')).toBeTruthy()
+    expect(screen.getByRole('button', { name: /Usar otra imagen para inglés/ })).toBeTruthy()
     expect(screen.queryByRole('button', { name: 'Quitar' })).toBeNull()
   })
 
   it('goes back to the original, dropping the language key', async () => {
     renderField(<><MediaInput name='cover' field={cover} /><Values /></>, { values: { cover: { es: A.id, en: B.id } }, locale: 'en', media: known })
     expect(screen.getByText('foto-2.webp')).toBeTruthy()
-    expect(screen.getByText('Solo para Inglés')).toBeTruthy()
+    expect(screen.getByText('Solo para inglés')).toBeTruthy()
 
     fireEvent.click(screen.getByRole('button', { name: 'Volver a la original' }))
     await waitFor(() => expect(screen.getByText('foto-1.webp')).toBeTruthy())
@@ -60,9 +60,9 @@ describe('MediaInput per language', () => {
       { values: { cover: { es: lacking.id } }, locale: 'en', media: { [lacking.id]: lacking } },
       { actions: { getMediaUsage: async () => [] } as never }
     )
-    expect(screen.getByText('Falta el texto alternativo en Inglés.')).toBeTruthy()
+    expect(screen.getByText('Falta el texto alternativo en inglés.')).toBeTruthy()
     expect(screen.queryByText(/Escalera/)).toBeNull()
-    fireEvent.click(screen.getByRole('button', { name: 'Completar el texto alternativo en Inglés' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Completar el texto alternativo en inglés' }))
     await waitFor(() => expect(document.getElementById('media-alt-en')).toBeTruthy())
   })
 
@@ -70,7 +70,7 @@ describe('MediaInput per language', () => {
     renderField(<MediaInput name='cover' field={cover} />, { values: { cover: { es: A.id, en: B.id } }, media: known })
     expect(screen.getByText('foto-1.webp')).toBeTruthy()
     expect(screen.getByRole('button', { name: 'Quitar' })).toBeTruthy()
-    expect(screen.queryByText('Igual que en Español')).toBeNull()
+    expect(screen.queryByText('Igual que en español')).toBeNull()
   })
 })
 
@@ -79,10 +79,10 @@ describe('GalleryInput per language', () => {
 
   it('starts an own gallery as a copy and goes back once it is empty', async () => {
     renderField(<><GalleryInput name='photos' field={photos} /><Values /></>, { values: { photos: { es: [A.id, B.id] } }, locale: 'en', media: known })
-    expect(screen.getByText('Igual que en Español')).toBeTruthy()
+    expect(screen.getByText('Igual que en español')).toBeTruthy()
 
-    fireEvent.click(screen.getByRole('button', { name: 'Usar otras imágenes para Inglés' }))
-    await waitFor(() => expect(screen.getByText('Solo para Inglés')).toBeTruthy())
+    fireEvent.click(screen.getByRole('button', { name: 'Usar otras imágenes para inglés' }))
+    await waitFor(() => expect(screen.getByText('Solo para inglés')).toBeTruthy())
     expect(stored().photos).toEqual({ es: [A.id, B.id], en: [A.id, B.id] })
 
     fireEvent.click(screen.getByRole('button', { name: 'Borrar Front' }))
@@ -90,6 +90,6 @@ describe('GalleryInput per language', () => {
     await waitFor(() => expect(stored().photos.en).toEqual([B.id]))
     fireEvent.click(screen.getByRole('button', { name: 'Borrar Courtyard' }))
     await waitFor(() => expect(stored().photos).toEqual({ es: [A.id, B.id] }))
-    expect(screen.getByText('Igual que en Español')).toBeTruthy()
+    expect(screen.getByText('Igual que en español')).toBeTruthy()
   })
 })

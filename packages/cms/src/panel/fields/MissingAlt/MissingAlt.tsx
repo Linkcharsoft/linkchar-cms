@@ -1,7 +1,7 @@
 'use client'
 import './MissingAlt.sass'
 import { Fragment, use, useState } from 'react'
-import { languageName } from '../../../core/i18n/translator'
+import { languageInSentence } from '../../../core/i18n/translator'
 import { missingAltLocales } from '../../../core/media'
 import { useCms, useT } from '../../client/context'
 import MediaDetails from '../../media/MediaDetails/MediaDetails'
@@ -26,7 +26,7 @@ const MissingAlt = ({ ids }: Props) => {
   const lacking = [...new Set(ids)]
     .map(id => media[id])
     .filter((item): item is MediaItemType => !!item && missingAltLocales(config, item.alt).includes(locale))
-  const language = languageName(locale || config.defaultLocale, config.panelLocale)
+  const language = languageInSentence(locale || config.defaultLocale, config.panelLocale)
 
   const details = editing && (
     <MediaDetails

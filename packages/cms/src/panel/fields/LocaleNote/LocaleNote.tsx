@@ -3,7 +3,7 @@ import './LocaleNote.sass'
 import { getIn, useFormikContext } from 'formik'
 import { classNames } from 'primereact/utils'
 import { use, useState } from 'react'
-import { languageName } from '../../../core/i18n/translator'
+import { languageInSentence, languageName } from '../../../core/i18n/translator'
 import { plainText } from '../../../core/kinds/richText'
 import { fieldLocalize } from '../../../core/locales'
 import { useCms, useT } from '../../client/context'
@@ -41,13 +41,14 @@ const OriginalText = ({ id, value }: { id: string, value: unknown }) => {
   const { t } = useT()
   const { config } = useCms()
   const [expanded, setExpanded] = useState(false)
-  const language = languageName(config.defaultLocale, config.panelLocale)
+  const label = languageName(config.defaultLocale, config.panelLocale)
+  const language = languageInSentence(config.defaultLocale, config.panelLocale)
   const content = (typeof value === 'string' ? value : plainText(value)).trim()
   const long = content.length > ORIGINAL_MAX
 
   return (
     <div id={id} className='LocaleOriginal'>
-      <span className='LocaleOriginal__Label'>{language}</span>
+      <span className='LocaleOriginal__Label'>{label}</span>
       {content
         ? <p className='LocaleOriginal__Text'>{long && !expanded ? `${content.slice(0, ORIGINAL_MAX).trimEnd()}…` : content}</p>
         : <p className='LocaleOriginal__Empty'>{t('fields.locale.originalEmpty', { language })}</p>}

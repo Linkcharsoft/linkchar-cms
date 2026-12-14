@@ -4,7 +4,7 @@ import { arrayMove } from '@dnd-kit/sortable'
 import { useField } from 'formik'
 import Image from 'next/image'
 import { use, useState } from 'react'
-import { languageName } from '../../../core/i18n/translator'
+import { languageInSentence } from '../../../core/i18n/translator'
 import { useCms, useT } from '../../client/context'
 import SortableItem from '../../editor/SortableItem/SortableItem'
 import SortableList from '../../editor/SortableList/SortableList'
@@ -45,8 +45,8 @@ const GalleryInput = ({ name, field }: Props) => {
   const ids = Array.isArray(value) ? value : []
   const atMax = field.max !== undefined && ids.length >= field.max
   const inherited = variant.translating && !variant.overridden
-  const language = languageName(locale || config.defaultLocale, config.panelLocale)
-  const original = languageName(config.defaultLocale, config.panelLocale)
+  const language = languageInSentence(locale || config.defaultLocale, config.panelLocale)
+  const original = languageInSentence(config.defaultLocale, config.panelLocale)
 
   // An own gallery left empty goes back to the original: a language never shows an empty one by mistake.
   const commit = (next: string[]) => {

@@ -2,7 +2,7 @@
 import './MediaGrid.sass'
 import Image from 'next/image'
 import { classNames } from 'primereact/utils'
-import { languageName } from '../../../core/i18n/translator'
+import { languageInSentence } from '../../../core/i18n/translator'
 import { formatDuration, isImageMime, mediaTypeOf, missingAltLocales } from '../../../core/media'
 import { useCms, useT } from '../../client/context'
 import { useMediaText } from '../mediaText'
@@ -26,7 +26,7 @@ const MediaGrid = ({ items, selectable = false, selectedIds = [], onActivate }: 
         const selected = selectedIds.includes(item.id)
         const alt = mediaText(item.alt)
         const lacking = isImageMime(item.mime) ? missingAltLocales(config, item.alt) : []
-        const missingIn = t('media.library.altMissingIn', { languages: lacking.map(code => languageName(code, config.panelLocale)).join(', ') })
+        const missingIn = t('media.library.altMissingIn', { languages: lacking.map(code => languageInSentence(code, config.panelLocale)).join(', ') })
         return (
           <li key={item.id}>
             <button

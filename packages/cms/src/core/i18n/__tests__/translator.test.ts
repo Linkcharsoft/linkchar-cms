@@ -1,5 +1,5 @@
 import { describe, expect, expectTypeOf, it } from 'vitest'
-import { createTranslator, languageName } from '../translator'
+import { createTranslator, languageInSentence, languageName } from '../translator'
 import type { MessageKeyType, MessagesType } from '../types'
 
 describe('createTranslator', () => {
@@ -60,5 +60,12 @@ describe('languageName', () => {
   it('names a language in the panel language, capitalized', () => {
     expect(languageName('en', 'es')).toBe('Inglés')
     expect(languageName('es', 'en')).toBe('Spanish')
+  })
+})
+
+describe('languageInSentence', () => {
+  it('keeps the casing each panel language uses mid-sentence', () => {
+    expect(languageInSentence('en', 'es')).toBe('inglés')
+    expect(languageInSentence('es', 'en')).toBe('Spanish')
   })
 })

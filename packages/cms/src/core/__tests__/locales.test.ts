@@ -158,7 +158,7 @@ describe('validation per locale', () => {
   it('blocks publishing with what is missing in each locale', async () => {
     const data = filled()
     data.hero.subtitle = { es: 'Bajada', en: '' }
-    expect((await validateContent(config, fields, data, { mode: 'publish' })).errors).toEqual({ 'hero.subtitle.en': 'Falta en Inglés' })
+    expect((await validateContent(config, fields, data, { mode: 'publish' })).errors).toEqual({ 'hero.subtitle.en': 'Falta en inglés' })
     expect((await validateContent(config, fields, data, { mode: 'draft' })).errors).toBeNull()
   })
 
@@ -183,7 +183,7 @@ describe('the rest of the engine with locale maps', () => {
     const before = filled()
     const after = { ...before, hero: { ...before.hero, title: { es: 'Hola', en: 'Hi' }, cta: { ...before.hero.cta, label: { es: 'Ver', en: 'See work' } } } }
     expect(diffContent(config, fields, before, after)).toEqual([
-      { path: 'hero.title.en', label: 'Portada › Título (Inglés)', current: 'Hello', version: 'Hi' },
+      { path: 'hero.title.en', label: 'Portada › Título (inglés)', current: 'Hello', version: 'Hi' },
       { path: 'hero.cta', label: 'Portada › Botón', current: 'Ver obras → /obras', version: 'Ver → /obras' }
     ])
   })

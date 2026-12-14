@@ -7,7 +7,7 @@ import { Dropdown } from 'primereact/dropdown'
 import { InputText } from 'primereact/inputtext'
 import { InputTextarea } from 'primereact/inputtextarea'
 import { useEffect, useRef, useState } from 'react'
-import { languageName } from '../../../core/i18n/translator'
+import { languageInSentence } from '../../../core/i18n/translator'
 import { buildMediaPath, EGRESS_SAMPLE_PLAYS, egressGigabytes, formatBytes, formatDuration, isImageMime, isVideoMime, MAX_MEDIA_BYTES, missingAltLocales } from '../../../core/media'
 import { useCms, useFormatDate, useT } from '../../client/context'
 import { useBrowserSupabase } from '../../client/supabase'
@@ -79,7 +79,7 @@ const MediaDetails = ({ item, canPurge, onChanged, onRemoved, onHide, focusLocal
   useEffect(loadUsage, [item.id])
 
   const altLabel = (locale: string) => {
-    const language = languageName(locale, config.panelLocale)
+    const language = languageInSentence(locale, config.panelLocale)
     const label = isImage
       ? (multilingual ? t('media.texts.altIn', { language }) : t('media.texts.alt'))
       : (multilingual ? t('media.texts.descriptionIn', { language }) : t('media.texts.description'))
@@ -87,7 +87,7 @@ const MediaDetails = ({ item, canPurge, onChanged, onRemoved, onHide, focusLocal
   }
 
   const captionLabel = (locale: string) =>
-    (multilingual ? t('media.texts.captionIn', { language: languageName(locale, config.panelLocale) }) : t('media.texts.caption'))
+    (multilingual ? t('media.texts.captionIn', { language: languageInSentence(locale, config.panelLocale) }) : t('media.texts.caption'))
 
   const save = async () => {
     setIsSaving(true)
