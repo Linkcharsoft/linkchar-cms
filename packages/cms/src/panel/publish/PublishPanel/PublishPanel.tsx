@@ -356,10 +356,11 @@ const PublishPanel = ({ changes, history, circuit, highlight, activityHref }: Pr
 
   return (
     <div className='PublishPanel'>
-      <section className='PublishPanel__Card' aria-labelledby='pending-title' data-tour='publish-pending'>
+      <section className='PublishPanel__Card' aria-labelledby={canPublish ? 'pending-title' : undefined} data-tour='publish-pending'>
         <div className='PublishPanel__Header' data-tour='publish-summary'>
           <div>
-            <h2 id='pending-title' className='PublishPanel__CardTitle'>{t('publishPanel.pending')}</h2>
+            {/* Without permission the page's h1 already says it: the card starts with the summary. */}
+            {canPublish && <h2 id='pending-title' className='PublishPanel__CardTitle'>{t('publishPanel.pending')}</h2>}
             <p className='PublishPanel__Meta'>{changes.length === 0 ? t('publishPanel.allLive') : summary}</p>
           </div>
           {canPublish && (

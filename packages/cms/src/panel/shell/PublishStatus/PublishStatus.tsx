@@ -92,7 +92,8 @@ const PublishStatus = ({ latest: initialLatest, counts: initialCounts }: Props) 
         variant={canPublish && counts.ready > 0 ? 'primary' : 'secondary'}
         tooltip={onlyIncomplete ? t('shell.incompleteChanges', { count: counts.incomplete }) : undefined}
       >
-        <i className='pi pi-send' aria-hidden='true' />
+        {/* On a phone only the icon shows: a plane would read as "send" to someone who can't publish. */}
+        <i className={canPublish ? 'pi pi-send' : 'pi pi-clock'} aria-hidden='true' />
         <span className='PublishStatus__Label'>{canPublish ? t('shell.publish') : t('shell.pending')}</span>
         {counts.ready > 0 && (
           <span className='PublishStatus__Count' aria-label={t('shell.pendingChanges', { count: counts.ready })} data-testid='publish-count'>{counts.ready}</span>
