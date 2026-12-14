@@ -412,6 +412,7 @@ export const createImportSession = async (options: ImportSessionOptionsType) => 
     if (saved.status === 'invalid') throw invalid(saved.errors)
     if (saved.status === 'conflict') throw new CmsImportError(`${entryId}: someone saved ${saved.keys.join(', ')} while importing`)
     if (saved.status === 'error') throw failed(entryId, saved.error)
+    if (saved.status === 'session') throw new CmsImportError(`${entryId}: the import's session ended; run it again`)
 
     if (fresh && entry.kind === 'collection' && !entry.referenceOnly) {
       const shown = await setDocumentVisibility(ctx, entryId, saved.id, true)
@@ -465,6 +466,7 @@ export const createImportSession = async (options: ImportSessionOptionsType) => 
         }
         if (saved.status === 'conflict') throw new CmsImportError(`${entryId}: someone saved ${saved.keys.join(', ')} while transforming`)
         if (saved.status === 'error') throw failed(entryId, saved.error)
+        if (saved.status === 'session') throw new CmsImportError(`${entryId}: the import's session ended; run it again`)
         touched.add(saved.id)
       }
       // The plan and the summary list it like an upsert's change; a transform's own dry run wrote nothing.

@@ -14,7 +14,7 @@ export const ACTION_NAMES = [
   'publishChanges', 'retryPublish', 'getPublishStatus',
   'inviteUser', 'updateUserAccess', 'setUserActive', 'resendInvite', 'deleteInvite', 'resetUserMfa',
   'updateProfile', 'updateAvatar', 'changePassword', 'recordMfaChange', 'markTourSeen', 'resetTours',
-  'login', 'requestPasswordReset', 'updatePassword', 'confirmLink', 'acceptInvite', 'completeSecondFactor', 'logout'
+  'login', 'requestPasswordReset', 'updatePassword', 'confirmLink', 'acceptInvite', 'completeSecondFactor', 'logout', 'reauthenticate', 'getSessionUser'
 ]
 
 /** @typedef {{ basePath: string, paths: Record<string, string>, panelLocale?: string, messages?: unknown, branding?: { name: string, icon?: string }, site?: { url: string | null }, media?: { delivery: 'storage' | 'build', budgetMb: number } }} RoutesConfigType */

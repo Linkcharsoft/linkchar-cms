@@ -18,7 +18,7 @@ export interface FakeDbType {
   inLimit: number | null
   // PostgREST answers at most max_rows rows (1000 on Supabase), whatever range the request asks for; here per table.
   maxRows: Record<string, number>
-  user: { id: string, factors?: unknown[] } | null
+  user: { id: string, email?: string, factors?: unknown[] } | null
   claims: Row
   storageRemoved: string[]
   // Supabase Auth and Admin API calls a test needs, e.g. signInWithPassword or admin.inviteUserByEmail.

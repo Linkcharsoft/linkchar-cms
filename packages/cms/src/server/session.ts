@@ -1,13 +1,14 @@
 import { validateAcceptInvite, validateLogin, validatePasswordRecovery, validatePasswordReset } from '../core/forms'
 import { isRecord } from '../core/kinds/shared'
 import { emailLinkTarget, isEmailLinkType, panelPaths } from '../core/paths'
-import { needsSecondFactor } from '../core/roles'
+import { needsSecondFactor, verifiedDevices } from '../core/roles'
 import { logActivity } from './activity'
-import { openedFromEmailLink, requireRole } from './auth'
+import { getCurrentProfile, openedFromEmailLink, requireRole } from './auth'
 import { CmsRedirect } from './context'
 import type { CmsContextType } from './context'
 import type { MessageKeyType } from '../core/i18n/types'
 import type { EmailLinkType } from '../core/paths'
+import type { MfaDeviceType } from '../core/roles'
 
 export interface SessionResultType {
   error?: MessageKeyType
@@ -44,6 +45,45 @@ export const login = async (ctx: CmsContextType, values: unknown): Promise<Sessi
 
   await logActivity(ctx, 'auth.login', null)
   return { redirectTo: paths.home }
+}
+
+export type ReauthFailureType = 'wrongPassword' | 'rateLimit' | 'inactive'
+
+export type ReauthResultType = { ok: true, devices: MfaDeviceType[] } | { ok: false, reason: ReauthFailureType }
+
+// The editor's dialog after the session ended mid-edit: the same account only, and no redirect, so nothing typed is lost.
+// `devices` asks for the second step, which the browser completes before completeSecondFactor.
+export const reauthenticate = async (ctx: CmsContextType, values: unknown): Promise<ReauthResultType> => {
+  const userId = isRecord(values) && typeof values.userId === 'string' ? values.userId : null
+  const { value: credentials } = validateLogin(values)
+  if (!credentials || !userId) return { ok: false, reason: 'wrongPassword' }
+
+  const { data, error } = await ctx.db.auth.signInWithPassword(credentials)
+  if (error) {
+    if (error.code === 'over_request_rate_limit') return { ok: false, reason: 'rateLimit' }
+    if (error.code === 'user_banned') return { ok: false, reason: 'inactive' }
+    return { ok: false, reason: 'wrongPassword' }
+  }
+  if (data.user.id !== userId) {
+    await ctx.db.auth.signOut({ scope: 'local' })
+    return { ok: false, reason: 'wrongPassword' }
+  }
+
+  const { data: profile } = await ctx.db.from('profiles').select('active').eq('id', data.user.id).maybeSingle()
+  if (!profile?.active) {
+    await ctx.db.auth.signOut({ scope: 'local' })
+    return { ok: false, reason: 'inactive' }
+  }
+
+  if (needsSecondFactor(data.user.factors, 'aal1')) return { ok: true, devices: verifiedDevices(data.user.factors) }
+  await logActivity(ctx, 'auth.login', null)
+  return { ok: true, devices: [] }
+}
+
+// Whose session this browser holds, past the second step, without redirecting: an editor waiting to sign in again asks.
+export const getSessionUser = async (ctx: CmsContextType): Promise<{ id: string } | null> => {
+  const { user, mfaPending } = await getCurrentProfile(ctx)
+  return user && !mfaPending ? { id: user.id } : null
 }
 
 // Always reports success so the form can't be used to find out which emails have an account.

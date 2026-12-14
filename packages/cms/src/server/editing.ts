@@ -8,7 +8,7 @@ import { keepSuperadminFields } from '../core/permissions'
 import slugify from '../core/slugify'
 import { slugsOf } from '../core/urls'
 import { dataFields } from '../core/walk'
-import { requireRole } from './auth'
+import { getCurrentProfile, requireRole } from './auth'
 import { authorNames } from './authors'
 import { asRecord, UNIQUE_VIOLATION } from './context'
 import { titleOf } from './documents'
@@ -25,6 +25,8 @@ export interface SaveDocumentInputType {
   // Top-level keys (page sections, document fields) changed since `base`, the last saved state the editor knows.
   patch: DataRecord
   base: DataRecord
+  // The account that opened the editor: a session of another one never saves its changes.
+  userId?: string
 }
 
 export type SaveDocumentResultType =
@@ -34,6 +36,8 @@ export type SaveDocumentResultType =
   | { status: 'invalid', errors: ContentErrorsType }
   | { status: 'conflict', id: string, keys: string[], data: DataRecord, revision: number, updatedAt: string, updatedBy: string | null }
   | { status: 'error', error: MessageKeyType }
+  // No session, or another account's (`other`, its email): the editor keeps the changes and asks to sign in again.
+  | { status: 'session', other: string | null }
 
 // Another save between our read and our write only costs a retry: the merge runs again on fresh data.
 export const SAVE_ATTEMPTS = 3
@@ -140,6 +144,9 @@ export const guardFields = (ctx: CmsContextType, profile: ProfileType, fields: F
 // sections never overwrite each other. Only a key someone else changed meanwhile is a conflict.
 export const saveDocument = async (ctx: CmsContextType, input: SaveDocumentInputType): Promise<SaveDocumentResultType> => {
   const { entryId, id, base } = input
+  const { user, mfaPending } = await getCurrentProfile(ctx)
+  const other = !!user && !!input.userId && user.id !== input.userId
+  if (!user || mfaPending || other) return { status: 'session', other: other ? user.email ?? null : null }
   const { profile } = await requireRole(ctx, 'editor')
   const entry = getEntry(ctx.config, entryId)
   if (!entry) return { status: 'error', error: 'errors.unknownEntry' }

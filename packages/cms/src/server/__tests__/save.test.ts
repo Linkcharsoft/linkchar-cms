@@ -309,8 +309,18 @@ describe('saveDocument', () => {
     expect(await saveDocument(ctx, { entryId: 'home', id: null, patch: {}, base: {} })).toEqual({ status: 'error', error: 'errors.documents.saveFailed' })
   })
 
-  it('needs a signed-in editor', async () => {
+  it('asks to sign in again, instead of redirecting, when the session ended or belongs to another account', async () => {
+    const input = { entryId: 'home', id: null, patch: {}, base: {}, userId: EDITOR }
     db.user = null
-    await expect(saveDocument(fakeContext(db, cmsConfig), { entryId: 'home', id: null, patch: {}, base: {} })).rejects.toBeInstanceOf(CmsRedirect)
+    expect(await saveDocument(fakeContext(db, cmsConfig), input)).toEqual({ status: 'session', other: null })
+    signIn(db, { id: 'someone-else' })
+    db.user = { ...db.user!, email: 'otra@acme.test' }
+    expect(await saveDocument(fakeContext(db, cmsConfig), input)).toEqual({ status: 'session', other: 'otra@acme.test' })
+    expect(db.tables.documents).toHaveLength(0)
+  })
+
+  it('still sends a deactivated editor out', async () => {
+    signIn(db, { id: EDITOR, active: false })
+    await expect(saveDocument(fakeContext(db, cmsConfig), { entryId: 'home', id: null, patch: {}, base: {}, userId: EDITOR })).rejects.toBeInstanceOf(CmsRedirect)
   })
 })
