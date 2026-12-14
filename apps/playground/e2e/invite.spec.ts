@@ -25,7 +25,7 @@ test('an invited user creates the account from the email link', async ({ page, b
   await toast(page, `Invitación enviada a ${email}`)
 
   const message = await emailTo(email)
-  expect(message.Subject).toBe('Te invitaron al panel de contenido')
+  expect(message.Subject).toBe('Te invitaron al panel de contenido de Estudio Norte')
 
   const context = await browser.newContext()
   const invited = await context.newPage()
@@ -61,7 +61,7 @@ test('a forgotten password is replaced from the email link', async ({ page, brow
   await expect(page.getByText(/te llega un link/)).toBeVisible()
 
   const message = await emailTo(email, 2)
-  expect(message.Subject).toBe('Elegí una contraseña nueva')
+  expect(message.Subject).toBe('Elegí una contraseña nueva para el panel de Estudio Norte')
 
   const context = await browser.newContext()
   const reset = await context.newPage()

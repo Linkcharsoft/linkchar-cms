@@ -185,7 +185,7 @@ test('an item sent to the trash while it is edited stops saving and says what to
   await toast(page, 'No pudimos guardar: lo mandaron a la papelera')
   await page.locator('#cms-name').fill('E2E Integrante a la papelera, otra vez')
   await page.waitForTimeout(3000)
-  await expect(page.locator('.p-toast-message')).toHaveCount(1)
+  await expect(page.locator('[data-pc-name=toast][role=alert]')).toHaveCount(1)
   await expect(autosaveText(page)).toContainText('En la papelera: ya no se guarda')
 })
 
@@ -213,6 +213,7 @@ test('a session that ends mid-edit keeps the changes and saves them once signed 
 })
 
 test('signing in again asks for the code of an account with two-step verification', async ({ page, context }) => {
+  test.setTimeout(120_000)
   const secret = await enrollTotp(QA.editor.email)
   try {
     await signIn(page, QA.editor.email)
@@ -230,12 +231,16 @@ test('signing in again asks for the code of an account with two-step verificatio
     await dialog.getByLabel('Contraseña', { exact: true }).fill(PASSWORD)
     await dialog.getByRole('button', { name: 'Entrar y guardar' }).click()
     await expect(dialog.getByRole('button', { name: 'Verificar y guardar' })).toBeVisible()
+    await dialog.locator('#code').fill('000000')
+    await dialog.getByRole('button', { name: 'Verificar y guardar' }).click()
+    await expect(dialog).toContainText('El código no es correcto')
     // A code is good once: wait for the authenticator to show the next one.
     await expect.poll(() => totp(secret), { timeout: 35_000, intervals: [1000] }).not.toBe(first)
     await dialog.locator('#code').fill(totp(secret))
     await dialog.getByRole('button', { name: 'Verificar y guardar' }).click()
     await toast(page, 'Guardamos tus cambios')
     await expect.poll(() => storedName(id)).toBe('E2E Integrante con verificación, de vuelta')
+    await expect(page).toHaveURL(new RegExp(`/team/${id}$`))
   } finally {
     const { data } = await admin.auth.admin.mfa.listFactors({ userId: QA.editor.id })
     for (const factor of data?.factors ?? []) await admin.auth.admin.mfa.deleteFactor({ userId: QA.editor.id, id: factor.id })
