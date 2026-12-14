@@ -1,11 +1,11 @@
 import { existsSync } from 'node:fs'
 import { mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
-import { join } from 'node:path'
+import { join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { DEFAULT_PANEL_SEGMENTS } from '../../src/core/paths'
-import { checkProxy, loadConfig, MARKER, syncRoutes } from '../routes.js'
+import { checkProxy, loadConfig, MARKER, parseJsonc, syncRoutes, tsconfigAliases } from '../routes.js'
 
 let root: string
 let sourceDir: string
@@ -106,5 +106,31 @@ describe('loadConfig', () => {
 
   it('explains a missing config', async () => {
     await expect(loadConfig(join(root, 'nope.ts'))).rejects.toThrow('pass --config')
+  })
+})
+
+describe('tsconfig', () => {
+  it('reads the JSONC a project may have: block and trailing comments, trailing commas, URLs in strings', () => {
+    const text = [
+      '{',
+      '  /* Next writes this block */',
+      '  "$schema": "https://json.schemastore.org/tsconfig", // a URL is not a comment',
+      '  "compilerOptions": {',
+      '    "paths": { "@/*": ["./src/*",], }, // aliases',
+      '    "note": "a, ] inside a string stays"',
+      '  },',
+      '}'
+    ].join('\n')
+    expect(parseJsonc(text)).toEqual({
+      $schema: 'https://json.schemastore.org/tsconfig',
+      compilerOptions: { paths: { '@/*': ['./src/*'] }, note: 'a, ] inside a string stays' }
+    })
+  })
+
+  it('finds the aliases of a JSONC tsconfig', async () => {
+    const root = await mkdtemp(join(tmpdir(), 'cms-tsconfig-'))
+    await writeFile(join(root, 'tsconfig.json'), '{\n  "compilerOptions": { /* paths */ "paths": { "@/*": ["./src/*"], }, },\n}\n')
+    expect(await tsconfigAliases(root)).toEqual({ '@/': `${resolve(root, './src/')}/` })
+    await rm(root, { recursive: true, force: true })
   })
 })

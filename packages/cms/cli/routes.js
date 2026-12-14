@@ -219,13 +219,50 @@ export const checkProxy = async ({ sourceDir, basePath }) => {
   return (await readFile(file, 'utf8')).includes(`'${basePath}/:path*'`) ? 'ok' : 'stale'
 }
 
+// Copies a JSON string token whole, so the "//" of a URL inside it is not taken for a comment.
+const stringEnd = (/** @type {string} */ text, /** @type {number} */ start) => {
+  let index = start + 1
+  while (index < text.length && text[index] !== '"') index += text[index] === '\\' ? 2 : 1
+  return index + 1
+}
+
+// tsconfig.json is JSONC: comments anywhere and trailing commas.
+export const parseJsonc = (/** @type {string} */ text) => {
+  let plain = ''
+  for (let index = 0; index < text.length;) {
+    if (text[index] === '"') {
+      const end = stringEnd(text, index)
+      plain += text.slice(index, end)
+      index = end
+    } else if (text.startsWith('//', index)) {
+      index = text.indexOf('\n', index) === -1 ? text.length : text.indexOf('\n', index)
+    } else if (text.startsWith('/*', index)) {
+      index = text.indexOf('*/', index + 2) === -1 ? text.length : text.indexOf('*/', index + 2) + 2
+    } else {
+      plain += text[index]
+      index += 1
+    }
+  }
+  let json = ''
+  for (let index = 0; index < plain.length;) {
+    if (plain[index] === '"') {
+      const end = stringEnd(plain, index)
+      json += plain.slice(index, end)
+      index = end
+    } else {
+      if (plain[index] !== ',' || !/^\s*[}\]]/.test(plain.slice(index + 1))) json += plain[index]
+      index += 1
+    }
+  }
+  return JSON.parse(json)
+}
+
 /** @param {string} root */
 export const tsconfigAliases = async root => {
   const file = join(root, 'tsconfig.json')
   if (!existsSync(file)) return {}
-  const text = (await readFile(file, 'utf8')).replace(/^\s*\/\/.*$/gm, '')
   /** @type {Record<string, string[]>} */
-  const paths = JSON.parse(text).compilerOptions?.paths ?? {}
+  const paths = parseJsonc(await readFile(file, 'utf8')).compilerOptions?.paths ?? {}
   return Object.fromEntries(Object.entries(paths)
     .filter(([key, targets]) => key.endsWith('/*') && targets[0]?.endsWith('/*'))
     .map(([key, targets]) => [key.slice(0, -1), `${resolve(root, targets[0].slice(0, -1))}/`]))
