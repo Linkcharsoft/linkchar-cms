@@ -44,10 +44,13 @@ const DraftRefresh = ({ locale = 'es', label, className }: Props) => {
       if (event.origin !== window.location.origin) return
       if (event.data?.type === 'cms:refresh') router.refresh()
       if (event.data?.type === 'cms:scroll' && typeof event.data.anchor === 'string' && ANCHOR.test(event.data.anchor)) {
-        document.getElementById(event.data.anchor)?.scrollIntoView({ block: 'start' })
+        const target = document.getElementById(event.data.anchor)
+        // scrollIntoView would also scroll the panel around the preview iframe.
+        if (target) window.scrollTo({ top: target.getBoundingClientRect().top + window.scrollY - (Number.parseFloat(getComputedStyle(target).scrollMarginTop) || 0) })
       }
     }
     window.addEventListener('message', onMessage)
+    if (window.parent !== window) window.parent.postMessage({ type: 'cms:ready' }, window.location.origin)
     return () => window.removeEventListener('message', onMessage)
   }, [router])
 

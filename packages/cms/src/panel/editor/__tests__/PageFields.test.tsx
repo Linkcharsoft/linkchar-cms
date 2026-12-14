@@ -21,25 +21,36 @@ describe('PageFields', () => {
     expect(document.querySelector('.PageOutline__Mobile')?.textContent).toContain('Portada')
   })
 
-  it('brings the section on screen back below the sticky select when the preview opens', async () => {
+  const Preview = () => {
+    const [compact, setCompact] = useState(false)
+    return (
+      <>
+        <button type='button' onClick={() => setCompact(true)}>Vista previa</button>
+        <PageFields fields={cmsConfig.schema.home.fields} published={null} missing={[]} remounts={{}} compact={compact} onAnchorChange={() => undefined} />
+      </>
+    )
+  }
+
+  const openPreview = async (wide: boolean) => {
     const scrolled = vi.fn()
     const original = Element.prototype.scrollIntoView
     Element.prototype.scrollIntoView = function (this: Element) { scrolled(this.id) }
     vi.spyOn(window, 'scrollY', 'get').mockReturnValue(600)
-    const Preview = () => {
-      const [compact, setCompact] = useState(false)
-      return (
-        <>
-          <button type='button' onClick={() => setCompact(true)}>Vista previa</button>
-          <PageFields fields={cmsConfig.schema.home.fields} published={null} missing={[]} remounts={{}} compact={compact} onAnchorChange={() => undefined} />
-        </>
-      )
-    }
+    window.matchMedia = vi.fn(() => ({ matches: wide })) as unknown as typeof window.matchMedia
     renderField(<Preview />, { values: {} })
     expect(scrolled).not.toHaveBeenCalled()
     fireEvent.click(screen.getByRole('button', { name: 'Vista previa' }))
-    await vi.waitFor(() => expect(scrolled).toHaveBeenCalledWith('section-hero'))
+    await new Promise(resolve => requestAnimationFrame(resolve))
     Element.prototype.scrollIntoView = original
     vi.restoreAllMocks()
+    return scrolled
+  }
+
+  it('brings the section on screen back below the sticky select when the preview opens beside the form', async () => {
+    expect(await openPreview(true)).toHaveBeenCalledWith('section-hero')
+  })
+
+  it('leaves the scroll to the preview when it opens below the form', async () => {
+    expect(await openPreview(false)).not.toHaveBeenCalled()
   })
 })
