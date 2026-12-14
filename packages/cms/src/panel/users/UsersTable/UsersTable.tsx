@@ -277,7 +277,7 @@ const UsersTable = ({ title, users, currentUserId, currentRole }: Props) => {
         <Column header={t('usersScreen.columns.role')} body={(user: PanelUserType) => t(`roles.${user.role}`)} />
         <Column header={t('usersScreen.columns.publishes')} body={(user: PanelUserType) => (user.canPublish ? t('common.yes') : t('common.no'))} />
         <Column header={t('usersScreen.columns.status')} body={statusTemplate} />
-        <Column header={t('usersScreen.columns.mfa')} body={(user: PanelUserType) => (user.mfa ? t('usersScreen.mfaOn') : t('common.empty'))} />
+        <Column header={<span title={t('account.mfaTitle')}>{t('usersScreen.columns.mfa')}</span>} body={(user: PanelUserType) => (user.mfa ? t('common.yes') : t('common.no'))} />
         <Column header={t('usersScreen.columns.lastSignIn')} body={lastSignInTemplate} />
         <Column header={<span className='sr-only'>{t('usersScreen.columns.actions')}</span>} body={actionsTemplate} className='UsersTable__Actions' />
       </DataTable>
