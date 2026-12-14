@@ -13,7 +13,7 @@ test.afterAll(async () => {
 const newMember = async (page: Page) => {
   await page.goto('/dashboard/colecciones/team')
   await page.waitForLoadState('networkidle')
-  await page.getByRole('button', { name: /^Nuev/ }).first().click()
+  await page.getByRole('button', { name: 'Crear integrante' }).click()
   await page.waitForURL(/\/dashboard\/colecciones\/team\/[0-9a-f-]{36}$/)
   await page.waitForLoadState('networkidle')
   return page.url().split('/').pop()!
