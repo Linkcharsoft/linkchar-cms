@@ -1,8 +1,8 @@
 import { existsSync, readdirSync } from 'node:fs'
 import { appendFile, mkdir, readFile, writeFile } from 'node:fs/promises'
 import { dirname, join, relative, sep } from 'node:path'
-import { AMPLIFY_BUILD_LINE, AMPLIFY_START_LINE } from './doctor.js'
-import { AMPLIFY_CACHE_PATH, AMPLIFY_PULL_LINE, GITIGNORE_LINE } from './media.js'
+import { AMPLIFY_BUILD_LINE, AMPLIFY_PULL_BUILD_LINE, AMPLIFY_START_LINE } from './doctor.js'
+import { AMPLIFY_CACHE_PATH, GITIGNORE_LINE } from './media.js'
 import { CliError } from './migrations.js'
 
 /**
@@ -250,10 +250,9 @@ export const amplifyYml = ({ mediaDelivery = 'storage' }) => [
   '        - env | grep -E "^(SUPABASE_SECRET_KEY|CMS_BUILD_HOOK_URL)=" >> .env.production || true',
   '        - rm -rf .next/cache/fetch-cache',
   `        - ${AMPLIFY_START_LINE}`,
-  ...(mediaDelivery === 'build' ? [`        - ${AMPLIFY_PULL_LINE}`] : []),
   '    build:',
   '      commands:',
-  `        - ${AMPLIFY_BUILD_LINE}`,
+  `        - ${mediaDelivery === 'build' ? AMPLIFY_PULL_BUILD_LINE : AMPLIFY_BUILD_LINE}`,
   '  artifacts:',
   '    baseDirectory: .next',
   '    files:',
@@ -326,7 +325,7 @@ export const nextSteps = ({ basePath, panelLocale, mediaDelivery = 'storage' }, 
     ...(siteRoot ? [`${project(join(app, siteRoot, 'layout.tsx'))} is the site's root layout: render <DraftRefresh locale='${panelLocale}' /> there in Draft Mode, and keep a catch-all inside ${siteRoot} that calls notFound(). The config prefixes every locale (prefixDefaultLocale).`] : []),
     ...(moves.length > 0 ? [`Move ${moves.join(' and ')} with the site's pages into app/(site)/, and render <DraftRefresh locale='${panelLocale}' /> there in Draft Mode: the panel has its own root layout.`] : []),
     ...(kept(join(app, 'sitemap.ts')) ? [`${project(join(app, 'sitemap.ts'))} exists: return cms.site.sitemap() from it.`] : []),
-    ...(mediaDelivery === 'build' && kept(join(root, 'amplify.yml')) ? [`amplify.yml exists: end preBuild with "${AMPLIFY_PULL_LINE}" (after build:report --start) and add "${AMPLIFY_CACHE_PATH}" under cache.paths; doctor checks both.`] : []),
+    ...(mediaDelivery === 'build' && kept(join(root, 'amplify.yml')) ? [`amplify.yml exists: run the build as "${AMPLIFY_PULL_BUILD_LINE}" and add "${AMPLIFY_CACHE_PATH}" under cache.paths; doctor checks both.`] : []),
     'next.config.ts: wrap the config with withCms() from \'@linkcharsoft/cms/next\'.',
     'tailwind.config: presets: [cmsPreset] from \'@linkcharsoft/cms/tailwind\'; the panel stylesheet scans the package on its own.',
     'postcss.config.js: \'@linkcharsoft/cms/tailwind/postcss\': {} in place of tailwindcss: {}.',

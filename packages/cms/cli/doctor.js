@@ -165,6 +165,8 @@ export const amplifyCacheCheck = text => (/\.next\/cache/.test(text) && !/fetch-
 
 export const AMPLIFY_START_LINE = 'pnpm exec linkchar-cms build:report --start'
 export const AMPLIFY_BUILD_LINE = 'pnpm run build && pnpm exec linkchar-cms build:report --ok || (pnpm exec linkchar-cms build:report --failed; exit 1)'
+// The pull is part of the build: one that fails must report --failed, not leave the publish "sin confirmar".
+export const AMPLIFY_PULL_BUILD_LINE = `${AMPLIFY_PULL_LINE} && ${AMPLIFY_BUILD_LINE}`
 
 /**
  * Whether the build reports itself to the panel: --start in preBuild, --ok and --failed around next build.
@@ -198,7 +200,11 @@ export const mediaDeliveryChecks = ({ delivery, budgetMb, amplify, gitignore, pu
   } else {
     checks.push(pulls && (buildAt === -1 || pullAt < buildAt)
       ? { level: 'ok', text: 'amplify.yml pulls the published media before the build (linkchar-cms media:pull)' }
-      : { level: 'fail', text: `amplify.yml does not run "${AMPLIFY_PULL_LINE}" before the build: with media.delivery 'build' the site would serve every file from Storage. Add it to the end of preBuild` })
+      : { level: 'fail', text: `amplify.yml does not run "${AMPLIFY_PULL_LINE}" before the build: with media.delivery 'build' the site would serve every file from Storage. Run the build as "${AMPLIFY_PULL_BUILD_LINE}"` })
+    const pullLine = amplify.split(/\r?\n/).find(line => line.includes('linkchar-cms media:pull')) ?? ''
+    if (pulls && (buildAt === -1 || pullAt < buildAt) && !pullLine.includes('build:report --failed')) {
+      checks.push({ level: 'warn', text: `amplify.yml runs "${AMPLIFY_PULL_LINE}" apart from the build line: a pull that fails leaves the publish "sin confirmar" instead of failed. Run the build as "${AMPLIFY_PULL_BUILD_LINE}"` })
+    }
     checks.push(/cache:\s*\n\s*paths:[\s\S]*?public\/cms-media/.test(amplify)
       ? { level: 'ok', text: `amplify.yml keeps ${LOCAL_MEDIA_DIR} between builds` }
       : { level: 'fail', text: `amplify.yml does not cache ${LOCAL_MEDIA_DIR}: every build downloads every file again from Storage (egress). Add "${AMPLIFY_CACHE_PATH}" under cache.paths` })
