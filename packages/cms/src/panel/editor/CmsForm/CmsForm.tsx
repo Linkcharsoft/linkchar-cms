@@ -100,7 +100,7 @@ const CmsForm = ({
   // Last state confirmed by the server, per top-level key: saves send only what changed since then.
   const base = useRef(initialData)
   const [locale, setLocale] = useState(initialLocale && config.locales.includes(initialLocale) ? initialLocale : config.defaultLocale)
-  const [conflict, setConflict] = useState<{ data: DataRecord, updatedAt: string, keys: string[] } | null>(null)
+  const [conflict, setConflict] = useState<{ data: DataRecord, updatedAt: string, updatedBy: string | null, keys: string[] } | null>(null)
   const [remounts, setRemounts] = useState<Record<string, number>>({})
   const [missing, setMissing] = useState<MissingContentType[] | null>(initialMissing ?? null)
   const [anchor, setAnchor] = useState<string | null>(entry?.anchor ?? null)
@@ -188,7 +188,7 @@ const CmsForm = ({
         return 'invalid'
       case 'conflict':
         document.current = { id: result.id, revision: result.revision }
-        setConflict({ data: result.data, updatedAt: result.updatedAt, keys: result.keys })
+        setConflict({ data: result.data, updatedAt: result.updatedAt, updatedBy: result.updatedBy, keys: result.keys })
         return 'conflict'
       default:
         return 'error'
@@ -488,8 +488,13 @@ const CmsForm = ({
       <ConflictDialog
         visible={!!conflict}
         updatedAt={conflict?.updatedAt ?? null}
+        updatedBy={conflict?.updatedBy ?? null}
         parts={conflict?.keys.map(label) ?? []}
         onLoadCurrent={loadCurrent}
+        onSeeMine={documentId ? () => {
+          loadCurrent()
+          history.current?.open()
+        } : undefined}
       />
     </FormikProvider>
   )

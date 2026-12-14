@@ -45,7 +45,9 @@ const editor = {
       text: 'While you were editing, someone else saved changes{parts}{time}. To avoid overwriting their work, your latest changes weren\'t applied.',
       parts: ' in {parts}',
       time: ' ({time})',
-      kept: 'Your version was saved in the content history, so nothing is lost.'
+      kept: 'Your version was saved in the content history, so nothing is lost.',
+      textNamed: '{name} saved changes{parts}{time} while you were editing. To avoid overwriting their work, your latest changes weren\'t applied.',
+      seeMine: 'See my version in the history'
     },
     document: {
       thisContent: 'This content',

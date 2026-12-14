@@ -42,7 +42,9 @@ const editor = {
       text: 'Mientras editabas, alguien más guardó cambios{parts}{time}. Para no pisar su trabajo, tus últimos cambios no se aplicaron.',
       parts: ' en {parts}',
       time: ' ({time})',
-      kept: 'Tu versión quedó guardada en el historial del contenido, así que no se pierde nada.'
+      kept: 'Tu versión quedó guardada en el historial del contenido, así que no se pierde nada.',
+      textNamed: '{name} guardó cambios{parts}{time} mientras editabas. Para no pisar su trabajo, tus últimos cambios no se aplicaron.',
+      seeMine: 'Ver mi versión en el historial'
     },
     document: {
       thisContent: 'Este contenido',

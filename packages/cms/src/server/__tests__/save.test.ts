@@ -63,9 +63,11 @@ describe('saveDocument', () => {
     const theirs = { ...(base.hero as DataRecord), eyebrow: { es: 'Suyo', en: '' } }
     await saveDocument(fakeContext(db, cmsConfig), { entryId: 'home', id: loaded.id, patch: { hero: theirs }, base })
 
+    db.tables.documents.find(row => row.id === loaded.id)!.updated_by = 'publisher'
+    db.rpc.author_names = ({ ids }) => ({ data: (ids as string[]).map(id => ({ id, name: id === 'publisher' ? 'QA Publicadora' : '' })), error: null })
     const result = await saveDocument(fakeContext(db, cmsConfig), { entryId: 'home', id: loaded.id, patch: { hero: mine }, base })
 
-    expect(result).toMatchObject({ status: 'conflict', keys: ['hero'], revision: 2 })
+    expect(result).toMatchObject({ status: 'conflict', keys: ['hero'], revision: 2, updatedBy: 'QA Publicadora' })
     expect((stored().hero as DataRecord).eyebrow).toEqual({ es: 'Suyo', en: '' })
     const copy = db.tables.document_versions.find(version => version.reason === 'conflict')
     expect(((copy?.data as DataRecord).hero as DataRecord).eyebrow).toEqual({ es: 'Mío', en: '' })

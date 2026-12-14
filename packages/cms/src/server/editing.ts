@@ -9,6 +9,7 @@ import { slugsOf } from '../core/urls'
 import { validateContent } from '../core/validation'
 import { dataFields } from '../core/walk'
 import { requireRole } from './auth'
+import { authorNames } from './authors'
 import { asRecord, UNIQUE_VIOLATION } from './context'
 import { titleOf } from './documents'
 import type { CmsContextType, DataRecord, ProfileType } from './context'
@@ -31,7 +32,7 @@ export type SaveDocumentResultType =
   // warnings: saved, but the publish would fail (a slug another document still holds on the site).
   | { status: 'saved', id: string, revision: number, updatedAt: string, data: DataRecord, adjusted?: string[], errors?: ContentErrorsType, warnings?: ContentErrorsType }
   | { status: 'invalid', errors: ContentErrorsType }
-  | { status: 'conflict', id: string, keys: string[], data: DataRecord, revision: number, updatedAt: string }
+  | { status: 'conflict', id: string, keys: string[], data: DataRecord, revision: number, updatedAt: string, updatedBy: string | null }
   | { status: 'error', error: MessageKeyType }
 
 // Another save between our read and our write only costs a retry: the merge runs again on fresh data.
@@ -148,7 +149,7 @@ export const saveDocument = async (ctx: CmsContextType, input: SaveDocumentInput
   const slugField = entry.kind === 'collection' ? entry.slugField : undefined
 
   for (let attempt = 0; attempt < SAVE_ATTEMPTS; attempt++) {
-    const query = ctx.db.from('documents').select('id, data, revision, updated_at').eq('type', entryId).is('deleted_at', null)
+    const query = ctx.db.from('documents').select('id, data, revision, updated_at, updated_by').eq('type', entryId).is('deleted_at', null)
     const { data: row, error: readError } = await (id ? query.eq('id', id) : query.eq('key', entryId)).maybeSingle()
     if (readError) {
       ctx.logger.error('[documents] read before save failed:', readError.code ?? readError.message)
@@ -163,7 +164,9 @@ export const saveDocument = async (ctx: CmsContextType, input: SaveDocumentInput
       if (!row) return { status: 'error', error: 'errors.documents.saveFailed' }
       // The editor's version is kept so it can be restored from the history.
       await ctx.db.from('document_versions').insert({ document_id: row.id, data: toJson({ ...current, ...patch }), reason: 'conflict' })
-      return { status: 'conflict', id: row.id, keys: merged.keys, data: current, revision: row.revision, updatedAt: row.updated_at }
+      const names = await authorNames(ctx, [row.updated_by])
+      const updatedBy = row.updated_by ? names[row.updated_by] ?? null : null
+      return { status: 'conflict', id: row.id, keys: merged.keys, data: current, revision: row.revision, updatedAt: row.updated_at, updatedBy }
     }
 
     const { value, errors } = await validateContent(ctx.config, entry.fields, merged.data, { mode: 'draft' })
