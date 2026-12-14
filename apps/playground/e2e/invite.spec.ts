@@ -1,14 +1,19 @@
 import { expect, test } from '@playwright/test'
-import { QA } from './support/db'
+import { QA, admin } from './support/db'
 import { confirmLink, emailTo } from './support/mail'
 import { signIn, toast } from './support/panel'
 
-// The global setup deletes every e2e-* user before the run.
 const email = `e2e-invite-${Date.now()}@local.test`
 const FIRST_PASSWORD = 'Invitado2026ok'
 const NEW_PASSWORD = 'Recuperada2026ok'
 
 test.describe.configure({ mode: 'serial' })
+
+test.afterAll(async () => {
+  const { data } = await admin.auth.admin.listUsers({ perPage: 200 })
+  const user = data.users.find(item => item.email === email)
+  if (user) await admin.auth.admin.deleteUser(user.id)
+})
 
 test('an invited user creates the account from the email link', async ({ page, browser, baseURL }) => {
   await signIn(page, QA.super.email)
