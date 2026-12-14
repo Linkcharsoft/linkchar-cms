@@ -101,7 +101,8 @@ export const completeSecondFactor = async (ctx: CmsContextType): Promise<Session
   return { redirectTo: panelPaths(ctx.config).home }
 }
 
+// Only this browser: Supabase's default scope ends every session of the user. The account page closes the others.
 export const logout = async (ctx: CmsContextType): Promise<never> => {
-  await ctx.db.auth.signOut()
+  await ctx.db.auth.signOut({ scope: 'local' })
   throw new CmsRedirect(panelPaths(ctx.config).login)
 }

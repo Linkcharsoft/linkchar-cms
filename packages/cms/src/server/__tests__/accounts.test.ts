@@ -60,8 +60,11 @@ describe('login', () => {
     expect(signOut).toHaveBeenCalled()
   })
 
-  it('logs out to the sign-in page', async () => {
+  it('logs out this browser only, to the sign-in page', async () => {
+    const signOut = vi.fn(async () => ({ error: null }))
+    db.authApi = { ...db.authApi, signOut }
     await expect(logout(fakeContext(db))).rejects.toEqual(new CmsRedirect('/dashboard/login'))
+    expect(signOut).toHaveBeenCalledWith({ scope: 'local' })
   })
 })
 
