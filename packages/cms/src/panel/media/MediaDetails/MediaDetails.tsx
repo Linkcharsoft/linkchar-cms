@@ -6,7 +6,7 @@ import { Dialog } from 'primereact/dialog'
 import { Dropdown } from 'primereact/dropdown'
 import { InputText } from 'primereact/inputtext'
 import { InputTextarea } from 'primereact/inputtextarea'
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useId, useRef, useState } from 'react'
 import { languageInSentence } from '../../../core/i18n/translator'
 import { buildMediaPath, EGRESS_SAMPLE_PLAYS, egressGigabytes, formatBytes, formatDuration, isImageMime, isVideoMime, MAX_MEDIA_BYTES, missingAltLocales } from '../../../core/media'
 import { useCms, useFormatDate, useT } from '../../client/context'
@@ -68,6 +68,10 @@ const MediaDetails = ({ item, canPurge, onChanged, onRemoved, onHide, focusLocal
   const isVideo = isVideoMime(item.mime)
   const inTrash = !!item.deletedAt
   const inUse = Array.isArray(usage) && usage.length > 0
+  const blockedId = useId()
+  const blocked = inTrash ? t('media.details.blockedPurge') : t('media.details.blockedTrash')
+  // The reason sits under "Dónde se usa", out of sight from the footer: the disabled button repeats it.
+  const blockedHint = inUse ? { tooltip: blocked, 'aria-describedby': blockedId } : {}
   const usageKnown = usage !== null
   const multilingual = locales.length > 1
   const lacking = isImage ? missingAltLocales(config, alt) : []
@@ -190,13 +194,20 @@ const MediaDetails = ({ item, canPurge, onChanged, onRemoved, onHide, focusLocal
       footer={(
         <DialogFooter
           start={inTrash && canPurge && (
-            <CustomButton type='button' variant='danger' disabled={!usageKnown || inUse} onClick={askPurge}>
+            <CustomButton type='button' variant='danger' disabled={!usageKnown || inUse} onClick={askPurge} {...blockedHint}>
               <i className='pi pi-trash' aria-hidden='true' />
               {t('media.details.purge')}
             </CustomButton>
           )}
         >
-          <CustomButton type='button' variant='secondary' disabled={!inTrash && (!usageKnown || inUse)} loading={isMoving} onClick={toggleTrash}>
+          <CustomButton
+            type='button'
+            variant='secondary'
+            disabled={!inTrash && (!usageKnown || inUse)}
+            loading={isMoving}
+            onClick={toggleTrash}
+            {...(inTrash ? {} : blockedHint)}
+          >
             <i className={inTrash ? 'pi pi-replay' : 'pi pi-trash'} aria-hidden='true' />
             {inTrash ? t('media.details.restore') : t('media.library.trash')}
           </CustomButton>
@@ -341,7 +352,7 @@ const MediaDetails = ({ item, canPurge, onChanged, onRemoved, onHide, focusLocal
                   ))}
                 </ul>
                 <Notice tone='warning'>
-                  {inTrash ? t('media.details.blockedPurge') : t('media.details.blockedTrash')}
+                  <span id={blockedId}>{blocked}</span>
                 </Notice>
               </>
             )}

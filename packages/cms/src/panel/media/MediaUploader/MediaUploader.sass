@@ -26,6 +26,10 @@
   &__DropText
     @apply cms-text-medium-16 text-cms-ink-900
 
+    // A touch screen has nothing to drag: "Elegir archivos" says it all.
+    @media (pointer: coarse)
+      display: none
+
   &__Hint
     @apply cms-text-regular-14 text-cms-ink-600
 

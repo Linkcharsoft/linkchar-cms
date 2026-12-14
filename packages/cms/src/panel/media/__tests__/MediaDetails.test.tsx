@@ -46,4 +46,12 @@ describe('MediaDetails', () => {
     await act(async () => move.resolve({ ok: true }))
     expect(onRemoved).toHaveBeenCalledWith(item.id)
   })
+  it('tells why the trash is locked right on the button, not only under "Dónde se usa"', async () => {
+    const usage: MediaUsageType[] = [{ kind: 'document', documentId: 'd1', label: 'Inicio › Portada', href: '/dashboard/paginas/home', onlyPublished: false, trashed: false }]
+    renderPanel(<MediaDetails item={item} canPurge={false} onChanged={vi.fn()} onRemoved={vi.fn()} onHide={vi.fn()} />, { actions: { getMediaUsage: async () => usage } as never })
+    await screen.findByText('Inicio › Portada')
+    expect(trashButton().disabled).toBe(true)
+    const reason = document.getElementById(trashButton().getAttribute('aria-describedby') ?? '')
+    expect(reason?.textContent).toBe('No se puede mandar a la papelera mientras se use: reemplazalo en estos lugares primero.')
+  })
 })
