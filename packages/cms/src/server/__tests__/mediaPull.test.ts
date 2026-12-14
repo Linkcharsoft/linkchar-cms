@@ -147,6 +147,20 @@ describe('runMediaPull', () => {
     expect((await readdir(join(dir, 'sitio', '2026'))).sort()).toEqual(['brochure.pdf', 'clip.mp4', 'cover.webp', 'poster.webp'])
   })
 
+  it('never writes a file outside its folder or one Next would serve as a page', async () => {
+    db.tables.media.push(media(8, 'sitio/2026/x.html', 'image/png', 10), media(9, '../../src/app/page.tsx', 'image/png', 10))
+    db.tables.published_documents[0].data = { hero: { cover: { es: ID(8) }, clip: { es: ID(9) }, brochure: { es: ID(1) } } }
+    requested.length = 0
+    const warnings: string[] = []
+
+    const summary = await pull(warnings)
+    expect(summary).toMatchObject({ downloaded: 1, failed: ['sitio/2026/x.html', '../../src/app/page.tsx'] })
+    expect(requested).toEqual(['sitio/2026/cover.webp'])
+    expect(existsSync(join(root, 'public', 'cms-media', 'sitio', '2026', 'x.html'))).toBe(false)
+    expect(existsSync(join(root, 'src'))).toBe(false)
+    expect(warnings).toEqual([expect.stringContaining('Skipped sitio/2026/x.html'), expect.stringContaining('Skipped ../../src/app/page.tsx')])
+  })
+
   it('downloads nothing the second time', async () => {
     await pull()
     requested.length = 0
