@@ -124,6 +124,15 @@ const PageFields = ({ fields, published, missing: missingItems, remounts, compac
   // Sections come from the schema and never change while editing.
   }, [active, onAnchorChange])
 
+  // Opening the preview swaps the outline for the sticky select: the section on screen comes back below it.
+  useEffect(() => {
+    const key = active ?? sections[0]?.key
+    if (!compact || !key || window.scrollY === 0) return
+    jumping.current = Date.now() + 1000
+    requestAnimationFrame(() => elementOf(key)?.scrollIntoView({ block: 'start' }))
+  // Only when the preview opens.
+  }, [compact])
+
   const items = sections.map(section => ({
     key: section.key,
     label: text(section.label),
