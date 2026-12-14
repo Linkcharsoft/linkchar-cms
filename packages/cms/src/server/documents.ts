@@ -97,7 +97,7 @@ export const getDocument = async (ctx: CmsContextType, entryId: string, id: stri
 
 export const listCollection = async (ctx: CmsContextType, entryId: string, query: CollectionQueryType = {}) => {
   const entry = getCollection(ctx.config, entryId)
-  if (!entry) return { items: [], total: 0, page: 1, pageSize: COLLECTION_PAGE_SIZE, sort: 'updated' as CollectionSortType }
+  if (!entry) return { items: [], total: 0, all: 0, page: 1, pageSize: COLLECTION_PAGE_SIZE, sort: 'updated' as CollectionSortType }
 
   const requested = Math.max(1, query.page ?? 1)
   const sort = query.sort ?? (entry.orderable ? 'manual' : 'updated')
@@ -115,6 +115,12 @@ export const listCollection = async (ctx: CmsContextType, entryId: string, query
       : sort === 'title' ? builder.order(title) : builder.order('updated_at', { ascending: false })
   }
   const pageOf = (page: number) => request().range((page - 1) * pageSize, page * pageSize - 1)
+  // With a search or a filter the subtitle reads "0 de 49 contenidos": the collection's own count.
+  const allOf = async (total: number) => {
+    if (!query.status && !query.search?.trim()) return total
+    const { count: all } = await ctx.db.from('document_status').select('id', { count: 'exact', head: true }).eq('type', entryId).is('deleted_at', null)
+    return all ?? total
+  }
   const lastPageFor = (total: number) => Math.max(1, Math.ceil(total / pageSize))
 
   let { data, count } = derived ? await request().limit(DERIVED_STATUS_LIMIT) : await pageOf(requested)
@@ -138,11 +144,11 @@ export const listCollection = async (ctx: CmsContextType, entryId: string, query
     updatedAt: row.updated_at!
   }))
 
-  if (!derived) return { items, total: count ?? 0, page, pageSize, sort }
+  if (!derived) return { items, total: count ?? 0, all: await allOf(count ?? 0), page, pageSize, sort }
   const matching = items.filter(item => item.status === query.status)
   const shownPage = Math.min(page, lastPageFor(matching.length))
   const start = (shownPage - 1) * pageSize
-  return { items: matching.slice(start, start + pageSize), total: matching.length, page: shownPage, pageSize, sort }
+  return { items: matching.slice(start, start + pageSize), total: matching.length, all: await allOf(matching.length), page: shownPage, pageSize, sort }
 }
 
 // PostgREST `or()` values are quoted: commas, parentheses and quotes from the search can't break the filter.

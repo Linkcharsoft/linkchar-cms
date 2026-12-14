@@ -32,8 +32,9 @@ beforeEach(() => {
 
 describe('listCollection', () => {
   it('lists live documents, newest first, with their status and editor link', async () => {
-    const { items, total } = await listCollection(fakeContext(db, cmsConfig), 'posts')
+    const { items, total, all } = await listCollection(fakeContext(db, cmsConfig), 'posts')
     expect(total).toBe(2)
+    expect(all).toBe(2)
     expect(items.map(item => [item.title, item.status])).toEqual([['Obra 100% sustentable', 'incomplete'], ['Casa en el bosque', 'published']])
     expect(items[0].href).toBe(`/dashboard/colecciones/posts/${ID(2)}`)
   })
@@ -45,6 +46,7 @@ describe('listCollection', () => {
     }))
     expect((await listCollection(ctx, 'posts')).items.map(item => [item.id, item.status])).toEqual([[ID(5), 'new'], [ID(2), 'incomplete'], [ID(1), 'published']])
     expect((await listCollection(ctx, 'posts', { status: 'incomplete' })).items.map(item => item.id)).toEqual([ID(2)])
+    expect(await listCollection(ctx, 'posts', { status: 'changed' })).toMatchObject({ items: [], total: 0, all: 3 })
     const ready = await listCollection(ctx, 'posts', { status: 'new' })
     expect(ready.items.map(item => item.id)).toEqual([ID(5)])
     expect(ready.total).toBe(1)

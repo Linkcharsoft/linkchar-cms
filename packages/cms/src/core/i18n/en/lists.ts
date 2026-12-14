@@ -23,6 +23,7 @@ const lists = {
   collectionList: {
     fallbackTitle: 'Collection',
     count: { one: '{count} item', other: '{count} items' },
+    countOf: { one: '{shown} of {count} item', other: '{shown} of {count} items' },
     sections: '{name} sections',
     title: 'Title',
     searchPlaceholder: 'Search by title',
