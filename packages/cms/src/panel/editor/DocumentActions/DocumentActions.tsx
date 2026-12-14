@@ -9,6 +9,7 @@ import { useConfirm } from '../../primitives/ConfirmAction/ConfirmAction'
 import CustomButton from '../../primitives/CustomButton/CustomButton'
 import { useNotify } from '../../providers/notify'
 import EditorMoreMenu, { useEditorMenu } from '../EditorMoreMenu/EditorMoreMenu'
+import { useEditorSave } from '../editorSave'
 import type { Route } from 'next'
 import type { MenuItem } from 'primereact/menuitem'
 
@@ -37,6 +38,7 @@ const DocumentActions = ({ entryId, documentId, title, visible = true, canHide =
   const [duplicating, setDuplicating] = useState(false)
   const menuRef = useRef<Menu>(null)
   const editorMenu = useEditorMenu()
+  const editorSave = useEditorSave()
 
   if (visible !== lastVisible) {
     setLastVisible(visible)
@@ -64,6 +66,7 @@ const DocumentActions = ({ entryId, documentId, title, visible = true, canHide =
     if (duplicating) return
     setDuplicating(true)
     try {
+      if (editorSave && !(await editorSave.settle())) return
       const result = await actions.duplicateDocument(entryId, documentId)
       if (!result.ok) notify({ severity: 'error', summary: t('editor.document.duplicateFailed'), detail: translator.translate(result.error) })
     } finally {
@@ -93,6 +96,7 @@ const DocumentActions = ({ entryId, documentId, title, visible = true, canHide =
       tone: 'danger',
       scrollable: usage.length > 0,
       accept: async () => {
+        await editorSave?.flush()
         const result = await actions.trashDocument(entryId, documentId)
         if (!result.ok) {
           notify({ severity: 'error', summary: t('editor.document.trashFailed') })

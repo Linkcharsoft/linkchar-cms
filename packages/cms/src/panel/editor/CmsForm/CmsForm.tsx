@@ -34,6 +34,7 @@ import AutosaveStatus from '../AutosaveStatus/AutosaveStatus'
 import CmsFields from '../CmsFields/CmsFields'
 import ConflictDialog from '../ConflictDialog/ConflictDialog'
 import EditorMoreMenu, { EditorMenuContext } from '../EditorMoreMenu/EditorMoreMenu'
+import { EditorSaveContext } from '../editorSave'
 import PageFields from '../PageFields/PageFields'
 import PreviewPane from '../PreviewPane/PreviewPane'
 import PreviewResizer, { PREVIEW_SHARE } from '../PreviewResizer/PreviewResizer'
@@ -305,14 +306,18 @@ const CmsForm = ({
 
   const onAnchorChange = useCallback((next: string | null) => setAnchor(next), [])
 
-  const reviewAndPublish = async () => {
+  const settle = async () => {
     const saved = await autosave.flush()
     const [field] = Object.keys(unsaved.current)
-    if (field) {
-      const own = field.split('.').at(-1) ?? ''
-      return config.locales.includes(own) ? showField(field.slice(0, -own.length - 1), own) : showField(field, null)
-    }
-    if (saved) router.push(paths.publishItem(document.current.id ?? undefined) as Route)
+    if (!field) return saved
+    const own = field.split('.').at(-1) ?? ''
+    if (config.locales.includes(own)) showField(field.slice(0, -own.length - 1), own)
+    else showField(field, null)
+    return false
+  }
+
+  const reviewAndPublish = async () => {
+    if (await settle()) router.push(paths.publishItem(document.current.id ?? undefined) as Route)
   }
 
   // The language lives in the URL, so a reload or a shared link opens the same one.
@@ -461,7 +466,11 @@ const CmsForm = ({
                   </CustomButton>
                 )}
                 {toolbar
-                  ? <EditorMenuContext.Provider value={menuItems}>{toolbar}</EditorMenuContext.Provider>
+                  ? (
+                    <EditorSaveContext.Provider value={{ flush: autosave.flush, settle }}>
+                      <EditorMenuContext.Provider value={menuItems}>{toolbar}</EditorMenuContext.Provider>
+                    </EditorSaveContext.Provider>
+                  )
                   : <EditorMoreMenu items={menuItems} />}
               </>
             )}

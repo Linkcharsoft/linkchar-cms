@@ -172,3 +172,14 @@ test('Review and publish stays on the editor and opens a field that could not be
   await expect(page.locator('#cms-linkedin')).toBeFocused()
   await expect(page).toHaveURL(new RegExp(`/team/${id}$`))
 })
+
+test('Duplicate saves the pending edits first and stays on the editor when a field could not be saved', async ({ page }) => {
+  await signIn(page, QA.super.email)
+  const id = await newMember(page)
+  await page.locator('#cms-name').fill('E2E Integrante a duplicar')
+  await page.locator('#cms-linkedin').fill('www.ejemplo')
+  await page.getByRole('button', { name: 'Duplicar' }).click()
+  await expect(page.locator('#cms-linkedin')).toBeFocused()
+  await expect(page).toHaveURL(new RegExp(`/team/${id}$`))
+  await expect.poll(() => storedName(id)).toBe('E2E Integrante a duplicar')
+})
