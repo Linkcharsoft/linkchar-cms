@@ -135,9 +135,10 @@ const admin = {
     }
   },
   activityScreen: {
-    subtitle: 'What was done in the panel and when: sign-ins, edits, published changes, files and users. Kept for 12 months.',
+    subtitle: 'What was done in the panel and when: edits, published changes, files and users. Kept for 12 months.',
     actionType: 'Action type',
     allActions: 'All actions',
+    includeLogins: 'Include sign-ins',
     user: 'User',
     allUsers: 'All users',
     dates: 'Dates',

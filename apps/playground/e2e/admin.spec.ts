@@ -11,6 +11,9 @@ test.describe('administration', () => {
     await expect(page.getByRole('row').filter({ hasText: QA.editor.email })).toContainText('Editor')
 
     await page.goto('/dashboard/actividad')
+    await expect(page.getByRole('table')).not.toContainText('Ingresó al panel')
+    await page.getByLabel('Incluir ingresos al panel').check()
+    await expect(page).toHaveURL(/ingresos=1/)
     await expect(page.getByRole('table')).toContainText('Ingresó al panel')
 
     const nav = page.locator('[data-tour=nav]')

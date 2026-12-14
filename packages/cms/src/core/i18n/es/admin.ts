@@ -132,9 +132,10 @@ const admin = {
     }
   },
   activityScreen: {
-    subtitle: 'Qué se hizo en el panel y cuándo: ingresos, ediciones, publicaciones, archivos y usuarios. Se guarda 12 meses.',
+    subtitle: 'Qué se hizo en el panel y cuándo: ediciones, publicaciones, archivos y usuarios. Se guarda 12 meses.',
     actionType: 'Tipo de acción',
     allActions: 'Todas las acciones',
+    includeLogins: 'Incluir ingresos al panel',
     user: 'Usuario',
     allUsers: 'Todos los usuarios',
     dates: 'Fechas',
