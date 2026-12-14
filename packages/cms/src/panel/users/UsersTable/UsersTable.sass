@@ -146,5 +146,7 @@
     tbody > tr > td.UsersTable__PublishesCell, tbody > tr > td.UsersTable__StatusCell
       gap: 6px
 
+    // The status chip stands apart on its own: a dot before it would open the line when it wraps.
+    tbody > tr > td.UsersTable__PublishesCell
       &::before
         content: "·"
