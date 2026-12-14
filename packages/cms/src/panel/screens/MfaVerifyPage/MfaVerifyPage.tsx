@@ -1,7 +1,6 @@
 'use client'
 import MfaChallengeForm from '../../account/MfaChallengeForm/MfaChallengeForm'
 import { useCms, useT } from '../../client/context'
-import CustomButton from '../../primitives/CustomButton/CustomButton'
 import type { MfaDeviceType } from '../../../core/roles'
 
 interface Props {
@@ -28,7 +27,7 @@ const MfaVerifyPage = ({ devices, next }: Props) => {
       </details>
 
       <form action={actions.logout} className='flex justify-center'>
-        <CustomButton type='submit' variant='ghost' size='sm'>{t('auth.mfa.otherAccount')}</CustomButton>
+        <button type='submit' className='DashboardAuthLayout__Link'>{t('auth.mfa.otherAccount')}</button>
       </form>
     </main>
   )
