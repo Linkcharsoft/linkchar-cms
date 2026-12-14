@@ -128,7 +128,11 @@ const HelpMenu = ({ seenTours }: Props) => {
       : current && !seen.has(current.id) ? current : null
     if (!tour) return
     let timer: number
-    const attempt = () => {
+    let cancelled = false
+    // Loaded before the check: on a cold build the chunk takes long enough for a field to take the focus meanwhile.
+    const attempt = async () => {
+      await import('driver.js')
+      if (cancelled) return
       if (!requested && isEditing(document.activeElement)) {
         timer = window.setTimeout(attempt, RETRY_DELAY)
         return
@@ -137,7 +141,10 @@ const HelpMenu = ({ seenTours }: Props) => {
       startOnArrival(tour)
     }
     timer = window.setTimeout(attempt, START_DELAY)
-    return () => window.clearTimeout(timer)
+    return () => {
+      cancelled = true
+      window.clearTimeout(timer)
+    }
   }, [pathname, requested, current, seen, tours])
 
   useEffect(() => () => observer.current?.disconnect(), [])
