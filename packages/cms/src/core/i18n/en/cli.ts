@@ -4,10 +4,10 @@ import type { CatalogType } from '../types'
 const cli = {
   emails: {
     invite: {
-      subject: 'You are invited to the content panel',
-      title: 'You are invited to the content panel',
-      body: 'To create your user, choose your password from this link:',
-      action: 'Create my user',
+      subject: 'You\'re invited to the content panel',
+      title: 'You\'re invited to the content panel',
+      body: 'To create your account, choose your password from this link:',
+      action: 'Create my account',
       ignore: 'If you didn\'t expect this invitation, ignore this email.'
     },
     recovery: {

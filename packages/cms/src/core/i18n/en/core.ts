@@ -166,7 +166,7 @@ const core = {
     hiddenTag: 'Hidden',
     hidden: 'is hidden',
     unpublishingTag: 'Removed on publish',
-    unpublishing: 'is removed from the site on publish',
+    unpublishing: 'is removed from the site the next time changes are published',
     newTag: 'Ready to publish',
     new: 'isn\'t published yet: it goes live the next time changes are published',
     missing: '{name} {reason}: it won\'t appear on the site.',

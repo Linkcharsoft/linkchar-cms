@@ -134,7 +134,7 @@ const admin = {
     }
   },
   activityScreen: {
-    subtitle: 'What was done in the panel and when: sign-ins, edits, publishes, files and users. Kept for 12 months.',
+    subtitle: 'What was done in the panel and when: sign-ins, edits, published changes, files and users. Kept for 12 months.',
     actionType: 'Action type',
     allActions: 'All actions',
     user: 'User',
@@ -181,7 +181,7 @@ const admin = {
       },
       alerts: {
         title: 'Alerts',
-        description: 'What needs your attention: a publish that failed or a change that won\'t go out as you expect. Each alert takes you to where it gets fixed.'
+        description: 'What needs your attention: changes that failed to publish or a change that won\'t go out as you expect. Each alert takes you to where it gets fixed.'
       },
       pending: {
         title: 'Pending changes',
@@ -227,7 +227,7 @@ const admin = {
       title: 'How to edit a page',
       outline: {
         title: 'The page\'s sections',
-        description: 'In the same order as on the site. A dot marks what still needs to be filled in and another one what changed since the last publish. Click one to jump to it.'
+        description: 'In the same order as on the site. A dot marks what still needs to be filled in and another one what has changed since it was last published. Click one to jump to it.'
       },
       form: {
         title: 'Each section opens and closes',
@@ -247,7 +247,7 @@ const admin = {
       },
       history: {
         title: 'History',
-        description: 'Every publish is kept, and while you edit a copy is saved every 15 minutes: you can go back to an earlier version of the whole page or of a single section.'
+        description: 'Every published version is kept, and while you edit a copy is saved every 15 minutes: you can go back to an earlier version of the whole page or of a single section.'
       }
     },
     site: {
@@ -262,7 +262,7 @@ const admin = {
       },
       history: {
         title: 'History',
-        description: 'You can go back to an earlier version or discard what you changed since the last publish.'
+        description: 'You can go back to an earlier version or discard what you\'ve changed since it was last published.'
       }
     },
     document: {
@@ -332,7 +332,7 @@ const admin = {
       title: 'How to publish changes',
       pending: {
         title: 'What will be published',
-        description: 'The list of everything that changed since the last publish. If something is incomplete, we tell you what is missing.'
+        description: 'The list of everything that has changed and isn\'t on the site yet. If something is incomplete, we tell you what\'s missing.'
       },
       button: {
         title: 'Publish changes',

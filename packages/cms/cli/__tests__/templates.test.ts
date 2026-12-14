@@ -24,7 +24,7 @@ describe('syncTemplates', () => {
 
     const invite = await read('templates/invite.html')
     expect(invite).toContain('<a href="{{ .SiteURL }}/cms/auth/confirm?token_hash={{ .TokenHash }}&amp;type=invite" style=')
-    expect(invite).toContain('>Crear mi usuario</a>')
+    expect(invite).toContain('>Crear mi cuenta</a>')
     expect(invite).toContain('Inferencia <span style="color:#b4adc4;font-size:14px;font-weight:400;">&middot; Estudio &lt;Norte&gt;</span>')
     expect(await read('templates/recovery.html')).toContain(confirmLink('/cms', 'recovery'))
     const toml = await read('config.toml')
@@ -53,15 +53,15 @@ describe('syncTemplates', () => {
     await syncTemplates({ supabaseDir, basePath: '/cms', t: await translatorOf({ panelLocale: 'en', messages: { en: { emails: { invite: { action: 'Join Acme' } } } } }) })
     const invite = await read('templates/invite.html')
     expect(invite).toContain('>Join Acme</a>')
-    expect(invite).toContain('>You are invited to the content panel</h1>')
+    expect(invite).toContain('>You\'re invited to the content panel</h1>')
   })
 
   it('brands the emails 0.10 wrote and the project never edited', async () => {
     await mkdir(join(supabaseDir, 'templates'))
     const unbranded = [
       '<h2>Te invitaron al panel de contenido</h2>',
-      '<p>Para crear tu usuario, elegí tu contraseña desde este link:</p>',
-      `<p><a href="${confirmLink('/cms', 'invite')}">Crear mi usuario</a></p>`,
+      '<p>Para crear tu cuenta, elegí tu contraseña desde este link:</p>',
+      `<p><a href="${confirmLink('/cms', 'invite')}">Crear mi cuenta</a></p>`,
       '<p>Si no esperabas esta invitación, ignorá este email.</p>',
       ''
     ]

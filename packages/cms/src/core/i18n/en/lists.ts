@@ -60,8 +60,8 @@ const lists = {
     selectAll: 'Select all',
     selectNone: 'Clear selection',
     noneSelected: 'Select at least one change to publish.',
-    buildingNoticeNow: 'The site is updating with the publish that just started. You can publish the new changes once it finishes.',
-    buildingNotice: { one: 'The site is updating with the previous publish ({count} minute ago). You can publish the new changes once it finishes.', other: 'The site is updating with the previous publish ({count} minutes ago). You can publish the new changes once it finishes.' },
+    buildingNoticeNow: 'The site is updating with the changes that were just published. You can publish the new changes once it finishes.',
+    buildingNotice: { one: 'The site is updating with the changes published {count} minute ago. You can publish the new changes once it finishes.', other: 'The site is updating with the changes published {count} minutes ago. You can publish the new changes once it finishes.' },
     groups: {
       new: 'New on the site',
       changed: 'With changes',
@@ -95,7 +95,7 @@ const lists = {
     retryOf: 'Retry',
     simulated: 'Test',
     console: 'See the technical log (for support)',
-    circuitUnconfirmed: 'We haven\'t received any confirmation from the site yet: publishes marked as done may not have reached it. Contact support.',
+    circuitUnconfirmed: 'We haven\'t received any confirmation from the site yet: changes marked as published may not have reached it. Contact support.',
     retrying: 'Retrying the site update',
     retryFailed: 'We couldn\'t retry',
     allInActivity: 'See all in Activity'

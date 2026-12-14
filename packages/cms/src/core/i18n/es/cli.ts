@@ -3,8 +3,8 @@ const cli = {
     invite: {
       subject: 'Te invitaron al panel de contenido',
       title: 'Te invitaron al panel de contenido',
-      body: 'Para crear tu usuario, elegí tu contraseña desde este link:',
-      action: 'Crear mi usuario',
+      body: 'Para crear tu cuenta, elegí tu contraseña desde este link:',
+      action: 'Crear mi cuenta',
       ignore: 'Si no esperabas esta invitación, ignorá este email.'
     },
     recovery: {
