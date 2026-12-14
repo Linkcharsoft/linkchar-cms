@@ -61,7 +61,7 @@ describe('replacing the file of a library item', () => {
     pick(new File(['png'], 'obra-06-v2.jpg', { type: 'image/jpeg' }))
 
     expect(await screen.findByText('Reemplazar "obra-06.png"')).toBeTruthy()
-    expect(screen.getByText(/ocupa su lugar en los 3 lugares donde se usa/)).toBeTruthy()
+    expect(screen.getByText(/lo reemplaza en los 3 lugares donde se usa/)).toBeTruthy()
     expect(screen.getByText('El sitio sigue mostrando el archivo anterior hasta la próxima publicación.')).toBeTruthy()
     expect(screen.getByText('La imagen nueva tiene otra proporción: en el sitio puede recortarse distinto.')).toBeTruthy()
 

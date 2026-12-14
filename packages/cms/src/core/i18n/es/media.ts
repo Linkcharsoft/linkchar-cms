@@ -130,7 +130,7 @@ const media = {
       title: 'Reemplazar "{name}"',
       current: 'Archivo actual',
       next: 'Archivo nuevo',
-      body: { one: 'El archivo nuevo ocupa su lugar en el lugar donde se usa. Se mantienen el texto alternativo, el epígrafe y el encuadre: revisalos si el archivo nuevo muestra otra cosa.', other: 'El archivo nuevo ocupa su lugar en los {count} lugares donde se usa. Se mantienen el texto alternativo, el epígrafe y el encuadre: revisalos si el archivo nuevo muestra otra cosa.' },
+      body: { one: 'El archivo nuevo lo reemplaza en el lugar donde se usa. Se mantienen el texto alternativo, el epígrafe y el encuadre: revisalos si el archivo nuevo muestra otra cosa.', other: 'El archivo nuevo lo reemplaza en los {count} lugares donde se usa. Se mantienen el texto alternativo, el epígrafe y el encuadre: revisalos si el archivo nuevo muestra otra cosa.' },
       bodyUnused: 'Se mantienen el texto alternativo, el epígrafe y el encuadre.',
       siteLine: 'El sitio sigue mostrando el archivo anterior hasta la próxima publicación.',
       unusedLine: 'No se usa en el sitio, así que no hace falta publicar.',

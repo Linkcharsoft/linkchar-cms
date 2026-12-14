@@ -70,7 +70,7 @@ const lists = {
       removed: 'Removed from the site',
       replaced: 'Replaced files'
     },
-    replacedNote: 'they go live with the next publish',
+    replacedNote: 'they go live the next time changes are published',
     usedIn: 'Used in {places}',
     sectionsChanged: 'Changed: {sections}',
     urlChange: 'The URL changes from {from} to {to}. Old links will redirect to the new one.',
