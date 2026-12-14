@@ -10,6 +10,7 @@ interface Props {
   status: AutosaveStatusType
   savedAt: Date | null
   onRetry?: () => void
+  onSignIn?: () => void
 }
 
 const LOOKS: Record<AutosaveStatusType, { icon: string, tone: 'Muted' | 'Ok' | 'Warn' | 'Error' }> = {
@@ -21,13 +22,14 @@ const LOOKS: Record<AutosaveStatusType, { icon: string, tone: 'Muted' | 'Ok' | '
   invalid: { icon: 'pi-exclamation-triangle', tone: 'Warn' },
   conflict: { icon: 'pi-users', tone: 'Warn' },
   trashed: { icon: 'pi-trash', tone: 'Error' },
+  signedOut: { icon: 'pi-lock', tone: 'Error' },
   error: { icon: 'pi-times-circle', tone: 'Error' }
 }
 
 // Only outcomes are read aloud: every pending and saving in between would talk over the editor.
-const ANNOUNCED: AutosaveStatusType[] = ['saved', 'partial', 'invalid', 'conflict', 'error']
+const ANNOUNCED: AutosaveStatusType[] = ['saved', 'partial', 'invalid', 'conflict', 'trashed', 'signedOut', 'error']
 
-const AutosaveStatus = ({ status, savedAt, onRetry }: Props) => {
+const AutosaveStatus = ({ status, savedAt, onRetry, onSignIn }: Props) => {
   const { t } = useT()
   const formatDate = useFormatDate()
   const { icon, tone } = LOOKS[status]
@@ -47,6 +49,12 @@ const AutosaveStatus = ({ status, savedAt, onRetry }: Props) => {
         <CustomButton type='button' variant='ghost' size='xs' onClick={onRetry}>
           <i className='pi pi-refresh' aria-hidden='true' />
           {t('editor.autosave.retry')}
+        </CustomButton>
+      )}
+      {status === 'signedOut' && onSignIn && (
+        <CustomButton type='button' variant='ghost' size='xs' onClick={onSignIn}>
+          <i className='pi pi-sign-in' aria-hidden='true' />
+          {t('editor.autosave.signIn')}
         </CustomButton>
       )}
     </div>

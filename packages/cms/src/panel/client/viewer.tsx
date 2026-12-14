@@ -7,6 +7,9 @@ import type { ReactNode } from 'react'
 export interface ViewerType {
   role: RoleType
   canPublish: boolean
+  // The account signed in when the panel loaded: the editor saves with that one only.
+  id?: string
+  email?: string
 }
 
 export const ViewerContext = createContext<ViewerType>({ role: 'editor', canPublish: false })

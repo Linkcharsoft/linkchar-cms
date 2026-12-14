@@ -39,6 +39,7 @@ import { EditorSaveContext } from '../editorSave'
 import PageFields from '../PageFields/PageFields'
 import PreviewPane from '../PreviewPane/PreviewPane'
 import PreviewResizer, { PREVIEW_SHARE } from '../PreviewResizer/PreviewResizer'
+import SessionDialog from '../SessionDialog/SessionDialog'
 import useAutosave from '../useAutosave'
 import type { MissingContentType } from '../../../core/missing'
 import type { DocumentStatusType } from '../../../core/status'
@@ -90,7 +91,8 @@ const CmsForm = ({
 }: Props) => {
   const { t } = useT()
   const { config, actions } = useCms()
-  const { canPublish } = useViewer()
+  const viewer = useViewer()
+  const { canPublish } = viewer
   const paths = usePaths()
   const textCtx = useTextContext()
   const router = useRouter()
@@ -105,6 +107,12 @@ const CmsForm = ({
   const [locale, setLocale] = useState(initialLocale && config.locales.includes(initialLocale) ? initialLocale : config.defaultLocale)
   const [conflict, setConflict] = useState<{ data: DataRecord, updatedAt: string, updatedBy: string | null, keys: string[] } | null>(null)
   const [trashed, setTrashed] = useState(false)
+  // The session ended or belongs to another account: nothing saves until the editor signs in again.
+  const [signedOut, setSignedOut] = useState<{ other: string | null } | null>(null)
+  const [sessionDialog, setSessionDialog] = useState(false)
+  const signedOutRef = useRef(false)
+  const askedToSignIn = useRef(false)
+  const returnFocus = useRef<HTMLElement | null>(null)
   const [remounts, setRemounts] = useState<Record<string, number>>({})
   const [missing, setMissing] = useState<MissingContentType[] | null>(initialMissing ?? null)
   const [anchor, setAnchor] = useState<string | null>(entry?.anchor ?? null)
@@ -166,6 +174,7 @@ const CmsForm = ({
 
   const save = async (values: DataRecord): Promise<AutosaveOutcomeType> => {
     if (trashed) return 'trashed'
+    if (signedOutRef.current) return 'signedOut'
     // Plain JSON only: ProseMirror attrs aren't plain objects and would reach the server action as empty references.
     const data = JSON.parse(JSON.stringify(values)) as DataRecord
     const keys = changedKeys(data, base.current)
@@ -179,6 +188,7 @@ const CmsForm = ({
       entryId,
       id: document.current.id,
       patch: pickKeys(data, keys),
+      userId: viewer.id,
       base: isNew ? base.current : pickKeys(base.current, keys)
     })
 
@@ -211,6 +221,14 @@ const CmsForm = ({
         document.current = { id: result.id, revision: result.revision }
         setConflict({ data: result.data, updatedAt: result.updatedAt, updatedBy: result.updatedBy, keys: result.keys })
         return 'conflict'
+      case 'session':
+        signedOutRef.current = true
+        setSignedOut({ other: result.other })
+        if (!askedToSignIn.current) {
+          askedToSignIn.current = true
+          openSessionDialog()
+        }
+        return 'signedOut'
       default:
         if (result.error !== 'errors.documents.gone') return 'error'
         setTrashed(true)
@@ -231,7 +249,7 @@ const CmsForm = ({
     void formik.validateForm()
   }
 
-  const autosave = useAutosave({ values: formik.values, save, enabled: !conflict && !trashed })
+  const autosave = useAutosave({ values: formik.values, save, enabled: !conflict && !trashed && !signedOut })
 
   useEffect(() => {
     let cancelled = false
@@ -332,8 +350,68 @@ const CmsForm = ({
   }
 
   const reviewAndPublish = async () => {
-    if (await settle()) router.push(paths.publishItem(document.current.id ?? undefined) as Route)
+    const publishPath = paths.publishItem(document.current.id ?? undefined) as Route
+    if (signedOutRef.current && autosave.isDirty) return askLeave(() => router.push(publishPath))
+    if (await settle()) router.push(publishPath)
   }
+
+  const openSessionDialog = () => {
+    if (window.document.activeElement instanceof HTMLElement) returnFocus.current = window.document.activeElement
+    setSessionDialog(true)
+  }
+
+  const closeSessionDialog = () => {
+    setSessionDialog(false)
+    returnFocus.current?.focus()
+  }
+
+  // Back in, the pending changes save at once; the toast says so, since a phone may not show the status.
+  const signedIn = async () => {
+    signedOutRef.current = false
+    setSignedOut(null)
+    closeSessionDialog()
+    if (!autosave.isDirty) return autosave.markSaved(latestValues.current)
+    if (await autosave.flush()) notify({ severity: 'success', summary: t('editor.session.saved') })
+  }
+
+  const askLeave = (leave: () => void) => confirm({
+    header: t('editor.session.leaveHeader'),
+    message: t('editor.session.leaveMessage'),
+    acceptLabel: t('editor.session.leave'),
+    tone: 'danger',
+    rejectLabel: t('editor.autosave.signIn'),
+    rejectVariant: 'primary',
+    accept: leave,
+    reject: openSessionDialog
+  })
+
+  // Leaving within the panel would drop what didn't save: links ask first, like the browser does on reload.
+  useEffect(() => {
+    if (!signedOut || !autosave.isDirty) return
+    const onClick = (event: MouseEvent) => {
+      const link = event.target instanceof Element ? event.target.closest<HTMLAnchorElement>('a[href]') : null
+      if (!link || link.target === '_blank' || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || link.closest('.p-dialog')) return
+      const url = new URL(link.href, window.location.href)
+      if (url.origin !== window.location.origin || url.pathname === window.location.pathname) return
+      event.preventDefault()
+      event.stopPropagation()
+      askLeave(() => router.push(`${url.pathname}${url.search}${url.hash}` as Route))
+    }
+    window.document.addEventListener('click', onClick, true)
+    return () => window.document.removeEventListener('click', onClick, true)
+  }, [signedOut, autosave.isDirty])
+
+  // Signed in again from another tab with the same account: no need to type the password here.
+  useEffect(() => {
+    if (!sessionDialog) return
+    const onVisible = async () => {
+      if (window.document.visibilityState !== 'visible') return
+      const current = await actions.getSessionUser().catch(() => null)
+      if (current && current.id === viewer.id) void signedIn()
+    }
+    window.document.addEventListener('visibilitychange', onVisible)
+    return () => window.document.removeEventListener('visibilitychange', onVisible)
+  }, [sessionDialog])
 
   // The language lives in the URL, so a reload or a shared link opens the same one.
   const switchLocale = (next: string) => {
@@ -421,7 +499,7 @@ const CmsForm = ({
             meta={(
               <>
                 {shownStatus && <DocumentStatusTag status={displayStatus(shownStatus, isIncomplete)} />}
-                <AutosaveStatus status={autosave.status} savedAt={autosave.savedAt} onRetry={autosave.retry} />
+                <AutosaveStatus status={autosave.status} savedAt={autosave.savedAt} onRetry={autosave.retry} onSignIn={openSessionDialog} />
                 {multilingual && (
                   <Dropdown
                     inputId={`${entryId}-locale`}
@@ -552,6 +630,10 @@ const CmsForm = ({
           {showPreview && previewPath && <PreviewPane path={previewPath} savedAt={autosave.savedAt} anchor={anchor} language={multilingual ? languageInSentence(locale, config.panelLocale) : undefined} />}
         </div>
       </div>
+
+      {sessionDialog && viewer.id && (
+        <SessionDialog email={viewer.email ?? ''} userId={viewer.id} other={signedOut?.other ?? null} onSignedIn={() => void signedIn()} onHide={closeSessionDialog} />
+      )}
 
       <ConflictDialog
         visible={!!conflict}

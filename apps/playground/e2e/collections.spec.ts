@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test'
-import { admin, QA } from './support/db'
+import { admin, enrollTotp, PASSWORD, QA, totp } from './support/db'
 import { autosaved, autosaveText, signIn, toast, watchConsole } from './support/panel'
 import type { Page } from '@playwright/test'
 
@@ -187,6 +187,59 @@ test('an item sent to the trash while it is edited stops saving and says what to
   await page.waitForTimeout(3000)
   await expect(page.locator('.p-toast-message')).toHaveCount(1)
   await expect(autosaveText(page)).toContainText('En la papelera: ya no se guarda')
+})
+
+test('a session that ends mid-edit keeps the changes and saves them once signed in again', async ({ page, context }) => {
+  await signIn(page, QA.super.email)
+  const id = await newMember(page)
+  await page.locator('#cms-name').fill('E2E Integrante antes de vencer')
+  await autosaved(page)
+
+  await context.clearCookies()
+  await page.locator('#cms-name').fill('E2E Integrante con la sesión vencida')
+  const dialog = page.getByRole('dialog', { name: 'Tu sesión venció' })
+  await expect(dialog).toBeVisible({ timeout: 15_000 })
+  await expect(autosaveText(page)).toContainText('Sesión vencida: sin guardar')
+  await expect(dialog).toContainText(`Entrás como ${QA.super.email}`)
+  await dialog.getByLabel('Contraseña', { exact: true }).fill('no-es-esta')
+  await dialog.getByRole('button', { name: 'Entrar y guardar' }).click()
+  await expect(dialog).toContainText('La contraseña no es correcta.')
+  await dialog.getByLabel('Contraseña', { exact: true }).fill(PASSWORD)
+  await dialog.getByRole('button', { name: 'Entrar y guardar' }).click()
+  await toast(page, 'Guardamos tus cambios')
+  await expect(dialog).toBeHidden()
+  await expect.poll(() => storedName(id)).toBe('E2E Integrante con la sesión vencida')
+  await expect(page).toHaveURL(new RegExp(`/team/${id}$`))
+})
+
+test('signing in again asks for the code of an account with two-step verification', async ({ page, context }) => {
+  const secret = await enrollTotp(QA.editor.email)
+  try {
+    await signIn(page, QA.editor.email)
+    const first = totp(secret)
+    await page.locator('#code').fill(first)
+    await page.getByRole('button', { name: 'Verificar' }).click()
+    await page.waitForURL(/\/dashboard$/)
+    const id = await newMember(page)
+    await page.locator('#cms-name').fill('E2E Integrante con verificación')
+    await autosaved(page)
+
+    await context.clearCookies()
+    await page.locator('#cms-name').fill('E2E Integrante con verificación, de vuelta')
+    const dialog = page.getByRole('dialog')
+    await dialog.getByLabel('Contraseña', { exact: true }).fill(PASSWORD)
+    await dialog.getByRole('button', { name: 'Entrar y guardar' }).click()
+    await expect(dialog.getByRole('button', { name: 'Verificar y guardar' })).toBeVisible()
+    // A code is good once: wait for the authenticator to show the next one.
+    await expect.poll(() => totp(secret), { timeout: 35_000, intervals: [1000] }).not.toBe(first)
+    await dialog.locator('#code').fill(totp(secret))
+    await dialog.getByRole('button', { name: 'Verificar y guardar' }).click()
+    await toast(page, 'Guardamos tus cambios')
+    await expect.poll(() => storedName(id)).toBe('E2E Integrante con verificación, de vuelta')
+  } finally {
+    const { data } = await admin.auth.admin.mfa.listFactors({ userId: QA.editor.id })
+    for (const factor of data?.factors ?? []) await admin.auth.admin.mfa.deleteFactor({ userId: QA.editor.id, id: factor.id })
+  }
 })
 
 test('Duplicate saves the pending edits first and stays on the editor when a field could not be saved', async ({ page }) => {

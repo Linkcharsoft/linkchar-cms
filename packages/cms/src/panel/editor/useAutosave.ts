@@ -2,7 +2,7 @@
 import { useEffect, useRef, useState } from 'react'
 
 // 'partial': saved, except a part the server reported back (a URL another document has).
-export type AutosaveOutcomeType = 'saved' | 'partial' | 'invalid' | 'conflict' | 'trashed' | 'error'
+export type AutosaveOutcomeType = 'saved' | 'partial' | 'invalid' | 'conflict' | 'trashed' | 'signedOut' | 'error'
 
 export type AutosaveStatusType = 'idle' | 'pending' | 'saving' | AutosaveOutcomeType
 

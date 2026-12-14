@@ -17,9 +17,12 @@ import type { MfaDeviceType } from '../../../core/roles'
 interface Props {
   devices: MfaDeviceType[]
   next?: string
+  submitLabel?: string
+  // Stays on the screen instead of going to the panel: the editor signing in again keeps what was typed.
+  onVerified?: () => void
 }
 
-const MfaChallengeForm = ({ devices, next }: Props) => {
+const MfaChallengeForm = ({ devices, next, submitLabel, onVerified }: Props) => {
   const { t } = useT()
   const { actions, config } = useCms()
   const supabase = useBrowserSupabase()
@@ -44,6 +47,7 @@ const MfaChallengeForm = ({ devices, next }: Props) => {
         return setSubmitError(error.code === 'over_request_rate_limit' ? t('auth.mfa.rateLimit') : t('auth.mfa.wrongCode'))
       }
       const result = await actions.completeSecondFactor()
+      if (onVerified) return onVerified()
       // Full load: the client router cache still holds the redirects it got while the session was aal1.
       if (result.redirectTo) {
         setNavigating(true)
@@ -87,7 +91,7 @@ const MfaChallengeForm = ({ devices, next }: Props) => {
         </InputContainer>
 
         <CustomButton type='submit' className='DashboardAuthLayout__Submit' loading={formik.isSubmitting || navigating}>
-          {t('auth.mfa.submit')}
+          {submitLabel ?? t('auth.mfa.submit')}
         </CustomButton>
       </form>
     </>

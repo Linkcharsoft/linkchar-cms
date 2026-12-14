@@ -61,4 +61,5 @@ export const enrollTotp = async (email: string) => {
   const { data: challenge } = await client.auth.mfa.challenge({ factorId: factor.id })
   const { error: verifyError } = await client.auth.mfa.verify({ factorId: factor.id, challengeId: challenge!.id, code: totp(factor.totp.secret) })
   if (verifyError) throw verifyError
+  return factor.totp.secret
 }

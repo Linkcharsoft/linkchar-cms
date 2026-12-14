@@ -17,7 +17,7 @@ export const panelLayout = (cms: CmsServerType) => {
       <DashboardLayout
         groups={buildPanelNav(cms.config, profile.role)}
         brand={{ name, icon, footer: footer ? resolveText(footer, ctx) : undefined }}
-        user={{ name: profile.name || user.email || ctx.translator.t('shell.someone'), role: profile.role, canPublish: canPublish(profile), avatar: profile.avatar, seenTours: profile.seen_tours }}
+        user={{ id: user.id, email: user.email ?? '', name: profile.name || user.email || ctx.translator.t('shell.someone'), role: profile.role, canPublish: canPublish(profile), avatar: profile.avatar, seenTours: profile.seen_tours }}
         latestPublish={latestPublish}
         pendingCounts={pendingCounts}
       >

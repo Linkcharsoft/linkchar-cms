@@ -12,6 +12,9 @@ export interface ConfirmActionOptionsType {
   message: ReactNode
   acceptLabel: string
   tone?: 'primary' | 'danger'
+  // Instead of "Cancelar"; primary when going back is the way out (sign in again before leaving).
+  rejectLabel?: string
+  rejectVariant?: 'primary' | 'secondary'
   // A message that grows with the data can scroll on a phone: its region takes the focus for the keyboard.
   scrollable?: boolean
   accept: () => void | Promise<void>
@@ -22,7 +25,7 @@ export interface ConfirmActionOptionsType {
 export const useConfirm = () => {
   const { t } = useT()
 
-  return ({ header, message, acceptLabel, tone = 'primary', scrollable = false, accept, reject }: ConfirmActionOptionsType) => confirmDialog({
+  return ({ header, message, acceptLabel, tone = 'primary', rejectLabel, rejectVariant = 'secondary', scrollable = false, accept, reject }: ConfirmActionOptionsType) => confirmDialog({
     header,
     message,
     pt: scrollable ? { content: { tabIndex: 0, className: FOCUS_VISIBLE_RING_INSET } } : undefined,
@@ -30,8 +33,8 @@ export const useConfirm = () => {
     reject,
     footer: options => (
       <DialogFooter>
-        <CustomButton type='button' variant='secondary' onClick={options.reject}>
-          {t('ui.cancel')}
+        <CustomButton type='button' variant={rejectVariant} onClick={options.reject}>
+          {rejectLabel ?? t('ui.cancel')}
         </CustomButton>
         <CustomButton type='button' variant={tone} onClick={options.accept}>
           {acceptLabel}
