@@ -89,7 +89,7 @@ test.describe('page editor', () => {
     await page.getByRole('menuitem', { name: 'Vista previa' }).click()
     const pane = page.locator('.PreviewPane')
     await expect(pane).toBeInViewport()
-    expect(await page.locator('form[data-tour=form] + .PreviewPane').count()).toBe(1)
+    expect(await page.locator('form[data-tour=form] ~ .PreviewPane').count()).toBe(1)
   })
 
   test('a list keeps an item error after adding another and collapses from its legend', async ({ page }) => {
