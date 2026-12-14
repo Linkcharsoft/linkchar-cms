@@ -132,12 +132,26 @@ describe('validateContent', () => {
     expect((await validateContent(config, media, { cover: null, photos: [], pdf: null }, { mode: 'draft' })).errors).toBeNull()
     expect((await validateContent(config, media, { cover: null, photos: [id()], pdf: null }, { mode: 'publish' })).errors).toMatchObject({
       'cover.es': 'Este campo es obligatorio',
-      'photos.es': 'Elegí al menos 2 imágenes'
+      'photos.es': 'Agregá imágenes: el mínimo es 2'
     })
     expect((await validateContent(config, media, { cover: 'x', photos: [id(), id(), id(), id()], pdf: 'y' }, { mode: 'draft' })).errors).toMatchObject({
       'cover.es': 'Elegí otro archivo',
-      'photos.es': 'Podés elegir hasta 3 imágenes',
+      'photos.es': 'Quitá imágenes: el máximo es 3',
       'pdf.es': 'Elegí otro archivo'
+    })
+  })
+
+  it('words the maximum of galleries and blocks so a limit of one reads right', async () => {
+    const one = {
+      photos: gallery({ label: 'Fotos', max: 1 }),
+      content: blocks({ label: 'Contenido', max: 1 }, { texto: block('Texto', { body: text({ label: 'Texto' }) }) })
+    }
+    const id = () => crypto.randomUUID()
+    const two = [{ _key: 'b1', _type: 'texto', body: { es: 'Uno' } }, { _key: 'b2', _type: 'texto', body: { es: 'Dos' } }]
+
+    expect((await validateContent(config, one, { photos: [id(), id()], content: two }, { mode: 'draft' })).errors).toMatchObject({
+      'photos.es': 'Quitá imágenes: el máximo es 1',
+      content: 'Borrá bloques: el máximo es 1'
     })
   })
 
