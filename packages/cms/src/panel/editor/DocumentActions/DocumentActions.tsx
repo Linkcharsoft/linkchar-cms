@@ -34,16 +34,10 @@ const DocumentActions = ({ entryId, documentId, title, visible = true, canHide =
   const confirm = useConfirm()
   const name = title ? `"${title}"` : t('editor.document.thisContent')
   const [shown, setShown] = useState(visible)
-  const [lastVisible, setLastVisible] = useState(visible)
   const [duplicating, setDuplicating] = useState(false)
   const menuRef = useRef<Menu>(null)
   const editorMenu = useEditorMenu()
   const editorSave = useEditorSave()
-
-  if (visible !== lastVisible) {
-    setLastVisible(visible)
-    setShown(visible)
-  }
 
   const toggleVisibility = async (next: boolean) => {
     setShown(next)

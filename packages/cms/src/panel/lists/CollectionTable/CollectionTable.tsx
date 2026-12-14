@@ -44,14 +44,11 @@ const CollectionTable = ({ entryId, orderable, items, total, page, pageSize, sor
   const pathname = usePathname()
   const searchParams = useSearchParams()
   const notify = useNotify()
-  const [rows, setRows] = useState(items)
-  const [lastItems, setLastItems] = useState(items)
+  // A new order shows at once and gives way to the next list the server sends.
+  const [reorder, setReorder] = useState<{ items: CollectionItemType[], rows: CollectionItemType[] } | null>(null)
+  const rows = reorder?.items === items ? reorder.rows : items
+  const setRows = (next: CollectionItemType[]) => setReorder({ items, rows: next })
   const [saving, setSaving] = useState(false)
-
-  if (items !== lastItems) {
-    setLastItems(items)
-    setRows(items)
-  }
 
   const statusOptions = [
     { label: t('collectionList.allStatuses'), value: ALL },

@@ -1,4 +1,5 @@
 import { cleanup, fireEvent, screen, waitFor } from '@testing-library/react'
+import { useState } from 'react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { renderPanel } from '../../__tests__/render'
 import CollectionTable from '../CollectionTable/CollectionTable'
@@ -47,6 +48,25 @@ describe('CollectionTable', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Subir Carla' }))
     expect(titles()).toEqual(['Ana', 'Carla', 'Bruno'])
     await waitFor(() => expect(titles()).toEqual(['Ana', 'Bruno', 'Carla']))
+  })
+
+  it('shows the list the server sends next over its own new order', async () => {
+    const reorderCollection = vi.fn(async (): Promise<ActionResultType> => ({ ok: true }))
+    const Refreshed = () => {
+      const [list, setList] = useState(items)
+      return (
+        <>
+          <button type='button' onClick={() => setList([item(3, 'Carla'), item(1, 'Ana'), item(2, 'Bruno')])}>refresh</button>
+          <CollectionTable entryId='team' orderable items={list} total={3} page={1} pageSize={100} sort='manual' search='' status={null} />
+        </>
+      )
+    }
+    renderPanel(<Refreshed />, { actions: { reorderCollection } as never })
+    fireEvent.click(screen.getByRole('button', { name: 'Bajar Ana' }))
+    await waitFor(() => expect(reorderCollection).toHaveBeenCalled())
+    expect(titles()).toEqual(['Bruno', 'Ana', 'Carla'])
+    fireEvent.click(screen.getByRole('button', { name: 'refresh' }))
+    expect(titles()).toEqual(['Carla', 'Ana', 'Bruno'])
   })
 
   it('explains why there is no handle while the list is filtered, and offers the way back', () => {
