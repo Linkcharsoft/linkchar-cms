@@ -1,4 +1,5 @@
 import './DashboardLayout.sass'
+import { ViewerProvider } from '../../client/viewer'
 import DashboardHeader from '../DashboardHeader/DashboardHeader'
 import DashboardSidebar from '../DashboardSidebar/DashboardSidebar'
 import type { RoleType } from '../../../core/roles'
@@ -9,28 +10,30 @@ import type { ReactNode } from 'react'
 interface Props {
   groups: NavGroupType[]
   brand: { name: string, icon?: string, footer?: string }
-  user: { name: string, role: RoleType, avatar: string | null, seenTours: string[] }
+  user: { name: string, role: RoleType, canPublish: boolean, avatar: string | null, seenTours: string[] }
   latestPublish: PublishRecordType | null
   pendingCounts: PendingCountsType
   children: ReactNode
 }
 
 const DashboardLayout = ({ groups, brand, user, latestPublish, pendingCounts, children }: Props) => (
-  <div className='DashboardLayout'>
-    <DashboardSidebar groups={groups} brand={brand} />
+  <ViewerProvider viewer={{ role: user.role, canPublish: user.canPublish }}>
+    <div className='DashboardLayout'>
+      <DashboardSidebar groups={groups} brand={brand} />
 
-    <div className='DashboardLayout__Content'>
-      <DashboardHeader
-        name={user.name}
-        role={user.role}
-        avatar={user.avatar}
-        seenTours={user.seenTours}
-        latestPublish={latestPublish}
-        pendingCounts={pendingCounts}
-      />
-      { children }
+      <div className='DashboardLayout__Content'>
+        <DashboardHeader
+          name={user.name}
+          role={user.role}
+          avatar={user.avatar}
+          seenTours={user.seenTours}
+          latestPublish={latestPublish}
+          pendingCounts={pendingCounts}
+        />
+        { children }
+      </div>
     </div>
-  </div>
+  </ViewerProvider>
 )
 
 export default DashboardLayout

@@ -1,4 +1,5 @@
 import { textContext } from '../../core/config'
+import { canPublish } from '../../core/roles'
 import { resolveText } from '../../core/text'
 import DashboardLayout from '../shell/DashboardLayout/DashboardLayout'
 import { buildPanelNav } from '../shell/navigation'
@@ -16,7 +17,7 @@ export const panelLayout = (cms: CmsServerType) => {
       <DashboardLayout
         groups={buildPanelNav(cms.config, profile.role)}
         brand={{ name, icon, footer: footer ? resolveText(footer, ctx) : undefined }}
-        user={{ name: profile.name || user.email || ctx.translator.t('shell.someone'), role: profile.role, avatar: profile.avatar, seenTours: profile.seen_tours }}
+        user={{ name: profile.name || user.email || ctx.translator.t('shell.someone'), role: profile.role, canPublish: canPublish(profile), avatar: profile.avatar, seenTours: profile.seen_tours }}
         latestPublish={latestPublish}
         pendingCounts={pendingCounts}
       >
