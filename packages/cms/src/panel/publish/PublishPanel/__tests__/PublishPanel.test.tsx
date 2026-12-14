@@ -2,6 +2,7 @@ import { cleanup, fireEvent, screen, waitFor } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { renderPanel } from '../../../__tests__/render'
 import PublishPanel from '../PublishPanel'
+import type { ReplacedMediaType } from '../../../../server/media'
 import type { PendingChangeType, PublishRecordType } from '../../../../server/publish'
 
 vi.mock('next/navigation', () => ({ useRouter: () => ({ refresh: vi.fn(), push: vi.fn() }) }))
@@ -52,6 +53,17 @@ const record: PublishRecordType = {
   retryOf: null,
   simulated: false,
   items: [{ id: 'a', title: null, action: 'publish' }]
+}
+
+const replacedFile: ReplacedMediaType = {
+  id: 'm6',
+  filename: 'obra-06-v2.jpg',
+  mime: 'image/webp',
+  url: 'http://127.0.0.1:54421/obra.webp',
+  posterUrl: null,
+  places: ['Casa Patio', 'Inicio', 'Loft', 'Estudio'],
+  replacedAt: '2026-12-14T13:20:00Z',
+  replacedBy: 'Ana'
 }
 
 afterEach(cleanup)
@@ -232,5 +244,31 @@ describe('PublishPanel', () => {
     renderPanel(<PublishPanel changes={[]} history={[{ ...simulated, simulated: false }]} circuit='confirmed' />)
     expect(screen.queryByText('Prueba')).toBeNull()
     expect(screen.queryByText(/Todavía no recibimos ninguna confirmación/)).toBeNull()
+  })
+
+  it('lists replaced files without checkboxes and lets them go out on their own', async () => {
+    const publishChanges = vi.fn(async () => ({ ok: true as const, published: 0, removed: 0, buildStatus: 'building' as const }))
+    renderPanel(<PublishPanel changes={[]} replaced={[replacedFile]} history={[]} />, { actions: { publishChanges } as never })
+    expect(screen.getByText('Archivos reemplazados')).toBeTruthy()
+    expect(screen.getByText(/salen con la próxima publicación/)).toBeTruthy()
+    expect(screen.getByText(/^Se usa en Casa Patio, Inicio y 2 más · Ana · /)).toBeTruthy()
+    expect(screen.queryAllByRole('checkbox')).toHaveLength(0)
+    expect(screen.queryByText('Marcá al menos un cambio para publicar.')).toBeNull()
+
+    fireEvent.click(screen.getByRole('button', { name: /Publicar cambios \(1\)/ }))
+    await waitFor(() => expect(publishChanges).toHaveBeenCalledWith({ publish: [], remove: [] }))
+  })
+
+  it('counts replaced files on top of the ticked changes', () => {
+    renderPanel(<PublishPanel changes={[change({ id: 'a', title: 'Casa' })]} replaced={[replacedFile]} history={[]} />)
+    expect(screen.getByRole('button', { name: /Publicar cambios \(2\)/ })).toBeTruthy()
+    fireEvent.click(screen.getByLabelText('Incluir "Casa" en esta publicación'))
+    expect(screen.getByRole('button', { name: /Publicar cambios \(1\)/ }).hasAttribute('disabled')).toBe(false)
+  })
+
+  it('names the replaced files of a publish in its history', () => {
+    renderPanel(<PublishPanel changes={[]} history={[{ ...record, buildStatus: 'success', errorCode: null, errorDetail: null, published: 0, items: [], replaced: [{ id: 'm6', name: 'obra-06-v2.jpg' }] }]} />)
+    expect(screen.getByText('1 archivo reemplazado')).toBeTruthy()
+    expect(screen.queryByText(/0 contenidos/)).toBeNull()
   })
 })

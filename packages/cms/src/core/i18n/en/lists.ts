@@ -67,8 +67,11 @@ const lists = {
     groups: {
       new: 'New on the site',
       changed: 'With changes',
-      removed: 'Removed from the site'
+      removed: 'Removed from the site',
+      replaced: 'Replaced files'
     },
+    replacedNote: 'they go live with the next publish',
+    usedIn: 'Used in {places}',
     sectionsChanged: 'Changed: {sections}',
     urlChange: 'The URL changes from {from} to {to}. Old links will redirect to the new one.',
     problems: 'Not published until these are filled in: {fields}.',
@@ -78,6 +81,7 @@ const lists = {
     confirm: {
       publishes: 'To be published:',
       removes: 'To be removed from the site:',
+      replaces: 'Replaced files:',
       item: '{title} ({entry})',
       more: 'and {count} more',
       accept: 'Publish'
@@ -91,6 +95,8 @@ const lists = {
     published: { one: '{count} published', other: '{count} published' },
     removed: { one: '{count} removed from the site', other: '{count} removed from the site' },
     removedItem: 'Removed: {title}',
+    replaced: { one: '{count} file replaced', other: '{count} files replaced' },
+    replacedItem: 'File replaced: {name}',
     errorReason: 'Reason: {reason}',
     errorDetail: 'For support: {detail}',
     retry: 'Retry',

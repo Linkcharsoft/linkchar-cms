@@ -14,9 +14,10 @@ export const overviewRoute = (cms: CmsServerType) => {
   const Page = async ({ searchParams }: Props) => {
     await cms.queries.requireRole()
     const { error } = await searchParams
-    const [drafts, changes, latest, pages, stale] = await Promise.all([
+    const [drafts, changes, replaced, latest, pages, stale] = await Promise.all([
       cms.queries.getRecentDrafts(),
       cms.queries.getPendingChanges(),
+      cms.queries.getReplacedMedia(),
       cms.queries.getLatestPublish(),
       cms.queries.listPages(),
       cms.queries.getStaleDrafts()
@@ -25,7 +26,7 @@ export const overviewRoute = (cms: CmsServerType) => {
     return (
       <OverviewPage
         drafts={drafts}
-        pendingCount={changes.filter(change => change.action === 'unpublish' || change.problems.length === 0).length}
+        pendingCount={changes.filter(change => change.action === 'unpublish' || change.problems.length === 0).length + replaced.length}
         latest={latest}
         pages={pages}
         alerts={overviewAlerts(cms.config, latest, changes, Date.now(), stale)}

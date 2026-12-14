@@ -17,7 +17,12 @@ export const publishRoute = (cms: CmsServerType) => {
 
   const Page = async ({ searchParams }: Props) => {
     const [{ profile }, { doc }] = await Promise.all([cms.queries.requireRole(), searchParams])
-    const [changes, history, circuit] = await Promise.all([cms.queries.getPendingChanges(), cms.queries.getPublishHistory(), cms.queries.getPublishCircuit()])
+    const [changes, replaced, history, circuit] = await Promise.all([
+      cms.queries.getPendingChanges(),
+      cms.queries.getReplacedMedia(),
+      cms.queries.getPublishHistory(),
+      cms.queries.getPublishCircuit()
+    ])
 
     return (
       <main id='main' className='flex-1'>
@@ -25,6 +30,7 @@ export const publishRoute = (cms: CmsServerType) => {
           <DashboardPageHeader title={canPublish(profile) ? t('publishPanel.title') : t('publishPanel.titleNoPublish')} subtitle={t('publishPanel.subtitle')} />
           <PublishPanel
             changes={changes}
+            replaced={replaced}
             history={history}
             circuit={circuit}
             highlight={typeof doc === 'string' ? doc : undefined}

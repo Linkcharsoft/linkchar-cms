@@ -44,6 +44,24 @@
   &__GroupTitle
     @apply cms-text-semibold-14 text-cms-ink-700
 
+  &__GroupNote
+    @apply cms-text-regular-14 text-cms-ink-600
+
+  &__Thumb
+    position: relative
+    display: flex
+    flex-shrink: 0
+    align-items: center
+    justify-content: center
+    width: 40px
+    height: 40px
+    overflow: hidden
+    border-radius: 8px
+    @apply bg-cms-primary-50 text-cms-primary
+
+  &__ThumbImage
+    object-fit: cover
+
   &__GroupActions
     display: flex
     gap: 4px

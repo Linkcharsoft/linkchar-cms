@@ -64,8 +64,11 @@ const lists = {
     groups: {
       new: 'Nuevos en el sitio',
       changed: 'Con cambios',
-      removed: 'Se quitan del sitio'
+      removed: 'Se quitan del sitio',
+      replaced: 'Archivos reemplazados'
     },
+    replacedNote: 'salen con la próxima publicación',
+    usedIn: 'Se usa en {places}',
     sectionsChanged: 'Cambió: {sections}',
     urlChange: 'La URL cambia de {from} a {to}. Los links viejos van a redirigir a la nueva.',
     problems: 'No se publica hasta completar: {fields}.',
@@ -75,6 +78,7 @@ const lists = {
     confirm: {
       publishes: 'Se publica:',
       removes: 'Se quita del sitio:',
+      replaces: 'Archivos reemplazados:',
       item: '{title} ({entry})',
       more: 'y {count} más',
       accept: 'Publicar'
@@ -88,6 +92,8 @@ const lists = {
     published: { one: '{count} publicado', other: '{count} publicados' },
     removed: { one: '{count} quitado del sitio', other: '{count} quitados del sitio' },
     removedItem: 'Quitado: {title}',
+    replaced: { one: '{count} archivo reemplazado', other: '{count} archivos reemplazados' },
+    replacedItem: 'Archivo reemplazado: {name}',
     errorReason: 'Motivo: {reason}',
     errorDetail: 'Para soporte: {detail}',
     retry: 'Reintentar',
