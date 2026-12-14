@@ -41,8 +41,11 @@ const visibleAnchor = (anchor: string) => {
 // driver.js skips a step whose element resolves to nothing, but types the resolver as always returning one.
 const resolver = (anchor: string) => () => visibleAnchor(anchor) as Element
 
-const toSteps = (tour: TourType): DriveStep[] => tour.steps.map(step => ({
-  ...(step.anchor ? { element: resolver(step.anchor) } : {}),
+// Only an anchor still loading is worth the wait: one the layout hides (the sidebar on a phone) is skipped at once.
+const hiddenByLayout = (anchor: string) => document.querySelector(tourAnchor(anchor))?.checkVisibility?.() === false
+
+export const toSteps = (tour: TourType): DriveStep[] => tour.steps.map(step => ({
+  ...(step.anchor ? { element: resolver(step.anchor), ...(hiddenByLayout(step.anchor) ? { waitForElement: 0 } : {}) } : {}),
   popover: { title: step.title, description: step.description, side: step.side, align: step.align }
 }))
 
