@@ -110,7 +110,7 @@ const ChangeItem = ({ change, highlighted, conflicted, warnings, checked, select
         </p>
       ))}
       {missing.length > 0 && (
-        <p id={`${blockers}-missing`} className='PublishPanel__Problem'>
+        <p id={`${blockers}-missing`} className='PublishPanel__Problem PublishPanel__Problem--Missing'>
           <i className='pi pi-exclamation-triangle' aria-hidden='true' />
           <span>
             {fillTemplate(t('publishPanel.problems', { fields: '{fields}' }), {
