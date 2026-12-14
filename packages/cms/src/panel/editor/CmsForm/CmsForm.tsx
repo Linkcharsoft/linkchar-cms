@@ -184,6 +184,8 @@ const CmsForm = ({
     switch (result.status) {
       case 'saved': {
         document.current = { id: result.id, revision: result.revision }
+        // The history and publishing need the new document's id and status, which come from the server.
+        if (isNew) router.refresh()
         const rebased = rebase(latestValues.current, base.current, result.data, keys)
         base.current = rebased.base
         // A slug the server replaced is taken unless the editor typed over it meanwhile.
