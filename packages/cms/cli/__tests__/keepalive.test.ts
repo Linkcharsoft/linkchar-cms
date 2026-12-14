@@ -56,6 +56,12 @@ describe('syncKeepalive', () => {
     expect(await readFile(join(root, KEEPALIVE_FILE), 'utf8')).toBe('name: mine\n')
   })
 
+  it('takes a workflow git checked out with CRLF line ends as the same', async () => {
+    await mkdir(dirname(join(root, KEEPALIVE_FILE)), { recursive: true })
+    await writeFile(join(root, KEEPALIVE_FILE), keepaliveWorkflow().replace(/\n/g, '\r\n'))
+    expect(await syncKeepalive({ root, write: false })).toEqual({ file: KEEPALIVE_FILE, status: 'same', problems: [] })
+  })
+
   it('reports without writing when asked to check', async () => {
     expect(await syncKeepalive({ root, write: false })).toEqual({ file: KEEPALIVE_FILE, status: 'added', problems: [] })
     expect(existsSync(join(root, KEEPALIVE_FILE))).toBe(false)
