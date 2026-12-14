@@ -166,6 +166,7 @@ const MediaLibrary = ({
           type='button'
           variant='secondary'
           aria-pressed={!!query.trash}
+          data-tour='media-trash'
           onClick={() => update({ trash: !query.trash })}
         >
           <i className='pi pi-trash' aria-hidden='true' />

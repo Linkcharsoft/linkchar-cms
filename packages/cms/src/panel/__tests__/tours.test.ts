@@ -65,6 +65,12 @@ describe('guided tours', () => {
     expect(tour('document').path).toBeNull()
   })
 
+  it('point the Media steps at the trash button and the first missing alt text, or the grid when none is missing', () => {
+    const media = tour('media')
+    expect(media.steps.map(item => item.anchor)).toEqual(['media-upload', 'media-alt', 'media-toolbar', 'media-trash'])
+    expect(media.steps[1].fallback?.anchor).toBe('media-grid')
+  })
+
   it('name menu places and routes through the navigation, never by hand', () => {
     const source = readFileSync(join(process.cwd(), 'src/panel/tours/tours.ts'), 'utf8')
     expect(source).not.toContain('›')
