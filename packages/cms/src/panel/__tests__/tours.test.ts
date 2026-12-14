@@ -20,6 +20,14 @@ describe('guided tours', () => {
     expect(publishStep(buildTours(cmsConfig, { canPublish: false }))?.description).toBe('Acá ves qué cambios esperan y qué les falta. Los publica un administrador; el sitio se actualiza en unos 5 minutos.')
   })
 
+  it('point the preview and history steps at the editor\'s "⋯" when a phone folds them into it', () => {
+    const folded = (id: string) => tour(id).steps.filter(step => step.anchor === 'preview' || step.anchor === 'history')
+    for (const id of ['page-editor', 'site', 'document']) {
+      expect(folded(id).length).toBeGreaterThan(0)
+      expect(folded(id).every(step => step.fallback?.anchor === 'editor-more')).toBe(true)
+    }
+  })
+
   it('count only the steps the screen shows', () => {
     expect(tourProgress([true, false, true, true], 0)).toEqual({ current: 1, total: 3 })
     expect(tourProgress([true, false, true, true], 2)).toEqual({ current: 2, total: 3 })

@@ -9,9 +9,12 @@
   &__Bar
     top: var(--cms-header-height, 0px)
     padding: 12px 0
+
+    @media (max-width: 639px)
+      padding-top: 8px
     @apply bg-cms-neutral-50 border-b border-cms-border md:sticky md:z-20
 
-  &__Header
+  &__Header.DashboardPageHeader
     margin-bottom: 0
 
     .DashboardPageHeader__Title
@@ -22,6 +25,74 @@
 
       @media (min-width: 768px)
         -webkit-line-clamp: 1
+
+    // Phone: title; status and save; language and visibility; the main action and "⋯" (spec D-38).
+    @media (max-width: 639px)
+      &.DashboardPageHeader
+        justify-content: flex-start
+        gap: 0 8px
+
+      &::before, &::after
+        content: ''
+        flex-basis: 100%
+
+      &::before
+        order: 4
+
+      &::after
+        order: 8
+
+      .DashboardPageHeader__Text, .DashboardPageHeader__Meta, .DashboardPageHeader__Actions, .DocumentActions
+        display: contents
+
+      &.DashboardPageHeader .DashboardPageHeader__Title
+        order: 1
+        flex-basis: 100%
+        @apply cms-text-bold-20
+
+      [data-pc-name="tag"]
+        order: 2
+
+      .AutosaveStatus
+        order: 3
+
+      .CmsForm__Locale
+        order: 5
+        flex: 0 1 auto
+        min-width: 0
+        margin-top: 6px
+
+        [data-pc-section="input"]
+          padding-right: 0
+
+        [data-pc-section="trigger"]
+          width: 32px
+
+      .DocumentActions__Visibility
+        order: 6
+        margin-top: 6px
+        padding: 0
+
+      .CmsForm__Primary
+        order: 9
+        flex: 1 1 auto
+        margin-top: 6px
+
+      .EditorMoreMenu
+        order: 10
+        margin-top: 6px
+
+      &:not(:has(.CmsForm__Primary)) .EditorMoreMenu
+        order: 7
+        margin-left: auto
+
+      // Next to the language and the visibility switch it doesn't fit at 375 px.
+      &:not(:has(.CmsForm__Primary)):has(.DocumentActions__Visibility) .EditorMoreMenu
+        order: 3
+        margin-top: 0
+
+      .CmsForm__Wide, .DocumentActions__Wide, .VersionHistory__Open
+        display: none
 
   &__Split
     display: flex

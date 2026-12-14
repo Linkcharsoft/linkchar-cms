@@ -8,6 +8,7 @@ import { useCms, usePaths, useT, useTextContext } from '../../client/context'
 import { useConfirm } from '../../primitives/ConfirmAction/ConfirmAction'
 import CustomButton from '../../primitives/CustomButton/CustomButton'
 import { useNotify } from '../../providers/notify'
+import EditorMoreMenu, { useEditorMenu } from '../EditorMoreMenu/EditorMoreMenu'
 import type { Route } from 'next'
 
 interface Props {
@@ -34,6 +35,7 @@ const DocumentActions = ({ entryId, documentId, title, visible = true, canHide =
   const [lastVisible, setLastVisible] = useState(visible)
   const [duplicating, setDuplicating] = useState(false)
   const menuRef = useRef<Menu>(null)
+  const editorMenu = useEditorMenu()
 
   if (visible !== lastVisible) {
     setLastVisible(visible)
@@ -162,14 +164,23 @@ const DocumentActions = ({ entryId, documentId, title, visible = true, canHide =
           <label htmlFor={`${documentId}-visible`} className='DocumentActions__Label'>{t('editor.document.showOnSite')}</label>
         </div>
       )}
-      <CustomButton type='button' variant='secondary' size='sm' loading={duplicating} onClick={duplicate}>
+      <CustomButton type='button' variant='secondary' size='sm' className='DocumentActions__Wide' loading={duplicating} onClick={duplicate}>
         <i className='pi pi-copy' aria-hidden='true' />
         {t('editor.document.duplicate')}
       </CustomButton>
-      <CustomButton type='button' variant='danger-ghost' size='sm' onClick={askTrash}>
+      <CustomButton type='button' variant='danger-ghost' size='sm' className='DocumentActions__Wide' onClick={askTrash}>
         <i className='pi pi-trash' aria-hidden='true' />
         {t('editor.document.trash')}
       </CustomButton>
+      {editorMenu && (
+        <EditorMoreMenu
+          items={[
+            ...editorMenu,
+            { label: t('editor.document.duplicate'), icon: 'pi pi-copy', disabled: duplicating, command: () => void duplicate() },
+            { label: t('editor.document.trashHeader'), icon: 'pi pi-trash', className: 'CmsMenuDanger', command: () => void askTrash() }
+          ]}
+        />
+      )}
     </div>
   )
 }

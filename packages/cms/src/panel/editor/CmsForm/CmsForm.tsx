@@ -33,6 +33,7 @@ import { useNotify } from '../../providers/notify'
 import AutosaveStatus from '../AutosaveStatus/AutosaveStatus'
 import CmsFields from '../CmsFields/CmsFields'
 import ConflictDialog from '../ConflictDialog/ConflictDialog'
+import EditorMoreMenu, { EditorMenuContext } from '../EditorMoreMenu/EditorMoreMenu'
 import PageFields from '../PageFields/PageFields'
 import PreviewPane from '../PreviewPane/PreviewPane'
 import useAutosave from '../useAutosave'
@@ -42,9 +43,11 @@ import type { ContentErrorsType } from '../../../core/validation'
 import type { ReplaceDraftResultType } from '../../../server/versions'
 import type { RevealType } from '../../fields/formFocusContext'
 import type { MediaRegistryType, ResolvedReferencesType } from '../../fields/referencesContext'
+import type { VersionHistoryHandleType } from '../../history/VersionHistory/VersionHistory'
 import type { AutosaveOutcomeType } from '../useAutosave'
 import type { FormikErrors, FormikTouched } from 'formik'
 import type { Route } from 'next'
+import type { MenuItem } from 'primereact/menuitem'
 import type { ReactNode } from 'react'
 
 type DataRecord = Record<string, unknown>
@@ -126,6 +129,7 @@ const CmsForm = ({
   })
 
   const bar = useRef<HTMLDivElement>(null)
+  const history = useRef<VersionHistoryHandleType>(null)
   // The outline and the preview pane stick under the bar, whose height follows the title and the actions.
   useEffect(() => {
     const element = bar.current
@@ -334,6 +338,17 @@ const CmsForm = ({
   const previewPath = entryPath(config, entry.previewPath ? { kind: 'singleton', path: entry.previewPath } : entry, { locale, slug: slugsOf(config, entry, formik.values)[locale] })
   const showActions = toolbar || documentId || entry.path || entry.previewPath
   const showPreview = previewOpen && !!previewPath
+  const hasPreview = !!(entry.path || entry.previewPath)
+  const hasChanges = shownStatus === 'new' || shownStatus === 'changed' || shownStatus === 'unpublishing'
+  const menuItems: MenuItem[] = [
+    ...(hasPreview ? [{
+      label: showPreview ? t('editor.closePreview') : t('editor.preview'),
+      icon: 'pi pi-eye',
+      disabled: !previewPath,
+      command: () => setPreviewOpen(open => !open)
+    }] : []),
+    ...(documentId ? [{ label: t('editor.history.open'), icon: 'pi pi-history', command: () => history.current?.open() }] : [])
+  ]
 
   return (
     <FormikProvider value={formik}>
@@ -365,11 +380,12 @@ const CmsForm = ({
             )}
             actions={showActions && (
               <>
-                {(entry.path || entry.previewPath) && (
+                {hasPreview && (
                   <CustomButton
                     type='button'
                     variant={previewOpen ? 'primary' : 'secondary'}
                     size='sm'
+                    className='CmsForm__Wide'
                     aria-pressed={previewOpen}
                     data-tour='preview'
                     disabled={!previewPath}
@@ -382,6 +398,7 @@ const CmsForm = ({
                 )}
                 {documentId && (
                   <VersionHistory
+                    ref={history}
                     entryId={entryId}
                     documentId={documentId}
                     canDiscard={shownStatus === 'changed'}
@@ -390,19 +407,22 @@ const CmsForm = ({
                     flush={autosave.flush}
                   />
                 )}
-                {documentId && (shownStatus === 'new' || shownStatus === 'changed' || shownStatus === 'unpublishing') && canPublish && (
-                  <CustomButton type='button' size='sm' onClick={reviewAndPublish}>
+                {documentId && shownStatus && canPublish && (
+                  // Kept in place with nothing to publish, so the header doesn't jump at the first edit.
+                  <CustomButton type='button' size='sm' className='CmsForm__Primary' disabled={!hasChanges} onClick={reviewAndPublish}>
                     <i className='pi pi-send' aria-hidden='true' />
-                    {t('editor.reviewAndPublish')}
+                    {hasChanges ? t('editor.reviewAndPublish') : t('editor.noChangesToPublish')}
                   </CustomButton>
                 )}
                 {!canPublish && listed.length > 0 && (
-                  <CustomButton type='button' size='sm' variant='secondary' onClick={() => showField(listed[0][1].field, listed[0][1].locale)}>
+                  <CustomButton type='button' size='sm' variant='secondary' className='CmsForm__Primary' onClick={() => showField(listed[0][1].field, listed[0][1].locale)}>
                     <i className='pi pi-exclamation-circle' aria-hidden='true' />
                     {t('editor.seeMissing')}
                   </CustomButton>
                 )}
-                {toolbar}
+                {toolbar
+                  ? <EditorMenuContext.Provider value={menuItems}>{toolbar}</EditorMenuContext.Provider>
+                  : <EditorMoreMenu items={menuItems} />}
               </>
             )}
           />

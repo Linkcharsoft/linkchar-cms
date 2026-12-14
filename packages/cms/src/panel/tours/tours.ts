@@ -87,6 +87,8 @@ export const buildTours = (config: CmsConfigType, { canPublish = true }: { canPu
   const listOf = (values: string[]) => new Intl.ListFormat(locale, { type: 'conjunction' }).format(values)
   const step = (key: StepKeyType, anchor?: string, placement: PlacementType = BELOW): TourStepType =>
     ({ ...(anchor ? { anchor, ...placement } : {}), title: translate(`tours.${key}.title`), description: translate(`tours.${key}.description`) })
+  // Preview and history fold into the editor's "⋯" menu on a phone.
+  const phoneMenu = (tourStep: TourStepType): TourStepType => ({ ...tourStep, fallback: { anchor: 'editor-more', ...BELOW_END } })
 
   const pages = entries.filter((pair): pair is [string, PageEntry] => pair[1].kind === 'page')
   const singletons = entries.filter(([, entry]) => entry.kind === 'singleton')
@@ -164,8 +166,8 @@ export const buildTours = (config: CmsConfigType, { canPublish = true }: { canPu
         step('pageEditor.form', 'section'),
         step('pageEditor.autosave', 'autosave'),
         step('pageEditor.missing', 'missing'),
-        step('pageEditor.preview', 'preview', BELOW_END),
-        step('pageEditor.history', 'history', BELOW_END),
+        phoneMenu(step('pageEditor.preview', 'preview', BELOW_END)),
+        phoneMenu(step('pageEditor.history', 'history', BELOW_END)),
         step('publish.after', 'publish', BELOW_END)
       ]
     } : null,
@@ -174,7 +176,7 @@ export const buildTours = (config: CmsConfigType, { canPublish = true }: { canPu
       title: t('tours.site.title'),
       path: paths.site(singletons[0][0]),
       matches: depthUnder(paths.site(''), 1),
-      steps: [step('site.form', 'field'), step('site.autosave', 'autosave'), step('site.history', 'history', BELOW_END), step('publish.after', 'publish', BELOW_END)]
+      steps: [step('site.form', 'field'), step('site.autosave', 'autosave'), phoneMenu(step('site.history', 'history', BELOW_END)), step('publish.after', 'publish', BELOW_END)]
     } : null,
     collections.length > 0 ? {
       id: 'document',
@@ -194,8 +196,8 @@ export const buildTours = (config: CmsConfigType, { canPublish = true }: { canPu
           ].join(' ')
         },
         step('document.autosave', 'autosave'),
-        step('document.preview', 'preview', BELOW_END),
-        step('document.history', 'history', BELOW_END)
+        phoneMenu(step('document.preview', 'preview', BELOW_END)),
+        phoneMenu(step('document.history', 'history', BELOW_END))
       ]
     } : null,
     listed.length > 0 ? {

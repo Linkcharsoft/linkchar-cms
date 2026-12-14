@@ -1,7 +1,7 @@
 'use client'
 import './VersionHistory.sass'
 import { Sidebar } from 'primereact/sidebar'
-import { useState } from 'react'
+import { useImperativeHandle, useState } from 'react'
 import { dayOf } from '../../../core/dates'
 import { isHexColor } from '../../../core/kinds/color'
 import { useCms, useFormatDate, useT } from '../../client/context'
@@ -12,6 +12,7 @@ import Loader from '../../primitives/Loader/Loader'
 import Notice from '../../primitives/Notice/Notice'
 import type { FieldDiffType } from '../../../core/diff'
 import type { ReplaceDraftResultType, VersionItemType } from '../../../server/versions'
+import type { Ref } from 'react'
 
 interface Props {
   entryId: string
@@ -23,6 +24,12 @@ interface Props {
   sections?: { key: string, label: string }[]
   // Saves pending edits so the comparison uses the latest draft.
   flush: () => Promise<unknown>
+  // Opens it from the editor's phone menu, where its own button is hidden.
+  ref?: Ref<VersionHistoryHandleType>
+}
+
+export interface VersionHistoryHandleType {
+  open: () => void
 }
 
 interface PreviewType {
@@ -51,7 +58,7 @@ const DiffList = ({ diff }: { diff: FieldDiffType[] }) => {
   )
 }
 
-const VersionHistory = ({ entryId, documentId, canDiscard, replace, sections, flush }: Props) => {
+const VersionHistory = ({ entryId, documentId, canDiscard, replace, sections, flush, ref }: Props) => {
   const { t } = useT()
   const { actions, config } = useCms()
   const confirm = useConfirm()
@@ -82,6 +89,8 @@ const VersionHistory = ({ entryId, documentId, canDiscard, replace, sections, fl
     setPreview(null)
     await load()
   }
+
+  useImperativeHandle(ref, () => ({ open: () => void open() }))
 
   const loadMore = async () => {
     const last = versions?.[versions.length - 1]
@@ -156,7 +165,7 @@ const VersionHistory = ({ entryId, documentId, canDiscard, replace, sections, fl
 
   return (
     <>
-      <CustomButton type='button' variant='secondary' size='sm' onClick={open} data-tour='history'>
+      <CustomButton type='button' variant='secondary' size='sm' className='VersionHistory__Open' onClick={open} data-tour='history'>
         <i className='pi pi-history' aria-hidden='true' />
         {t('editor.history.open')}
       </CustomButton>
