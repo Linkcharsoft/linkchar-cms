@@ -16,11 +16,25 @@ describe('DocumentActions in the editor', () => {
         <DocumentActions entryId='posts' documentId='p1' />
       </EditorMenuContext.Provider>
     )
-    fireEvent.click(screen.getByRole('button', { name: 'Más acciones' }))
+    const [phone] = screen.getAllByRole('button', { name: 'Más acciones' })
+    expect(phone.closest('.EditorMoreMenu--Tablet')).toBeNull()
+    fireEvent.click(phone)
     const items = await screen.findAllByRole('menuitem', { hidden: true })
     expect(items.map(item => item.textContent)).toEqual(['Vista previa', 'Duplicar', 'Mandar a la papelera'])
     fireEvent.click(items[0].querySelector('a') ?? items[0])
     expect(preview).toHaveBeenCalledTimes(1)
+  })
+
+  it('folds only duplicate and trash into the tablet menu, preview and history stay in the bar', async () => {
+    renderPanel(
+      <EditorMenuContext.Provider value={[{ label: 'Vista previa', command: vi.fn() }]}>
+        <DocumentActions entryId='posts' documentId='p1' />
+      </EditorMenuContext.Provider>
+    )
+    const tablet = screen.getAllByRole('button', { name: 'Más acciones' }).find(button => button.closest('.EditorMoreMenu--Tablet'))
+    fireEvent.click(tablet!)
+    const items = await screen.findAllByRole('menuitem', { hidden: true })
+    expect(items.map(item => item.textContent)).toEqual(['Duplicar', 'Mandar a la papelera'])
   })
 
   it('keeps no menu of its own outside the editor', () => {

@@ -10,6 +10,7 @@ import CustomButton from '../../primitives/CustomButton/CustomButton'
 import { useNotify } from '../../providers/notify'
 import EditorMoreMenu, { useEditorMenu } from '../EditorMoreMenu/EditorMoreMenu'
 import type { Route } from 'next'
+import type { MenuItem } from 'primereact/menuitem'
 
 interface Props {
   entryId: string
@@ -156,6 +157,11 @@ const DocumentActions = ({ entryId, documentId, title, visible = true, canHide =
     )
   }
 
+  const documentItems: MenuItem[] = [
+    { label: t('editor.document.duplicate'), icon: 'pi pi-copy', disabled: duplicating, command: () => void duplicate() },
+    { label: t('editor.document.trashHeader'), icon: 'pi pi-trash', className: 'CmsMenuDanger', command: () => void askTrash() }
+  ]
+
   return (
     <div className='DocumentActions'>
       {canHide && (
@@ -172,15 +178,8 @@ const DocumentActions = ({ entryId, documentId, title, visible = true, canHide =
         <i className='pi pi-trash' aria-hidden='true' />
         {t('editor.document.trash')}
       </CustomButton>
-      {editorMenu && (
-        <EditorMoreMenu
-          items={[
-            ...editorMenu,
-            { label: t('editor.document.duplicate'), icon: 'pi pi-copy', disabled: duplicating, command: () => void duplicate() },
-            { label: t('editor.document.trashHeader'), icon: 'pi pi-trash', className: 'CmsMenuDanger', command: () => void askTrash() }
-          ]}
-        />
-      )}
+      {editorMenu && <EditorMoreMenu items={[...editorMenu, ...documentItems]} />}
+      {editorMenu && <EditorMoreMenu tablet items={documentItems} />}
     </div>
   )
 }

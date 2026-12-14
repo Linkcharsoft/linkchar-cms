@@ -13,17 +13,19 @@ export const useEditorMenu = () => useContext(EditorMenuContext)
 
 interface Props {
   items: MenuItem[]
+  // From 640 to 1279 px only the document's own actions fold, so preview and history stay in view.
+  tablet?: boolean
 }
 
 // Below 640 px the editor's secondary actions fold into this one menu.
-const EditorMoreMenu = ({ items }: Props) => {
+const EditorMoreMenu = ({ items, tablet = false }: Props) => {
   const { t } = useT()
   const menuRef = useRef<Menu>(null)
 
   if (items.length === 0) return null
 
   return (
-    <span className='EditorMoreMenu'>
+    <span className={tablet ? 'EditorMoreMenu EditorMoreMenu--Tablet' : 'EditorMoreMenu'}>
       <CustomButton
         type='button'
         variant='secondary'
@@ -32,7 +34,7 @@ const EditorMoreMenu = ({ items }: Props) => {
         icon='pi pi-ellipsis-h'
         aria-label={t('editor.moreActions')}
         aria-haspopup='menu'
-        data-tour='editor-more'
+        data-tour={tablet ? undefined : 'editor-more'}
         onClick={event => menuRef.current?.toggle(event)}
       />
       <Menu popup ref={menuRef} model={items} />
