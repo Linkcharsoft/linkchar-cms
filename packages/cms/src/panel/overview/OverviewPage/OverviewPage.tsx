@@ -7,7 +7,7 @@ import { formatList } from '../../../core/i18n/translator'
 import { publishDisplayStatus } from '../../../core/publish'
 import { useCms, useFormatDate, usePaths, useT, useTextContext } from '../../client/context'
 import CreateDocumentButton from '../../lists/CreateDocumentButton/CreateDocumentButton'
-import { DOCUMENT_SEVERITIES } from '../../lists/documentStatus'
+import DocumentStatusTag from '../../lists/DocumentStatusTag/DocumentStatusTag'
 import CustomButton from '../../primitives/CustomButton/CustomButton'
 import DashboardPageHeader from '../../primitives/DashboardPageHeader/DashboardPageHeader'
 import EmptyState from '../../primitives/EmptyState/EmptyState'
@@ -127,7 +127,7 @@ const OverviewPage = ({ drafts, pendingCount, latest, pages, alerts, forbidden =
                     <Link href={page.href as Route} className='OverviewPage__Row'>
                       <span className='OverviewPage__ItemTitle'>{page.label}</span>
                       {page.status
-                        ? <Tag value={t(`documentStatus.${page.status}`)} severity={DOCUMENT_SEVERITIES[page.status]} />
+                        ? <DocumentStatusTag status={page.status} />
                         : <Tag value={t('overview.noContent')} severity='secondary' />}
                     </Link>
                   </li>

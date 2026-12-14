@@ -5,7 +5,17 @@ const status = {
     incomplete: 'Incompleto',
     published: 'Publicado',
     changed: 'Cambios sin publicar',
+    changedIncomplete: 'Publicado · falta completar',
     unpublishing: 'Se quita al publicar'
+  },
+  documentStatusHelp: {
+    hidden: 'No aparece en el sitio. Para mostrarlo, activá "Mostrar en el sitio".',
+    new: 'Todavía no está en el sitio. Sale en la próxima publicación.',
+    incomplete: 'Todavía no está en el sitio: faltan campos obligatorios para publicarlo.',
+    published: 'Está en el sitio, igual que acá.',
+    changed: 'Está en el sitio. Los cambios salen en la próxima publicación.',
+    changedIncomplete: 'Está en el sitio como estaba. Los cambios no salen hasta completar lo que falta.',
+    unpublishing: 'Está en el sitio y se quita en la próxima publicación.'
   },
   publishStatus: {
     building: 'Publicando',

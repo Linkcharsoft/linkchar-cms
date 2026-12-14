@@ -5,7 +5,8 @@ export const DOCUMENT_SEVERITIES: Record<DocumentDisplayStatusType, 'secondary' 
   new: 'info',
   incomplete: 'warning',
   published: 'success',
-  changed: 'warning',
+  changed: 'info',
+  changedIncomplete: 'warning',
   unpublishing: 'danger'
 }
 

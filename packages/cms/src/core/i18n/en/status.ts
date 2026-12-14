@@ -8,7 +8,17 @@ const status = {
     incomplete: 'Incomplete',
     published: 'Published',
     changed: 'Unpublished changes',
+    changedIncomplete: 'Published · incomplete',
     unpublishing: 'Removed on publish'
+  },
+  documentStatusHelp: {
+    hidden: 'Not shown on the site. To show it, turn on "Show on the site".',
+    new: 'Not on the site yet. It goes live the next time changes are published.',
+    incomplete: 'Not on the site yet: required fields are missing.',
+    published: 'It\'s on the site, same as here.',
+    changed: 'It\'s on the site. The changes go live the next time changes are published.',
+    changedIncomplete: 'It\'s on the site as it was. The changes won\'t go live until what\'s missing is filled in.',
+    unpublishing: 'It\'s on the site and will be removed the next time changes are published.'
   },
   publishStatus: {
     building: 'Publishing',

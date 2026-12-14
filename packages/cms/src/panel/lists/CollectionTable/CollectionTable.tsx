@@ -17,6 +17,7 @@ import EmptyState from '../../primitives/EmptyState/EmptyState'
 import SearchInput from '../../primitives/SearchInput/SearchInput'
 import { useNotify } from '../../providers/notify'
 import { DOCUMENT_SEVERITIES, DOCUMENT_STATUS_LIST } from '../documentStatus'
+import DocumentStatusTag from '../DocumentStatusTag/DocumentStatusTag'
 import type { DocumentDisplayStatusType } from '../../../core/status'
 import type { CollectionItemType, CollectionSortType } from '../../../server/documents'
 import type { Route } from 'next'
@@ -56,6 +57,13 @@ const CollectionTable = ({ entryId, orderable, items, total, page, pageSize, sor
     { label: t('collectionList.allStatuses'), value: ALL },
     ...DOCUMENT_STATUS_LIST.map(value => ({ label: t(`documentStatus.${value}`), value }))
   ]
+  // The filter doubles as the legend: each status with what it means for the site.
+  const statusOption = (option: { label: string, value: DocumentDisplayStatusType | typeof ALL }) => (option.value === ALL ? option.label : (
+    <span className='CollectionTable__StatusOption'>
+      <Tag value={option.label} severity={DOCUMENT_SEVERITIES[option.value]} />
+      <span className='CollectionTable__StatusHelp'>{t(`documentStatusHelp.${option.value}`)}</span>
+    </span>
+  ))
   const sortOptions = [
     ...(orderable ? [{ label: t('collectionList.sorts.manual'), value: 'manual' }] : []),
     { label: t('collectionList.sorts.updated'), value: 'updated' },
@@ -98,7 +106,7 @@ const CollectionTable = ({ entryId, orderable, items, total, page, pageSize, sor
   )
 
   const statusTemplate = (item: CollectionItemType) => (
-    <Tag value={t(`documentStatus.${item.status}`)} severity={DOCUMENT_SEVERITIES[item.status]} />
+    <DocumentStatusTag status={item.status} />
   )
 
   const dateTemplate = (item: CollectionItemType) => (
@@ -138,6 +146,7 @@ const CollectionTable = ({ entryId, orderable, items, total, page, pageSize, sor
           aria-label={t('collectionList.filterStatus')}
           value={status ?? ALL}
           options={statusOptions}
+          itemTemplate={statusOption}
           onChange={event => updateQuery({ status: event.value === ALL ? undefined : event.value, page: undefined })}
         />
       </DashboardToolbar>

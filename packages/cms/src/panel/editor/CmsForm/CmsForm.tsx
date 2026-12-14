@@ -3,7 +3,6 @@ import './CmsForm.sass'
 import { FormikProvider, getIn, setIn, useFormik } from 'formik'
 import { usePathname, useRouter } from 'next/navigation'
 import { Dropdown } from 'primereact/dropdown'
-import { Tag } from 'primereact/tag'
 import { classNames } from 'primereact/utils'
 import { Fragment, useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { documentTitle, getEntry } from '../../../core/entries'
@@ -24,7 +23,7 @@ import { errorPaths, FormFocusContext } from '../../fields/formFocusContext'
 import { MediaRegistryContext, ReferencesContext } from '../../fields/referencesContext'
 import { RemountContext } from '../../fields/remountContext'
 import VersionHistory from '../../history/VersionHistory/VersionHistory'
-import { DOCUMENT_SEVERITIES } from '../../lists/documentStatus'
+import DocumentStatusTag from '../../lists/DocumentStatusTag/DocumentStatusTag'
 import { useConfirm } from '../../primitives/ConfirmAction/ConfirmAction'
 import CustomButton from '../../primitives/CustomButton/CustomButton'
 import DashboardPageHeader from '../../primitives/DashboardPageHeader/DashboardPageHeader'
@@ -344,7 +343,7 @@ const CmsForm = ({
             title={shownTitle}
             meta={(
               <>
-                {shownStatus && <Tag value={t(`documentStatus.${displayStatus(shownStatus, isIncomplete)}`)} severity={DOCUMENT_SEVERITIES[displayStatus(shownStatus, isIncomplete)]} />}
+                {shownStatus && <DocumentStatusTag status={displayStatus(shownStatus, isIncomplete)} />}
                 <AutosaveStatus status={autosave.status} savedAt={autosave.savedAt} onRetry={autosave.retry} />
                 {multilingual && (
                   <Dropdown

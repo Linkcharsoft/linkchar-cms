@@ -7,6 +7,7 @@ import { Paginator } from 'primereact/paginator'
 import { Tag } from 'primereact/tag'
 import { useState } from 'react'
 import { useCms, useT } from '../../client/context'
+import DocumentStatusTag from '../../lists/DocumentStatusTag/DocumentStatusTag'
 import { useConfirm } from '../../primitives/ConfirmAction/ConfirmAction'
 import CustomButton from '../../primitives/CustomButton/CustomButton'
 import DashboardToolbar from '../../primitives/DashboardToolbar/DashboardToolbar'
@@ -85,7 +86,7 @@ const TrashList = ({ items, total, page, pageSize, search, canPurge }: Props) =>
   )
 
   const statusTemplate = (item: TrashItemType) => (item.published
-    ? <Tag value={t('documentStatus.unpublishing')} severity='danger' />
+    ? <DocumentStatusTag status='unpublishing' />
     : <Tag value={t('trashList.offSite')} severity='secondary' />)
 
   const actionsTemplate = (item: TrashItemType) => (

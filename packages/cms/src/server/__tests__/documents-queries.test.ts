@@ -50,6 +50,14 @@ describe('listCollection', () => {
     expect(ready.total).toBe(1)
   })
 
+  it('tells a published document whose changes are incomplete from a new incomplete one, and filters by each', async () => {
+    const ctx = fakeContext(db, cmsConfig)
+    db.tables.documents[0] = post(1, 'Casa en el bosque', { data: { title: { es: 'Casa del bosque', en: 'Story 1' } }, revision: 2 })
+    expect((await listCollection(ctx, 'posts')).items.map(item => [item.id, item.status])).toEqual([[ID(2), 'incomplete'], [ID(1), 'changedIncomplete']])
+    expect((await listCollection(ctx, 'posts', { status: 'changedIncomplete' })).items.map(item => item.id)).toEqual([ID(1)])
+    expect((await listCollection(ctx, 'posts', { status: 'incomplete' })).items.map(item => item.id)).toEqual([ID(2)])
+  })
+
   it('shows the last page when the requested one is past the end', async () => {
     const ctx = fakeContext(db, cmsConfig)
     const beyond = await listCollection(ctx, 'posts', { page: 9 })
