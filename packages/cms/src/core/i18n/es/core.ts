@@ -168,10 +168,10 @@ const core = {
     new: 'todavía no está publicado: sale con la próxima publicación',
     missing: '{name} {reason}: no va a aparecer en el sitio.',
     notice: '{name} {reason}.',
-    deleted: 'Un contenido elegido ya no existe: no va a aparecer en el sitio.',
+    deleted: 'Un contenido elegido ya no existe: no va a aparecer en el sitio. Elegí otro o quitalo.',
     incomplete: '{name} no se publica hasta completar sus campos: no va a aparecer en el sitio.',
     notSelected: '{name} no está marcado para publicar: no va a aparecer en el sitio.',
-    usedLive: '{name} lo usa y sigue en el sitio: va a quedar sin este contenido.'
+    usedLive: 'Lo usa {name}, que sigue en el sitio: al publicar va a quedar sin esto.'
   },
   collection: {
     new: 'Crear {name}',

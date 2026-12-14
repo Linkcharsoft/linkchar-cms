@@ -151,7 +151,7 @@ test('warns where an item is used before it leaves the site', async ({ page }) =
   await page.goto('/dashboard/publicar')
   await page.waitForLoadState('networkidle')
   await expect(page.locator('[data-tour=publish-pending]'))
-    .toContainText('Blog › E2E Post con autora lo usa y sigue en el sitio: va a quedar sin este contenido.')
+    .toContainText('Lo usa Blog › E2E Post con autora, que sigue en el sitio: al publicar va a quedar sin esto.')
 
   const ids = [member!.id, live!.id]
   await admin.from('published_documents').delete().in('id', ids)

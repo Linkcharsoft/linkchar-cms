@@ -35,7 +35,7 @@ describe('referenceWarnings', () => {
   it('names what will not appear and why', () => {
     expect(referenceWarnings(['ana', 'ok', 'borrada'], refs, () => true, t)).toEqual([
       '"Ana" (autor) está oculto: no va a aparecer en el sitio.',
-      'Un contenido elegido ya no existe: no va a aparecer en el sitio.'
+      'Un contenido elegido ya no existe: no va a aparecer en el sitio. Elegí otro o quitalo.'
     ])
   })
 

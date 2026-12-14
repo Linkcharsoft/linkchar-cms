@@ -171,10 +171,10 @@ const core = {
     new: 'isn\'t published yet: it goes live the next time changes are published',
     missing: '{name} {reason}: it won\'t appear on the site.',
     notice: '{name} {reason}.',
-    deleted: 'A chosen item no longer exists: it won\'t appear on the site.',
+    deleted: 'A chosen item no longer exists: it won\'t appear on the site. Choose another one or remove it.',
     incomplete: '{name} isn\'t published until its fields are complete: it won\'t appear on the site.',
     notSelected: '{name} isn\'t selected for publishing: it won\'t appear on the site.',
-    usedLive: '{name} uses it and stays on the site: it will be left without this item.'
+    usedLive: '{name} uses it and stays on the site: once published, it\'ll be left without it.'
   },
   collection: {
     new: 'Create {name}',

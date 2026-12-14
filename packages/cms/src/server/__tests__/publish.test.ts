@@ -158,7 +158,7 @@ describe('getPendingChanges', () => {
       const post = { ...completePost('Casa', 'casa'), author: ID(5) }
       db.tables.documents.push(document(1, 'posts', post))
       db.tables.published_documents.push(live(1, post))
-      expect((await removal()).warnings).toEqual(['Blog › Casa lo usa y sigue en el sitio: va a quedar sin este contenido.'])
+      expect((await removal()).warnings).toEqual(['Lo usa Blog › Casa, que sigue en el sitio: al publicar va a quedar sin esto.'])
     })
 
     it('says nothing when those pages leave too or go out without it', async () => {
