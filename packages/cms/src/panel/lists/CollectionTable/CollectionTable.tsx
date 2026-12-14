@@ -151,6 +151,7 @@ const CollectionTable = ({ entryId, orderable, items, total, page, pageSize, sor
               value={status ?? ALL}
               options={statusOptions}
               itemTemplate={statusOption}
+              scrollHeight='min(640px, calc(100dvh - 96px))'
               onChange={event => updateQuery({ status: event.value === ALL ? undefined : event.value, page: undefined })}
             />
           </>
