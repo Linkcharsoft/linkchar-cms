@@ -380,16 +380,14 @@ export const createImportSession = async (options: ImportSessionOptionsType) => 
     if (!found && entry.kind === 'collection' && options.create === false) {
       throw new CmsImportError(`${entryId}: no document with ${lookup}, and the session creates none (create: false, --no-create)`)
     }
-    // Checked before the document exists: a failed save would leave an empty draft the next run can't find.
-    if (!found && entry.kind === 'collection') {
-      const { errors } = await validateContent(config, entry.fields, { ...withDefaults(config, entry.fields, {}), ...patch }, { mode: 'draft' })
-      if (errors) throw invalid(errors)
-    }
+    // Checked before saving: a new document would stay as an empty draft, and a save keeps only the valid fields.
+    const stored = found ? withDefaults(config, entry.fields, found.data) as DataRecord : null
+    const checked = await validateContent(config, entry.fields, { ...(stored ?? withDefaults(config, entry.fields, {})), ...patch }, { mode: 'draft' })
+    if (checked.errors) throw invalid(checked.errors)
     const existing = !found && entry.kind === 'collection' ? await countDocuments(entryId) : 0
     const title = () => (entry.kind === 'collection' ? documentTitle(entry, { ...withDefaults(config, entry.fields, found?.data ?? {}), ...patch }, textContext(config)) : entryId)
     // Compared as the save would store it (normalized rich text, item keys), against what is stored now.
-    const stored = found ? withDefaults(config, entry.fields, found.data) as DataRecord : null
-    const normalized = stored ? (await validateContent(config, entry.fields, { ...stored, ...patch }, { mode: 'draft' })).value : null
+    const normalized = stored ? checked.value : null
     const fields = stored ? changedFields(stored, (normalized ?? { ...stored, ...patch }) as DataRecord) : Object.keys(patch)
     if (found) {
       if (fields.length > 0) changes.push({ entry: entryId, id: found.id, title: title(), fields })

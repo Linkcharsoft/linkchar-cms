@@ -1,5 +1,5 @@
 import { execFileSync, execSync } from 'node:child_process'
-import { createHash } from 'node:crypto'
+import { randomBytes } from 'node:crypto'
 import { copyFile, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
@@ -42,14 +42,11 @@ beforeAll(async () => {
   // A color of its own, so a file left by an earlier run is not the same bytes.
   const background = { r: Math.floor(Math.random() * 256), g: Math.floor(Math.random() * 256), b: Math.floor(Math.random() * 256) }
   await writeFile(join(root, 'cover.png'), await sharp({ create: { width: 3000, height: 1500, channels: 3, background } }).png().toBuffer())
-  for (const clip of ['clip.mp4', 'slow.mp4']) await copyFile(fileURLToPath(new URL(`../../core/__tests__/fixtures/${clip}`, import.meta.url)), join(root, clip))
-  // The clip is the same bytes every run: a row an interrupted run left would be found instead of uploaded.
-  const hash = createHash('sha256').update(await readFile(join(root, 'clip.mp4'))).digest('hex')
-  const { data: leftovers } = await admin.from('media').select('id, path').eq('hash', hash)
-  if (leftovers?.length) {
-    await admin.from('media').delete().in('id', leftovers.map(row => row.id))
-    await admin.storage.from('media').remove(leftovers.map(row => row.path))
-  }
+  const fixture = (name: string) => fileURLToPath(new URL(`../../core/__tests__/fixtures/${name}`, import.meta.url))
+  await copyFile(fixture('slow.mp4'), join(root, 'slow.mp4'))
+  // A trailing free box of its own: imports find files by hash, and qa:data keeps the fixture's bytes in use.
+  const free = Buffer.concat([Buffer.from([0, 0, 0, 16]), Buffer.from('free'), randomBytes(8)])
+  await writeFile(join(root, 'clip.mp4'), Buffer.concat([await readFile(fixture('clip.mp4')), free]))
   session = await createImportSession({
     config: cmsConfig,
     supabase,
@@ -63,8 +60,14 @@ beforeAll(async () => {
 
 afterAll(async () => {
   await admin.from('documents').delete().in('id', documents)
-  await admin.from('media').delete().in('id', media.map(item => item.id))
-  await admin.storage.from('media').remove(media.map(item => item.path))
+  // One by one, newest first: a video goes before its poster, and a row still in use keeps its file.
+  const deleted = []
+  for (const item of [...media].reverse()) {
+    const { error } = await admin.from('media').delete().eq('id', item.id)
+    if (error) console.warn(`import.test: media ${item.id} was kept: ${error.message}`)
+    else deleted.push(item.path)
+  }
+  if (deleted.length > 0) await admin.storage.from('media').remove(deleted)
   await rm(root, { recursive: true, force: true })
 })
 
@@ -188,6 +191,14 @@ describe('an import session', () => {
     const before = await posts()
     await expect(session.upsert('posts', { data: { title: { es: 'x'.repeat(130) }, slug: { es: `imp-${stamp}-long` } } })).rejects.toThrow('posts: title.es')
     expect(await posts()).toBe(before)
+  })
+
+  it('changes nothing in a document it found when one field is invalid, the valid ones included', async () => {
+    const { id } = await session.upsert('posts', { data: { title: { es: `Entera ${stamp}` }, slug: { es: `imp-${stamp}-entera` } } })
+    const stored = async () => (await admin.from('documents').select('data, revision').eq('id', id).single()).data
+    const before = await stored()
+    await expect(session.upsert('posts', { data: { title: { es: 'x'.repeat(130) }, excerpt: { es: 'Resumen nuevo' }, slug: { es: `imp-${stamp}-entera` } } })).rejects.toThrow('posts: title.es')
+    expect(await stored()).toEqual(before)
   })
 
   it('gives list items without a key the stored ones, so running the import again leaves the content as it was', async () => {
