@@ -1,7 +1,7 @@
 import cmsConfig from '@playground/cms.config'
 import { cleanup, fireEvent, screen, waitFor } from '@testing-library/react'
 import { Formik, setIn } from 'formik'
-import { afterEach, describe, expect, it } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 import { block, blocks, image, list, text, url } from '../../../../core'
 import { validateContent } from '../../../../core/validation'
 import { renderPanel } from '../../../__tests__/render'
@@ -13,6 +13,9 @@ import ListInput from '../ListInput'
 import type { FieldsRecord } from '../../../../core/fields'
 import type { MediaItemType } from '../../../../core/media'
 import type { ReactElement } from 'react'
+
+const confirmDialog = vi.hoisted(() => vi.fn())
+vi.mock('primereact/confirmdialog', () => ({ confirmDialog, ConfirmDialog: () => null }))
 
 afterEach(cleanup)
 
@@ -108,9 +111,14 @@ describe('BlocksInput', () => {
     const content = blocks({ label: 'Bloques' }, { texto: block('Texto', { body: text({ label: 'Texto' }) }) })
     renderList(<BlocksInput name='content' field={content} />, { content }, { content: [{ _key: 'x', _type: 'old' }, { _key: 'y', _type: 'texto', body: { es: 'Hola' } }] })
 
-    expect(screen.getByText('Este bloque ya no se usa en el sitio y no se puede editar. Podés borrarlo.')).toBeTruthy()
-    expect(screen.getByRole('button', { name: /Borrar Este bloque ya no se usa/ })).toBeTruthy()
-    expect(screen.queryByRole('button', { name: /Duplicar Este bloque ya no se usa/ })).toBeNull()
+    expect(screen.getByText('Bloque que ya no se usa')).toBeTruthy()
+    const remove = screen.getByRole('button', { name: 'Borrar Bloque que ya no se usa' })
+    expect(remove.getAttribute('aria-describedby')).toBeTruthy()
+    expect(document.getElementById(remove.getAttribute('aria-describedby') ?? '')?.textContent).toBe('El sitio ya no lo muestra y no se puede editar. Podés borrarlo.')
+    expect(screen.getByRole('button', { name: 'Mover Bloque que ya no se usa' })).toBeTruthy()
+    expect(screen.queryByRole('button', { name: /Duplicar Bloque que ya no se usa/ })).toBeNull()
+    fireEvent.click(remove)
+    expect(confirmDialog.mock.lastCall?.[0]).toMatchObject({ message: '¿Borrar el bloque que ya no se usa?' })
     expect(openBodies()).toBe(1)
     expect(screen.getByText('2')).toBeTruthy()
   })

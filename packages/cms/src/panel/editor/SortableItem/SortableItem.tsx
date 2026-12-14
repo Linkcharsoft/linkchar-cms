@@ -10,6 +10,7 @@ import type { ReactNode } from 'react'
 interface Props {
   id: string
   title: string
+  description?: string
   badge?: string
   icon?: string
   open?: boolean
@@ -27,11 +28,12 @@ interface Props {
 }
 
 const SortableItem = ({
-  id, title, badge, icon, open = false, issues = 0, thumbnail, onToggle, onDuplicate, duplicateDisabledReason, onRemove, removeDisabledReason, children
+  id, title, description, badge, icon, open = false, issues = 0, thumbnail, onToggle, onDuplicate, duplicateDisabledReason, onRemove, removeDisabledReason, children
 }: Props) => {
   const { t } = useT()
   const { attributes, listeners, setNodeRef, setActivatorNodeRef, transform, transition, isDragging } = useSortable({ id })
   const bodyId = `sortable-${id}`
+  const descriptionId = description ? `sortable-${id}-description` : undefined
 
   return (
     <li
@@ -64,7 +66,14 @@ const SortableItem = ({
         ) : (
           <div className='SortableItem__Static'>
             {thumbnail}
-            <span className='SortableItem__Title'>{title}</span>
+            {description ? (
+              <span className='SortableItem__Text'>
+                <span className='SortableItem__Title'>{title}</span>
+                <span id={descriptionId} className='SortableItem__Description'>{description}</span>
+              </span>
+            ) : (
+              <span className='SortableItem__Title'>{title}</span>
+            )}
           </div>
         )}
 
@@ -88,6 +97,7 @@ const SortableItem = ({
           iconOnly
           icon='pi pi-trash'
           aria-label={t('fields.sortable.remove', { title })}
+          aria-describedby={descriptionId}
           disabled={!!removeDisabledReason}
           tooltip={removeDisabledReason}
           onClick={onRemove}

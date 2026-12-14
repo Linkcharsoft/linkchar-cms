@@ -208,7 +208,9 @@ const editor = {
       removeMessage: '¿Borrar el bloque "{title}"?',
       empty: 'Sin contenido todavía',
       fallback: 'Bloque',
-      unknown: 'Este bloque ya no se usa en el sitio y no se puede editar. Podés borrarlo.'
+      unknownTitle: 'Bloque que ya no se usa',
+      removeUnknownMessage: '¿Borrar el bloque que ya no se usa?',
+      unknown: 'El sitio ya no lo muestra y no se puede editar. Podés borrarlo.'
     },
     sortable: {
       move: 'Mover {title}',

@@ -57,12 +57,14 @@ const BlocksInput = ({ name, field }: Props) => {
 
   const titleOf = (item: BlockItemType) => {
     const block = field.blocks[item._type]
-    return summaryOf(item) || (block ? text(block.label) : t('fields.blocks.fallback'))
+    return summaryOf(item) || (block ? text(block.label) : t('fields.blocks.unknownTitle'))
   }
 
   const askRemove = (index: number) => confirm({
     header: t('fields.blocks.removeHeader'),
-    message: t('fields.blocks.removeMessage', { title: titleOf(items[index]) }),
+    message: field.blocks[items[index]._type]
+      ? t('fields.blocks.removeMessage', { title: titleOf(items[index]) })
+      : t('fields.blocks.removeUnknownMessage'),
     acceptLabel: t('fields.list.remove'),
     tone: 'danger',
     accept: () => remove(index)
@@ -95,7 +97,14 @@ const BlocksInput = ({ name, field }: Props) => {
             // A block whose type left the schema still counts and can go; nothing else can be done with it.
             if (!block) {
               return (
-                <SortableItem key={item._key} id={item._key} title={t('fields.blocks.unknown')} removeDisabledReason={atMin} onRemove={() => askRemove(index)} />
+                <SortableItem
+                  key={item._key}
+                  id={item._key}
+                  title={t('fields.blocks.unknownTitle')}
+                  description={t('fields.blocks.unknown')}
+                  removeDisabledReason={atMin}
+                  onRemove={() => askRemove(index)}
+                />
               )
             }
             const thumbnail = thumbnailKey(block.fields)

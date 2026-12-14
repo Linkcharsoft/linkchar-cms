@@ -211,7 +211,9 @@ const editor = {
       removeMessage: 'Delete the block "{title}"?',
       empty: 'No content yet',
       fallback: 'Block',
-      unknown: 'This block is no longer used on the site and can\'t be edited. You can delete it.'
+      unknownTitle: 'Block no longer in use',
+      removeUnknownMessage: 'Delete the block that\'s no longer in use?',
+      unknown: 'The site no longer shows it and it can\'t be edited. You can delete it.'
     },
     sortable: {
       move: 'Move {title}',
