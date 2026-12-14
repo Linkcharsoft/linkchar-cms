@@ -106,6 +106,7 @@ const lists = {
     forSupport: 'For support',
     readyTag: 'Ready to publish',
     resolvedByRetry: 'Fixed by the retry at {time}.',
+    resolvedByLater: 'Fixed when changes were published at {time}.',
     retriedAt: 'Retried at {time}: see the result above.',
     circuitUnconfirmed: 'We haven\'t received any confirmation from the site yet: changes marked as published may not have reached it. Contact support.',
     retrying: 'Retrying the site update',

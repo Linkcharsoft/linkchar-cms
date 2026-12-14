@@ -198,7 +198,9 @@ const HistoryItem = ({ record, retriedBy, onRetry }: HistoryItemProps) => {
   const minutes = publishMinutes(record.requestedAt)
   const statusLabel = displayed !== 'building' ? t(`publishStatus.${displayed}`) : minutes < 1 ? t('publishStatus.buildingStarted') : t('publishStatus.buildingFor', { minutes })
   const problem = displayed === 'failed' || displayed === 'unconfirmed'
-  const superseded = problem && retriedBy !== undefined
+  // A retry speaks for this publish first; otherwise a later successful build already shipped its content.
+  const resolvedAt = retriedBy ? null : record.resolvedAt ?? null
+  const superseded = problem && (retriedBy !== undefined || resolvedAt !== null)
   const support = technical && (record.errorDetail || record.consoleUrl)
   const replaced = record.replaced ?? []
 
@@ -229,10 +231,15 @@ const HistoryItem = ({ record, retriedBy, onRetry }: HistoryItemProps) => {
           {replaced.map(file => <li key={`media-${file.id}`}>{t('publishPanel.replacedItem', { name: file.name })}</li>)}
         </ul>
       </details>
-      {superseded ? (
+      {superseded && retriedBy ? (
         <p className='PublishPanel__Note'>
           <i className={publishDisplayStatus(retriedBy) === 'success' ? 'pi pi-check' : 'pi pi-refresh'} aria-hidden='true' />
           {t(publishDisplayStatus(retriedBy) === 'success' ? 'publishPanel.resolvedByRetry' : 'publishPanel.retriedAt', { time: formatDate(retriedBy.requestedAt, 'time') })}
+        </p>
+      ) : superseded && resolvedAt ? (
+        <p className='PublishPanel__Note'>
+          <i className='pi pi-check' aria-hidden='true' />
+          {t('publishPanel.resolvedByLater', { time: formatDate(resolvedAt, 'time') })}
         </p>
       ) : (
         <>

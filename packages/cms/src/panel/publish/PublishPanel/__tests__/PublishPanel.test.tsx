@@ -147,6 +147,21 @@ describe('PublishPanel', () => {
     expect(screen.getAllByText(/Motivo:/)).toHaveLength(1)
   })
 
+  it('greys out a failure a later publish already fixed, and a retry still speaks first', () => {
+    const later = { ...record, id: 3, retryOf: null, buildStatus: 'success' as const, requestedAt: '2026-10-01T13:00:00Z', errorCode: null, errorDetail: null }
+    renderPanel(<PublishPanel changes={[]} history={[later, { ...record, resolvedAt: later.requestedAt }]} />)
+    expect(screen.getByText(/Se resolvió con la publicación de las \d{2}:\d{2}\./)).toBeTruthy()
+    expect(screen.queryByText(/Motivo:/)).toBeNull()
+    expect(screen.queryByRole('button', { name: 'Reintentar' })).toBeNull()
+    expect(screen.getByText('Falló la publicación').closest('[data-pc-name=tag]')?.className).toContain('secondary')
+    cleanup()
+
+    const retry = { ...record, id: 2, retryOf: 1, buildStatus: 'success' as const, requestedAt: '2026-10-01T12:30:00Z', errorCode: null, errorDetail: null }
+    renderPanel(<PublishPanel changes={[]} history={[later, retry, { ...record, resolvedAt: retry.requestedAt }]} />)
+    expect(screen.getByText(/Se resolvió con el reintento/)).toBeTruthy()
+    expect(screen.queryByText(/Se resolvió con la publicación/)).toBeNull()
+  })
+
   it('retries the latest failed publish', async () => {
     const retryPublish = vi.fn(async () => ({ ok: true as const, published: 0, removed: 0, buildStatus: 'building' as const }))
     const older = { ...record, id: 0, requestedAt: '2026-09-30T12:00:00Z' }

@@ -74,6 +74,8 @@ export interface PublishRecordType {
   errorDetail: string | null
   // The failed publish this one builds again; a retry publishes nothing new.
   retryOf: number | null
+  // When a later publish of the same branch built the site: every build ships everything published, this one's too.
+  resolvedAt?: string | null
   // Reported by the simulated build: no site was built.
   simulated: boolean
   items: { id: string, title: string | null, action: 'publish' | 'unpublish' }[]
@@ -326,6 +328,21 @@ const technicalDetail = async (ctx: CmsContextType, ids: number[]): Promise<Reco
   return Object.fromEntries((data ?? []).map(({ id, ...detail }) => [id, detail]))
 }
 
+type ResolvedRowType = { id: number, requested_at: string, build_status: string }
+
+const laterSuccesses = async (ctx: CmsContextType, rows: ResolvedRowType[]): Promise<Record<number, string>> => {
+  const successes = rows.filter(row => row.build_status === 'success').sort((a, b) => a.requested_at.localeCompare(b.requested_at))
+  if (successes.length === 0 || rows.length < 2) return {}
+  const { data, error } = await ctx.admin().from('publish_log').select('id, branch').in('id', rows.map(row => row.id))
+  readFailed(ctx, error)
+  const branches: Record<number, string | null> = Object.fromEntries((data ?? []).map(row => [row.id, row.branch]))
+  const sameBranch = (a: number, b: number) => !branches[a] || !branches[b] || branches[a] === branches[b]
+  return Object.fromEntries(rows.flatMap(row => {
+    const later = successes.find(success => success.requested_at > row.requested_at && sameBranch(row.id, success.id))
+    return later ? [[row.id, later.requested_at]] : []
+  }))
+}
+
 export const getPublishHistory = async (ctx: CmsContextType, limit = 10): Promise<PublishRecordType[]> => {
   const { data, error } = await ctx.db.from('publish_log').select(HISTORY_COLUMNS).order('requested_at', { ascending: false }).limit(limit)
   readFailed(ctx, error)
@@ -333,6 +350,7 @@ export const getPublishHistory = async (ctx: CmsContextType, limit = 10): Promis
   const rows = data ?? []
   await settlePublishes(ctx, rows)
   const technical = await technicalDetail(ctx, rows.map(row => row.id))
+  const resolved = await laterSuccesses(ctx, rows)
   const itemsOf = (items: unknown) => (Array.isArray(items) ? items : []) as LogItemType[]
   const ids = [...new Set(rows.flatMap(row => itemsOf(row.items)).map(item => item.id))]
 
@@ -355,6 +373,7 @@ export const getPublishHistory = async (ctx: CmsContextType, limit = 10): Promis
     errorCode: row.error_code as BuildErrorCodeType | null,
     errorDetail: technical[row.id]?.error_detail ?? null,
     retryOf: row.retry_of,
+    resolvedAt: resolved[row.id] ?? null,
     simulated: isSimulatedJob(technical[row.id]?.job_id ?? null),
     // A purged document has no title left: the panel names it as deleted.
     items: itemsOf(row.items).map(item => ({ id: item.id, action: item.action, title: titles[item.id] ?? null })),

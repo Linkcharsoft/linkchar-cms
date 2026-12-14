@@ -441,6 +441,17 @@ describe('getPublishHistory', () => {
       .toEqual(['https://us-east-1.console.aws.amazon.com/amplify/apps/d1abc/branches/main/deployments/7', null])
   })
 
+  it('marks a failure fixed by a later successful build of the same branch', async () => {
+    db.tables.publish_log.push(
+      logRow(1, { build_status: 'failed', error_code: 'build_failed', branch: 'main', requested_at: at(30) }),
+      logRow(2, { build_status: 'failed', error_code: 'build_failed', branch: 'main', requested_at: at(20) }),
+      logRow(3, { build_status: 'success', branch: 'preview', requested_at: at(15) }),
+      logRow(4, { build_status: 'success', branch: 'main', requested_at: at(10) })
+    )
+    const records = await getPublishHistory(ctx)
+    expect(Object.fromEntries(records.map(record => [record.id, record.resolvedAt]))).toEqual({ 1: at(10), 2: at(10), 3: null, 4: null })
+  })
+
   it('keeps the build log, the job and the simulated mark from editors, publishers included', async () => {
     db.tables.publish_log.push(logRow(1, { build_status: 'failed', error_code: 'build_failed', error_detail: 'npm ERR!', job_id: 'mock-1', app_id: 'd1abc', branch: 'main', region: 'us-east-1' }))
     expect(await getPublishHistory(ctx)).toEqual([expect.objectContaining({ errorCode: 'build_failed', errorDetail: null, consoleUrl: null, simulated: false })])

@@ -103,6 +103,7 @@ const lists = {
     forSupport: 'Para soporte',
     readyTag: 'Listo para publicar',
     resolvedByRetry: 'Se resolvió con el reintento de las {time}.',
+    resolvedByLater: 'Se resolvió con la publicación de las {time}.',
     retriedAt: 'Se reintentó a las {time}: el resultado está arriba.',
     circuitUnconfirmed: 'Todavía no recibimos ninguna confirmación del sitio: puede que las publicaciones marcadas como listas no hayan llegado. Avisá a soporte.',
     retrying: 'Reintentando la actualización del sitio',
