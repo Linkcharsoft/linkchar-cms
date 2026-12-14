@@ -3,7 +3,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import { renderPanel } from '../../__tests__/render'
 import { announceSaved } from '../../client/savedEvent'
 import PublishStatus from '../PublishStatus/PublishStatus'
-import type { PendingCountsType } from '../../../server/publish'
+import type { PendingCountsType, PublishRecordType } from '../../../server/publish'
 
 vi.mock('next/navigation', () => ({ usePathname: () => '/dashboard' }))
 
@@ -37,5 +37,20 @@ describe('PublishStatus', () => {
     render({ ready: 0, incomplete: 0 })
     expect(screen.queryByTestId('publish-count')).toBeNull()
     expect(screen.queryByText(/incompleto/)).toBeNull()
+  })
+
+  it('shows who can\'t publish a pending list instead of an action, and who can retry a failure', () => {
+    const failed: PublishRecordType = {
+      id: 1, requestedAt: new Date().toISOString(), requestedBy: 'Ana', published: 1, removed: 0, buildStatus: 'failed', builtAt: null,
+      finishedAt: null, consoleUrl: null, errorCode: 'hook_refused', errorDetail: null, retryOf: null, simulated: false, items: []
+    }
+    const counts = { ready: 2, incomplete: 0 }
+    renderPanel(<PublishStatus latest={failed} counts={counts} />, { actions: { getPublishStatus: async () => ({ latest: failed, counts }) } as never }, { role: 'editor', canPublish: false })
+
+    const pending = screen.getByRole('link', { name: /Pendientes/ })
+    expect(pending.className).not.toContain('primary')
+    expect(screen.getByTestId('publish-count').textContent).toBe('2')
+    expect(screen.queryByText('Publicar')).toBeNull()
+    expect(screen.getByRole('link', { name: /Un administrador puede reintentarlo desde Publicar/ })).toBeTruthy()
   })
 })

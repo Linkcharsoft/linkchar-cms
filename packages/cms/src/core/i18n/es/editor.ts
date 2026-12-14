@@ -4,6 +4,7 @@ const editor = {
     previewNeedsUrl: 'Completá la URL para ver la vista previa',
     previewNeedsUrlIn: 'Completá la URL en {language} para ver la vista previa',
     reviewAndPublish: 'Revisar y publicar',
+    seeMissing: 'Ver qué falta',
     missing: 'Para publicar falta completar:',
     missingMore: ' y {count} más',
     resolveFirst: 'Hay cambios que todavía no se guardaron. Esperá a que diga "Guardado" (o tocá Reintentar) y volvé a intentar.',

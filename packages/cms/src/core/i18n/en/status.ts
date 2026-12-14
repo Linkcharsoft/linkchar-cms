@@ -34,6 +34,7 @@ const status = {
     deploying: 'Your changes are ready and going live. It usually takes 2 or 3 more minutes; no need to retry.',
     success: 'The site already shows these changes.',
     failed: 'We couldn\'t update the site, so it still shows the previous version. Retry from Publish; if it fails again, contact support.',
+    failedNoPublish: 'We couldn\'t update the site, so it still shows the previous version. An administrator can retry it from Publish.',
     unconfirmed: 'We didn\'t get confirmation that the site was updated. Check the site: if you don\'t see the changes, contact support.'
   },
   roles: {

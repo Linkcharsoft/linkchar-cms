@@ -4,8 +4,9 @@ import Link from 'next/link'
 import { Tag } from 'primereact/tag'
 import { collectionNewLabel } from '../../../core/entries'
 import { formatList } from '../../../core/i18n/translator'
-import { publishDisplayStatus } from '../../../core/publish'
+import { publishDisplayStatus, publishHelpKey } from '../../../core/publish'
 import { useCms, useFormatDate, usePaths, useT, useTextContext } from '../../client/context'
+import { useViewer } from '../../client/viewer'
 import CreateDocumentButton from '../../lists/CreateDocumentButton/CreateDocumentButton'
 import DocumentStatusTag from '../../lists/DocumentStatusTag/DocumentStatusTag'
 import CustomButton from '../../primitives/CustomButton/CustomButton'
@@ -39,6 +40,7 @@ interface Props {
 
 const OverviewPage = ({ drafts, pendingCount, latest, pages, alerts, forbidden = false }: Props) => {
   const { t, locale } = useT()
+  const { canPublish } = useViewer()
   const { config } = useCms()
   const ctx = useTextContext()
   const paths = usePaths()
@@ -52,9 +54,9 @@ const OverviewPage = ({ drafts, pendingCount, latest, pages, alerts, forbidden =
       : [])
 
   const alertText = (alert: OverviewAlertType) => {
-    if (alert.code === 'publish') return t(`publishStatusHelp.${alert.status}`)
+    if (alert.code === 'publish') return t(`publishStatusHelp.${publishHelpKey(alert.status, canPublish)}`)
     if (alert.code === 'incomplete') return t('overview.incomplete', { title: alert.title, fields: formatList(locale, alert.fields) })
-    if (alert.code === 'stale') return t('overview.staleDraft', { title: alert.title, days: alert.days })
+    if (alert.code === 'stale') return t(canPublish ? 'overview.staleDraft' : 'overview.staleDraftNoPublish', { title: alert.title, days: alert.days })
     return t('overview.reference', { title: alert.title, warning: alert.warning })
   }
 

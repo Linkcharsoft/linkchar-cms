@@ -144,7 +144,7 @@ test('another language can use its own image and go back to the original', async
   await openEditor(page, '/dashboard/publicar')
   await page.locator('[data-tour=publish-button]').click()
   await page.locator('.ConfirmAction').getByRole('button', { name: 'Publicar' }).click()
-  await toast(page, 'Cambios publicados')
+  await toast(page, 'Publicación en marcha')
   await expect.poll(async () => {
     await page.goto('/en')
     return page.locator('main img').getAttribute('alt')

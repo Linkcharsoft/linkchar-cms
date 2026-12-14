@@ -74,7 +74,8 @@ const findField = (fields: FieldsRecord, test: (field: DataField) => boolean): D
 }
 
 // Tours follow the schema: entry ids, tabs and menu places come from it, so they hold for any project.
-export const buildTours = (config: CmsConfigType): TourType[] => {
+// Who can't publish reads who does it; the publish button's step has no anchor for them and is skipped.
+export const buildTours = (config: CmsConfigType, { canPublish = true }: { canPublish?: boolean } = {}): TourType[] => {
   const ctx = textContext(config)
   const { locale } = ctx
   const { t, translate } = ctx.translator
@@ -132,7 +133,7 @@ export const buildTours = (config: CmsConfigType): TourType[] => {
           }]
           : []),
         step('welcome.recent', 'overview-recent'),
-        step('welcome.publish', 'publish', BELOW_END),
+        canPublish ? step('welcome.publish', 'publish', BELOW_END) : { ...step('welcome.publish', 'publish', BELOW_END), description: t('tours.welcome.publish.descriptionNoPublish') },
         step('welcome.viewSite', 'view-site', BELOW_END),
         { anchor: 'account', ...BELOW, title: t('tours.welcome.account.title'), description: t('tours.welcome.account.description', { account: t('shell.account') }) },
         { anchor: 'help', ...BELOW_END, title: t('tours.welcome.help.title'), description: t('tours.welcome.help.description', { help: t('help.button') }) }

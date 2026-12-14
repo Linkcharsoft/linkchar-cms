@@ -10,6 +10,7 @@ const admin = {
     incomplete: '"{title}" no se publica hasta completar: {fields}.',
     reference: 'En "{title}": {warning}',
     staleDraft: '"{title}" lleva {days} días sin publicarse. Publicalo o mandalo a la papelera.',
+    staleDraftNoPublish: '"{title}" lleva {days} días sin publicarse. Si ya no se va a usar, mandalo a la papelera.',
     publishing: 'Publicación',
     noPending: 'No hay cambios pendientes',
     pending: { one: '{count} cambio pendiente de publicar', other: '{count} cambios pendientes de publicar' },
@@ -194,7 +195,8 @@ const admin = {
       },
       publish: {
         title: 'Publicar',
-        description: 'Cuando terminás, publicás todo junto. El sitio se actualiza en unos 5 minutos.'
+        description: 'Cuando terminás, publicás todo junto. El sitio se actualiza en unos 5 minutos.',
+        descriptionNoPublish: 'Acá ves qué cambios esperan y qué les falta. Los publica un administrador; el sitio se actualiza en unos 5 minutos.'
       },
       viewSite: {
         title: 'Ver el sitio',

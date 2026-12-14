@@ -33,7 +33,7 @@ const publishAll = async (page: Page) => {
   await page.waitForLoadState('networkidle')
   await page.locator('[data-tour=publish-button]').click()
   await page.locator('.ConfirmAction').getByRole('button', { name: 'Publicar' }).click()
-  await toast(page, 'Cambios publicados')
+  await toast(page, 'Publicación en marcha')
 }
 
 // Pages are static: after a publish the mock build revalidates them, and the next visit renders the new content.

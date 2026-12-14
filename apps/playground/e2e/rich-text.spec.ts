@@ -47,7 +47,7 @@ test('an inline text offers only its marks, stays one paragraph and renders insi
   await page.waitForLoadState('networkidle')
   await page.locator('[data-tour=publish-button]').click()
   await page.locator('.ConfirmAction').getByRole('button', { name: 'Publicar' }).click()
-  await toast(page, 'Cambios publicados')
+  await toast(page, 'Publicación en marcha')
 
   await expect.poll(async () => {
     await page.goto('/blog/luz-natural')

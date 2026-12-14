@@ -13,6 +13,7 @@ const admin = {
     incomplete: '"{title}" won\'t be published until you fill in: {fields}.',
     reference: 'In "{title}": {warning}',
     staleDraft: '"{title}" has been waiting to be published for {days} days. Publish it or move it to the trash.',
+    staleDraftNoPublish: '"{title}" has been waiting to be published for {days} days. If it\'s no longer needed, move it to the trash.',
     publishing: 'Publishing',
     noPending: 'No pending changes',
     pending: { one: '{count} change waiting to be published', other: '{count} changes waiting to be published' },
@@ -197,7 +198,8 @@ const admin = {
       },
       publish: {
         title: 'Publish',
-        description: 'When you\'re done, you publish everything at once. The site updates in about 5 minutes.'
+        description: 'When you\'re done, you publish everything at once. The site updates in about 5 minutes.',
+        descriptionNoPublish: 'Here you see which changes are waiting and what they still need. An administrator publishes them; the site updates in about 5 minutes.'
       },
       viewSite: {
         title: 'View the site',

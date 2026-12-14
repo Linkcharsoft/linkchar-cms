@@ -35,6 +35,25 @@ describe('OverviewPage', () => {
       .toEqual(['/dashboard/publicar', '/dashboard/colecciones/projects/p1', '/dashboard/colecciones/posts/d2'])
   })
 
+  it('tells who can\'t publish who retries a failure, and only offers the trash for an old draft', () => {
+    renderPanel(
+      <OverviewPage
+        drafts={[]}
+        pendingCount={1}
+        latest={null}
+        pages={[]}
+        alerts={[
+          { code: 'publish', status: 'failed', tone: 'error', href: '/dashboard/publicar' },
+          { code: 'stale', tone: 'warning', title: 'Vieja', days: 20, href: '/dashboard/colecciones/posts/d2' }
+        ]}
+      />,
+      {},
+      { role: 'editor', canPublish: false }
+    )
+    expect(screen.getByText(/Un administrador puede reintentarlo desde Publicar\./)).toBeTruthy()
+    expect(screen.getByText('"Vieja" lleva 20 días sin publicarse. Si ya no se va a usar, mandalo a la papelera.')).toBeTruthy()
+  })
+
   it('marks the pages that missing content keeps out of the publication', () => {
     const page = { id: 'home', label: 'Inicio', icon: 'pi-home', path: '/', href: '/dashboard/paginas/home', updatedAt: null, updatedBy: null, uses: [] }
     renderPanel(<OverviewPage drafts={[]} pendingCount={1} latest={null} pages={[{ ...page, status: 'incomplete' }, { ...page, id: 'about', label: 'Estudio', status: 'published' }]} alerts={[]} />)

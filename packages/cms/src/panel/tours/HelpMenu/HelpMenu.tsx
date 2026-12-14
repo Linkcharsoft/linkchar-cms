@@ -5,6 +5,7 @@ import { usePathname, useRouter } from 'next/navigation'
 import { Menu } from 'primereact/menu'
 import { useEffect, useEffectEvent, useMemo, useRef, useState } from 'react'
 import { useCms, useT } from '../../client/context'
+import { useViewer } from '../../client/viewer'
 import CustomButton from '../../primitives/CustomButton/CustomButton'
 import { useNotify } from '../../providers/notify'
 import { isEditing } from '../focus'
@@ -66,7 +67,8 @@ const HelpMenu = ({ seenTours }: Props) => {
   const [seen, setSeen] = useState(() => new Set(seenTours))
   const [requested, setRequested] = useState<string | null>(null)
   const [menuOpen, setMenuOpen] = useState(false)
-  const tours = useMemo(() => buildTours(config), [config])
+  const { canPublish } = useViewer()
+  const tours = useMemo(() => buildTours(config, { canPublish }), [config, canPublish])
   const current = tourForPath(tours, pathname)
 
   const start = async (tour: TourType) => {

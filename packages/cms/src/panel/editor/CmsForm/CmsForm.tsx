@@ -17,6 +17,7 @@ import { validateContent } from '../../../core/validation'
 import { fieldLabel } from '../../../core/walk'
 import { useCms, usePaths, useT, useTextContext } from '../../client/context'
 import { announceSaved } from '../../client/savedEvent'
+import { useViewer } from '../../client/viewer'
 import { EntryContext } from '../../fields/entryContext'
 import { fieldId } from '../../fields/fieldUtils'
 import { errorPaths, FormFocusContext } from '../../fields/formFocusContext'
@@ -83,6 +84,7 @@ const CmsForm = ({
 }: Props) => {
   const { t } = useT()
   const { config, actions } = useCms()
+  const { canPublish } = useViewer()
   const paths = usePaths()
   const textCtx = useTextContext()
   const router = useRouter()
@@ -388,10 +390,16 @@ const CmsForm = ({
                     flush={autosave.flush}
                   />
                 )}
-                {documentId && (shownStatus === 'new' || shownStatus === 'changed' || shownStatus === 'unpublishing') && (
+                {documentId && (shownStatus === 'new' || shownStatus === 'changed' || shownStatus === 'unpublishing') && canPublish && (
                   <CustomButton type='button' size='sm' onClick={reviewAndPublish}>
                     <i className='pi pi-send' aria-hidden='true' />
                     {t('editor.reviewAndPublish')}
+                  </CustomButton>
+                )}
+                {!canPublish && listed.length > 0 && (
+                  <CustomButton type='button' size='sm' variant='secondary' onClick={() => showField(listed[0][1].field, listed[0][1].locale)}>
+                    <i className='pi pi-exclamation-circle' aria-hidden='true' />
+                    {t('editor.seeMissing')}
                   </CustomButton>
                 )}
                 {toolbar}

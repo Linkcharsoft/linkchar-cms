@@ -3,9 +3,10 @@ import './PublishStatus.sass'
 import { usePathname } from 'next/navigation'
 import { Tag } from 'primereact/tag'
 import { useEffect, useEffectEvent, useState } from 'react'
-import { headerPublishStatus } from '../../../core/publish'
+import { headerPublishStatus, publishHelpKey } from '../../../core/publish'
 import { useCms, usePaths, useT } from '../../client/context'
 import { onSaved } from '../../client/savedEvent'
+import { useViewer } from '../../client/viewer'
 import CustomButton from '../../primitives/CustomButton/CustomButton'
 import type { PublishDisplayStatusType } from '../../../core/publish'
 import type { PendingCountsType, PublishRecordType } from '../../../server/publish'
@@ -33,6 +34,7 @@ const sameCounts = (a: PendingCountsType, b: PendingCountsType) => a.ready === b
 const PublishStatus = ({ latest: initialLatest, counts: initialCounts }: Props) => {
   const { t } = useT()
   const { actions } = useCms()
+  const { canPublish } = useViewer()
   const paths = usePaths()
   const pathname = usePathname()
   const [polled, setPolled] = useState<{ over: SnapshotType, snapshot: SnapshotType } | null>(null)
@@ -45,6 +47,7 @@ const PublishStatus = ({ latest: initialLatest, counts: initialCounts }: Props) 
   const shown = latest ? headerPublishStatus(latest) : null
   const status = shown?.status ?? null
   const onlyIncomplete = counts.ready === 0 && counts.incomplete > 0
+  const help = shown ? t(`publishStatusHelp.${publishHelpKey(shown.status, canPublish)}`) : ''
 
   const label = () => {
     if (!shown) return ''
@@ -77,8 +80,8 @@ const PublishStatus = ({ latest: initialLatest, counts: initialCounts }: Props) 
           variant='ghost'
           size='xs'
           className='PublishStatus__State'
-          aria-label={`${label()}. ${t(`publishStatusHelp.${shown.status}`)}`}
-          tooltip={t(`publishStatusHelp.${shown.status}`)}
+          aria-label={`${label()}. ${help}`}
+          tooltip={help}
         >
           <Tag value={label()} severity={PUBLISH_SEVERITIES[shown.status]} aria-live='polite' data-testid='build-status' />
         </CustomButton>
@@ -86,11 +89,11 @@ const PublishStatus = ({ latest: initialLatest, counts: initialCounts }: Props) 
       <CustomButton
         href={paths.publish}
         size='sm'
-        variant={counts.ready > 0 ? 'primary' : 'secondary'}
+        variant={canPublish && counts.ready > 0 ? 'primary' : 'secondary'}
         tooltip={onlyIncomplete ? t('shell.incompleteChanges', { count: counts.incomplete }) : undefined}
       >
         <i className='pi pi-send' aria-hidden='true' />
-        <span className='PublishStatus__Label'>{t('shell.publish')}</span>
+        <span className='PublishStatus__Label'>{canPublish ? t('shell.publish') : t('shell.pending')}</span>
         {counts.ready > 0 && (
           <span className='PublishStatus__Count' aria-label={t('shell.pendingChanges', { count: counts.ready })} data-testid='publish-count'>{counts.ready}</span>
         )}

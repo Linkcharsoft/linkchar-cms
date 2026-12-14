@@ -14,6 +14,12 @@ const tour = (id: string) => tours.find(item => item.id === id)!
 const descriptions = (id: string) => tour(id).steps.map(step => step.description).join(' ')
 
 describe('guided tours', () => {
+  it('tell who can\'t publish that an administrator publishes', () => {
+    const publishStep = (tours: ReturnType<typeof buildTours>) => tours.find(tour => tour.id === 'welcome')?.steps.find(step => step.anchor === 'publish')
+    expect(publishStep(buildTours(cmsConfig))?.description).toContain('publicás todo junto')
+    expect(publishStep(buildTours(cmsConfig, { canPublish: false }))?.description).toBe('Acá ves qué cambios esperan y qué les falta. Los publica un administrador; el sitio se actualiza en unos 5 minutos.')
+  })
+
   it('count only the steps the screen shows', () => {
     expect(tourProgress([true, false, true, true], 0)).toEqual({ current: 1, total: 3 })
     expect(tourProgress([true, false, true, true], 2)).toEqual({ current: 2, total: 3 })

@@ -31,6 +31,7 @@ const status = {
     deploying: 'Los cambios ya están preparados y se están poniendo en línea. Suele tardar 2 o 3 minutos más; no hace falta reintentar.',
     success: 'El sitio ya muestra estos cambios.',
     failed: 'No pudimos actualizar el sitio, que sigue mostrando la versión anterior. Reintentá desde Publicar; si vuelve a fallar, avisá a soporte.',
+    failedNoPublish: 'No pudimos actualizar el sitio, que sigue mostrando la versión anterior. Un administrador puede reintentarlo desde Publicar.',
     unconfirmed: 'No recibimos la confirmación de que el sitio se actualizó. Revisá el sitio: si no ves los cambios, avisá a soporte.'
   },
   roles: {

@@ -7,6 +7,7 @@ const editor = {
     previewNeedsUrl: 'Fill in the URL to see the preview',
     previewNeedsUrlIn: 'Fill in the URL in {language} to see the preview',
     reviewAndPublish: 'Review and publish',
+    seeMissing: 'See what\'s missing',
     missing: 'To publish, fill in:',
     missingMore: ' and {count} more',
     resolveFirst: 'Some changes haven\'t been saved yet. Wait until it says "Saved" (or press Retry) and try again.',

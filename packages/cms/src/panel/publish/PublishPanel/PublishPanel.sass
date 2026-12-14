@@ -168,6 +168,22 @@
     summary
       cursor: pointer
 
+  &__Support
+    display: flex
+    flex-direction: column
+    align-items: flex-start
+    gap: 4px
+    @apply cms-text-regular-14 text-cms-ink-700
+
+    summary
+      cursor: pointer
+      border-radius: 4px
+      @apply cms-text-semibold-14 text-cms-ink-800
+      @include cms.focus-ring
+
+  &__SupportDetail
+    overflow-wrap: anywhere
+
   &__Detail
     margin-top: 4px
     padding-left: 20px

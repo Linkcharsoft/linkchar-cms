@@ -7,9 +7,10 @@ import { Tag } from 'primereact/tag'
 import { classNames } from 'primereact/utils'
 import { useEffect, useState } from 'react'
 import { formatList } from '../../../core/i18n/translator'
-import { publishDisplayStatus, publishMinutes } from '../../../core/publish'
+import { publishDisplayStatus, publishHelpKey, publishMinutes } from '../../../core/publish'
 import { selectionWarnings } from '../../../core/publishSelection'
 import { useCms, useFormatDate, useT } from '../../client/context'
+import { useViewer } from '../../client/viewer'
 import { useConfirm } from '../../primitives/ConfirmAction/ConfirmAction'
 import CustomButton from '../../primitives/CustomButton/CustomButton'
 import EmptyState from '../../primitives/EmptyState/EmptyState'
@@ -24,8 +25,7 @@ import type { Route } from 'next'
 interface Props {
   changes: PendingChangeType[]
   history: PublishRecordType[]
-  canPublish: boolean
-  // Whether a real build ever reported back; the admins who publish see when none did.
+  // Whether a real build ever reported back; the technical roles see when none did.
   circuit?: PublishCircuitType
   highlight?: string
   // The activity screen filtered to publishes, for the roles that may open it.
@@ -54,10 +54,12 @@ interface ChangeItemProps {
   warnings: string[]
   // Only changes the publish can take are ticked; incomplete ones show why they are not.
   checked: boolean | null
+  // Who can't publish reads the list: no checkboxes, and a tag on what is ready.
+  selectable: boolean
   onToggle: () => void
 }
 
-const ChangeItem = ({ change, highlighted, conflicted, warnings, checked, onToggle }: ChangeItemProps) => {
+const ChangeItem = ({ change, highlighted, conflicted, warnings, checked, selectable, onToggle }: ChangeItemProps) => {
   const { t } = useT()
   const formatDate = useFormatDate()
   const meta = [change.entryLabel !== change.title && change.entryLabel, change.updatedBy, formatDate(change.updatedAt, 'shortDateTime')]
@@ -69,20 +71,25 @@ const ChangeItem = ({ change, highlighted, conflicted, warnings, checked, onTogg
   return (
     <li id={changeId(change.id)} className={classNames('PublishPanel__Item', { 'PublishPanel__Item--Highlight': highlighted, 'PublishPanel__Item--Skipped': checked === false, 'PublishPanel__Item--Conflict': conflicted })}>
       <div className='PublishPanel__ItemMain'>
-        <span className='PublishPanel__Select'>
-          <Checkbox
-            inputId={selectId(change.id)}
-            checked={checked ?? false}
-            disabled={checked === null}
-            onChange={onToggle}
-            aria-describedby={checked === null && describedBy ? describedBy : undefined}
-          />
-          <label htmlFor={selectId(change.id)} className='sr-only'>{t('publishPanel.include', { title: change.title })}</label>
-        </span>
+        {selectable && (
+          <span className='PublishPanel__Select'>
+            <Checkbox
+              inputId={selectId(change.id)}
+              checked={checked ?? false}
+              disabled={checked === null}
+              onChange={onToggle}
+              aria-describedby={checked === null && describedBy ? describedBy : undefined}
+            />
+            <label htmlFor={selectId(change.id)} className='sr-only'>{t('publishPanel.include', { title: change.title })}</label>
+          </span>
+        )}
         <span className='PublishPanel__ItemText'>
           <Link href={change.href as Route} className='PublishPanel__ItemTitle'>{change.title}</Link>
           <span className='PublishPanel__Meta'>{meta.filter(Boolean).join(' · ')}</span>
         </span>
+        {!selectable && change.action === 'publish' && checked !== null && (
+          <span className='PublishPanel__ItemTags'><Tag value={t('publishPanel.readyTag')} severity='info' /></span>
+        )}
       </div>
       {change.sections.length > 0 && (
         <p className='PublishPanel__Sections'>
@@ -144,18 +151,22 @@ const ConfirmList = ({ items, title }: { items: PendingChangeType[], title: stri
 
 interface HistoryItemProps {
   record: PublishRecordType
-  // The Amplify console link is for whoever publishes: editors have nothing to do there.
-  showConsole: boolean
+  // The later publish that retried this one: its result stands in for this one's problem.
+  retriedBy?: PublishRecordType
   onRetry?: () => Promise<void>
 }
 
-const HistoryItem = ({ record, showConsole, onRetry }: HistoryItemProps) => {
+const HistoryItem = ({ record, retriedBy, onRetry }: HistoryItemProps) => {
   const { t } = useT()
+  const { canPublish, technical } = useViewer()
   const [retrying, setRetrying] = useState(false)
   const formatDate = useFormatDate()
   const displayed = publishDisplayStatus(record)
   const minutes = publishMinutes(record.requestedAt)
   const statusLabel = displayed !== 'building' ? t(`publishStatus.${displayed}`) : minutes < 1 ? t('publishStatus.buildingStarted') : t('publishStatus.buildingFor', { minutes })
+  const problem = displayed === 'failed' || displayed === 'unconfirmed'
+  const superseded = problem && retriedBy !== undefined
+  const support = technical && (record.errorDetail || record.consoleUrl)
 
   return (
     <li className='PublishPanel__Item'>
@@ -165,8 +176,8 @@ const HistoryItem = ({ record, showConsole, onRetry }: HistoryItemProps) => {
         </span>
         <span className='PublishPanel__ItemTags'>
           {record.retryOf !== null && <Tag value={t('publishPanel.retryOf')} severity='secondary' />}
-          {record.simulated && <Tag value={t('publishPanel.simulated')} severity='secondary' />}
-          <Tag value={statusLabel} severity={PUBLISH_SEVERITIES[displayed]} />
+          {record.simulated && technical && <Tag value={t('publishPanel.simulated')} severity='secondary' />}
+          <Tag value={statusLabel} severity={superseded ? 'secondary' : PUBLISH_SEVERITIES[displayed]} />
         </span>
       </div>
       <details className='PublishPanel__Details'>
@@ -183,21 +194,33 @@ const HistoryItem = ({ record, showConsole, onRetry }: HistoryItemProps) => {
           })}
         </ul>
       </details>
-      {(displayed === 'failed' || displayed === 'unconfirmed') && (
-        <p className={displayed === 'failed' ? 'PublishPanel__Problem' : 'PublishPanel__Warning'}>
-          <i className='pi pi-info-circle' aria-hidden='true' />
-          {t(`publishStatusHelp.${displayed}`)}
-        </p>
-      )}
-      {record.errorCode && <p className='PublishPanel__Note'>{t('publishPanel.errorReason', { reason: t(`errors.build.${record.errorCode}`) })}</p>}
-      {record.errorDetail && <p className='PublishPanel__Note'>{t('publishPanel.errorDetail', { detail: record.errorDetail })}</p>}
-      {showConsole && record.consoleUrl && (
+      {superseded ? (
         <p className='PublishPanel__Note'>
-          <a href={record.consoleUrl} target='_blank' rel='noreferrer' className='PublishPanel__SectionLink'>
-            {t('publishPanel.console')}
-            <i className='pi pi-external-link' aria-hidden='true' />
-          </a>
+          <i className={publishDisplayStatus(retriedBy) === 'success' ? 'pi pi-check' : 'pi pi-refresh'} aria-hidden='true' />
+          {t(publishDisplayStatus(retriedBy) === 'success' ? 'publishPanel.resolvedByRetry' : 'publishPanel.retriedAt', { time: formatDate(retriedBy.requestedAt, 'time') })}
         </p>
+      ) : (
+        <>
+          {problem && (
+            <p className={displayed === 'failed' ? 'PublishPanel__Problem' : 'PublishPanel__Warning'}>
+              <i className='pi pi-info-circle' aria-hidden='true' />
+              {t(`publishStatusHelp.${publishHelpKey(displayed, canPublish)}`)}
+            </p>
+          )}
+          {record.errorCode && <p className='PublishPanel__Note'>{t('publishPanel.errorReason', { reason: t(`errors.build.${record.errorCode}`) })}</p>}
+          {support && (
+            <details className='PublishPanel__Support'>
+              <summary>{t('publishPanel.forSupport')}</summary>
+              {record.errorDetail && <p className='PublishPanel__SupportDetail'>{record.errorDetail}</p>}
+              {record.consoleUrl && (
+                <a href={record.consoleUrl} target='_blank' rel='noreferrer' className='PublishPanel__SectionLink'>
+                  {t('publishPanel.console')}
+                  <i className='pi pi-external-link' aria-hidden='true' />
+                </a>
+              )}
+            </details>
+          )}
+        </>
       )}
       {onRetry && (
         <CustomButton
@@ -220,8 +243,9 @@ const HistoryItem = ({ record, showConsole, onRetry }: HistoryItemProps) => {
   )
 }
 
-const PublishPanel = ({ changes, history, canPublish, circuit, highlight, activityHref }: Props) => {
+const PublishPanel = ({ changes, history, circuit, highlight, activityHref }: Props) => {
   const { t, translate, locale } = useT()
+  const { canPublish, technical } = useViewer()
   const { actions } = useCms()
   const router = useRouter()
   const notify = useNotify()
@@ -339,10 +363,12 @@ const PublishPanel = ({ changes, history, canPublish, circuit, highlight, activi
             <h2 id='pending-title' className='PublishPanel__CardTitle'>{t('publishPanel.pending')}</h2>
             <p className='PublishPanel__Meta'>{changes.length === 0 ? t('publishPanel.allLive') : summary}</p>
           </div>
-          <CustomButton type='button' onClick={askPublish} loading={publishing} disabled={!canPublish || selected.size === 0 || building} data-tour='publish-button'>
-            <i className='pi pi-send' aria-hidden='true' />
-            {selected.size > 0 ? t('publishPanel.publishCount', { count: selected.size }) : t('publishPanel.publish')}
-          </CustomButton>
+          {canPublish && (
+            <CustomButton type='button' onClick={askPublish} loading={publishing} disabled={selected.size === 0 || building} data-tour='publish-button'>
+              <i className='pi pi-send' aria-hidden='true' />
+              {selected.size > 0 ? t('publishPanel.publishCount', { count: selected.size }) : t('publishPanel.publish')}
+            </CustomButton>
+          )}
         </div>
 
         {!canPublish && <Notice icon='pi pi-lock'>{t('publishPanel.cannotPublish')}</Notice>}
@@ -357,7 +383,7 @@ const PublishPanel = ({ changes, history, canPublish, circuit, highlight, activi
             <div key={group.id} className='PublishPanel__Group'>
               <div className='PublishPanel__GroupHead'>
                 <p className='PublishPanel__GroupTitle'>{t(`publishPanel.groups.${group.id}`)}</p>
-                {selectable.length > 1 && (
+                {canPublish && selectable.length > 1 && (
                   <span className='PublishPanel__GroupActions'>
                     <CustomButton type='button' variant='ghost' size='xs' onClick={() => setGroup(selectable, true)}>{t('publishPanel.selectAll')}</CustomButton>
                     <CustomButton type='button' variant='ghost' size='xs' onClick={() => setGroup(selectable, false)}>{t('publishPanel.selectNone')}</CustomButton>
@@ -371,8 +397,9 @@ const PublishPanel = ({ changes, history, canPublish, circuit, highlight, activi
                     change={change}
                     highlighted={change.id === highlight}
                     conflicted={conflicted.has(change.id)}
-                    warnings={selectionWarnings(change, selected, t)}
+                    warnings={canPublish ? selectionWarnings(change, selected, t) : []}
                     checked={takeable(change) ? selected.has(change.id) : null}
+                    selectable={canPublish}
                     onToggle={() => toggle(change.id)}
                   />
                 ))}
@@ -384,7 +411,7 @@ const PublishPanel = ({ changes, history, canPublish, circuit, highlight, activi
 
       <section className='PublishPanel__Card' aria-labelledby='history-title' data-tour='publish-history'>
         <h2 id='history-title' className='PublishPanel__CardTitle' data-tour='publish-log'>{t('publishPanel.history')}</h2>
-        {canPublish && circuit === 'unconfirmed' && <Notice tone='warning'>{t('publishPanel.circuitUnconfirmed')}</Notice>}
+        {technical && circuit === 'unconfirmed' && <Notice tone='warning'>{t('publishPanel.circuitUnconfirmed')}</Notice>}
         {history.length === 0
           ? <EmptyState compact icon='pi pi-send' title={t('publishPanel.historyEmpty')} />
           : (
@@ -396,7 +423,7 @@ const PublishPanel = ({ changes, history, canPublish, circuit, highlight, activi
                   <HistoryItem
                     key={record.id}
                     record={record}
-                    showConsole={canPublish}
+                    retriedBy={history.find(later => later.retryOf === record.id)}
                     onRetry={index === 0 && canPublish && retryable ? () => retry(record.id) : undefined}
                   />
                 )

@@ -29,6 +29,7 @@ const shell = {
     signingOut: 'Signing out…',
     someone: 'User',
     publish: 'Publish',
+    pending: 'Pending',
     pendingChanges: { one: '{count} pending change', other: '{count} pending changes' },
     incompleteChanges: { one: '{count} incomplete change: it won\'t be published until it\'s complete', other: '{count} incomplete changes: they won\'t be published until they\'re complete' },
     loading: 'Loading…',
