@@ -14,6 +14,7 @@ Security hardening of the database, Storage and the server, from a full review o
 - Visitors (anon) only read the media that published content uses, plus their posters. A file's direct URL keeps working for whoever has it.
 - An admin can't change any field of a superadmin's profile (name, avatar, tours), not only the role and permissions.
 - Two retries of the same failed publish at once start a single build.
+- Deleting a user from Supabase (the dashboard or the admin API) no longer fails when they edited content: their documents, versions, files, activity and publishes stay, without an author, and nothing reads as edited.
 - The preview route no longer redirects to another site from a crafted `?path=`.
 
 Site readers fail instead of building an empty site: a read error from Supabase during `next build` (Supabase down, a timeout) now stops the build with the reader and the cause (`listDocuments("posts") could not read the documents from Supabase: …`) instead of publishing defaults, 404s or empty lists. The previous deploy keeps serving. A document that doesn't exist is still a 404 or `null`.
