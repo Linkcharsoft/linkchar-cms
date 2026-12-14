@@ -33,6 +33,17 @@ describe('PublishStatus', () => {
     await waitFor(() => expect(screen.getByTestId('publish-count').textContent).toBe('1'))
   })
 
+  it('keeps the newest answer when an older one arrives late', async () => {
+    const answers: ((counts: PendingCountsType) => void)[] = []
+    const getPublishStatus = vi.fn(() => new Promise(resolve => { answers.push(counts => resolve({ latest: null, counts })) }))
+    renderPanel(<PublishStatus latest={null} counts={{ ready: 0, incomplete: 0 }} />, { actions: { getPublishStatus } as never })
+    await waitFor(() => expect(getPublishStatus).toHaveBeenCalledTimes(1))
+    await act(async () => { announceSaved() })
+    await act(async () => { answers[1]({ ready: 4, incomplete: 0 }) })
+    await act(async () => { answers[0]({ ready: 2, incomplete: 0 }) })
+    expect(screen.getByTestId('publish-count').textContent).toBe('4')
+  })
+
   it('shows nothing extra when there are no pending changes', () => {
     render({ ready: 0, incomplete: 0 })
     expect(screen.queryByTestId('publish-count')).toBeNull()

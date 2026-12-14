@@ -2,7 +2,7 @@
 import './PublishStatus.sass'
 import { usePathname } from 'next/navigation'
 import { Tag } from 'primereact/tag'
-import { useEffect, useEffectEvent, useState } from 'react'
+import { useEffect, useEffectEvent, useRef, useState } from 'react'
 import { headerPublishStatus, publishHelpKey } from '../../../core/publish'
 import { useCms, usePaths, useT } from '../../client/context'
 import { onSaved } from '../../client/savedEvent'
@@ -55,9 +55,13 @@ const PublishStatus = ({ latest: initialLatest, counts: initialCounts }: Props) 
     return shown.minutes < 1 ? t('publishStatus.buildingStarted') : t('publishStatus.buildingFor', { minutes: shown.minutes })
   }
 
+  // A slow answer that arrives after a newer one would bring back an old count.
+  const asked = useRef(0)
   const refresh = useEffectEvent(async () => {
     const over = { latest: initialLatest, counts: initialCounts }
-    setPolled({ over, snapshot: await actions.getPublishStatus() })
+    const request = ++asked.current
+    const snapshot = await actions.getPublishStatus()
+    if (request === asked.current) setPolled({ over, snapshot })
   })
 
   useEffect(() => {
