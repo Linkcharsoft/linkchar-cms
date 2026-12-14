@@ -19,6 +19,8 @@ Security hardening of the database, Storage and the server, from a full review o
 
 Site readers fail instead of building an empty site: a read error from Supabase during `next build` (Supabase down, a timeout) now stops the build with the reader and the cause (`listDocuments("posts") could not read the documents from Supabase: …`) instead of publishing defaults, 404s or empty lists. The previous deploy keeps serving. A document that doesn't exist is still a 404 or `null`.
 
+The readers and `media:pull` read past Supabase's 1000-row cap (`max_rows`): `listDocuments`, `staticParams` and the sitemap stopped at the first 1000 rows, and `media:pull` deleted the files of the media left out.
+
 A file field (`image`, `gallery`, `file`, `videoFile`) with `localized: false` now fails at startup with a clear error: other languages already reuse its file until an editor gives them their own, and the panel stored it per language anyway.
 
 To update a project: run `linkchar-cms migrations sync` and `supabase db push`. Things that stop working on purpose:
