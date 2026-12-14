@@ -16,6 +16,13 @@ interface Props {
   className?: string
 }
 
+// IconField clones every child with iconPosition, which a native button would write to the DOM.
+const ClearButton = ({ label, onClear }: { label: string, onClear: () => void }) => (
+  <button type='button' className='SearchInput__Clear' aria-label={label} onClick={onClear}>
+    <i className='pi pi-times cms-text-regular-14' aria-hidden='true' />
+  </button>
+)
+
 const SearchInput = ({
   id,
   initialValue,
@@ -61,18 +68,14 @@ const SearchInput = ({
       />
 
       {searchValue ? (
-        <button
-          type='button'
-          className='SearchInput__Clear'
-          aria-label={t('ui.clearSearch')}
-          onClick={() => {
+        <ClearButton
+          label={t('ui.clearSearch')}
+          onClear={() => {
             clearTimeout(timer.current)
             setSearchValue('')
             onChange()
           }}
-        >
-          <i className='pi pi-times cms-text-regular-14' aria-hidden='true' />
-        </button>
+        />
       ) : (
         <InputIcon className="pi pi-search cms-text-regular-14" />
       )}
