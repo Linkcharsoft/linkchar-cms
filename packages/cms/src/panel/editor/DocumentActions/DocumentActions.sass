@@ -37,6 +37,10 @@
     min-height: 44px
     padding: 0 8px
 
+    // A state, not an action: after the menu, and the one that wraps when the row is full.
+    @media (min-width: 640px) and (max-width: 1279px)
+      order: 1
+
   &__Label
     cursor: pointer
     @apply cms-text-medium-14 text-cms-ink-900
