@@ -326,15 +326,17 @@ const CmsForm = ({
   }
 
   // Opens whatever hides the field (language, tab, panel, group, page section) and then focuses it.
-  const showField = (field: string, own: string | null) => {
+  // A missing alt text is completed from the field's notice, not by picking another file.
+  const showField = (field: string, own: string | null, kind?: MissingContentType['kind']) => {
     if (own && own !== locale) switchLocale(own)
     setReveal({ path: field, nonce: Date.now() })
     window.setTimeout(() => {
       // Inputs are named after the field, never the locale: "hero.title.en" lives in #cms-hero-title.
       const id = fieldId(field)
       const element = window.document.getElementById(id) ?? window.document.querySelector<HTMLElement>(`[id^="${id}"]`)
-      element?.scrollIntoView({ block: 'center' })
-      element?.focus({ preventScroll: true })
+      const target = kind === 'alt' ? element?.closest('.InputContainer, .GalleryInput')?.querySelector<HTMLElement>('[data-complete-alt]') ?? element : element
+      target?.scrollIntoView({ block: 'center' })
+      target?.focus({ preventScroll: true })
     }, 350)
   }
 
@@ -453,7 +455,7 @@ const CmsForm = ({
                   </CustomButton>
                 )}
                 {!canPublish && listed.length > 0 && (
-                  <CustomButton type='button' size='sm' variant='secondary' className='CmsForm__Primary' onClick={() => showField(listed[0][1].field, listed[0][1].locale)}>
+                  <CustomButton type='button' size='sm' variant='secondary' className='CmsForm__Primary' onClick={() => showField(listed[0][1].field, listed[0][1].locale, listed[0][1].kind)}>
                     <i className='pi pi-exclamation-circle' aria-hidden='true' />
                     {t('editor.seeMissing')}
                   </CustomButton>
@@ -477,7 +479,7 @@ const CmsForm = ({
                   className='CmsForm__MissingLink'
                   onClick={event => {
                     event.preventDefault()
-                    showField(item.field, item.locale)
+                    showField(item.field, item.locale, item.kind)
                   }}
                 >
                   {fieldName}

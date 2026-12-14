@@ -183,6 +183,8 @@ test('Media and image fields point at the alt text missing in a language', async
   await page.keyboard.press('Escape')
   const cover = page.locator('.InputContainer').filter({ hasText: 'Imagen de portada' })
   await expect(cover).toContainText('Falta el texto alternativo en inglés.')
+  await page.locator('[data-tour=missing]').getByRole('link', { name: 'Texto alternativo de Imagen de portada' }).click()
+  await expect(cover.getByRole('button', { name: 'Completar el texto alternativo en inglés' })).toBeFocused()
   await cover.getByRole('button', { name: 'Completar el texto alternativo en inglés' }).click()
   await expect(page.locator('#media-alt-en')).toBeFocused()
 })
