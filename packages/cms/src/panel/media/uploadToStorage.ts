@@ -14,11 +14,14 @@ interface Options {
   blob: Blob
   accessToken: string
   onProgress?: (ratio: number) => void
+  // Aborting rejects with an AbortError, not an UploadError: nothing failed.
+  signal?: AbortSignal
 }
 
 // Plain XHR: supabase-js uploads don't report progress. Storage RLS still checks the user's role via the token.
-const uploadToStorage = ({ supabase, path, blob, accessToken, onProgress }: Options) =>
+const uploadToStorage = ({ supabase, path, blob, accessToken, onProgress, signal }: Options) =>
   new Promise<void>((resolve, reject) => {
+    if (signal?.aborted) return reject(new DOMException('Upload aborted', 'AbortError'))
     const xhr = new XMLHttpRequest()
     xhr.open('POST', `${supabase.url.replace(/\/$/, '')}/storage/v1/object/${MEDIA_BUCKET}/${path}`)
     xhr.setRequestHeader('Authorization', `Bearer ${accessToken}`)
@@ -36,6 +39,8 @@ const uploadToStorage = ({ supabase, path, blob, accessToken, onProgress }: Opti
       else reject(new UploadError(xhr.status === 413 ? 'tooLarge' : 'failed'))
     }
     xhr.onerror = () => reject(new UploadError('network'))
+    xhr.onabort = () => reject(new DOMException('Upload aborted', 'AbortError'))
+    signal?.addEventListener('abort', () => xhr.abort(), { once: true })
     xhr.send(blob)
   })
 
