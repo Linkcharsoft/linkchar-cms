@@ -55,7 +55,8 @@ const likeToRegExp = (pattern: string, flags: string) => {
 const UNIQUE: Record<string, (a: Row, b: Row) => boolean> = {
   documents: (a, b) => a.type === b.type && a.deleted_at === null && b.deleted_at === null
     && ((a.key !== null && a.key === b.key) || (a.slug !== null && a.slug === b.slug)),
-  published_documents: (a, b) => a.type === b.type && ((a.key !== null && a.key === b.key) || (a.slug !== null && a.slug === b.slug))
+  published_documents: (a, b) => a.type === b.type && ((a.key !== null && a.key === b.key) || (a.slug !== null && a.slug === b.slug)),
+  publish_log: (a, b) => a.retry_of != null && a.retry_of === b.retry_of
 }
 
 const DEFAULTS: Record<string, (db: FakeDbType) => Row> = {

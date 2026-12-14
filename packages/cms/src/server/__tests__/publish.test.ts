@@ -290,6 +290,16 @@ describe('retryPublish', () => {
     expect(db.tables.publish_log).toHaveLength(3)
   })
 
+  it('starts one build when two people retry the same publish at once', async () => {
+    ctx.publishTarget = target(async () => ({ ok: true, jobId: 'job-2' }))
+    const results = await Promise.all([retryPublish(ctx, 4), retryPublish(ctx, 4)])
+    expect(results).toEqual(expect.arrayContaining([
+      { ok: true, published: 0, removed: 0, buildStatus: 'building' },
+      { ok: false, error: 'errors.publish.stale' }
+    ]))
+    expect(db.tables.publish_log.filter(row => row.retry_of === 4)).toHaveLength(1)
+  })
+
   it('refuses editors without permission', async () => {
     signIn(db, { id: ID(91), can_publish: false })
     expect(await retryPublish(fakeContext(db, cmsConfig), 4)).toEqual({ ok: false, error: 'errors.publish.forbidden' })

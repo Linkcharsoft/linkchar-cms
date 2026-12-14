@@ -1,7 +1,7 @@
 begin;
 create extension if not exists pgtap with schema extensions;
 
-select plan(36);
+select plan(37);
 
 insert into auth.users (id, email, raw_user_meta_data) values
   ('64000000-0000-0000-0000-00000000000e', 'editor-hardening@test.local', '{"name": "Editor"}'),
@@ -30,6 +30,12 @@ insert into public.published_documents (id, type, data) values
   ('64000000-0000-0000-0000-0000000000d1', 'post', '{"cover": "64000000-0000-0000-0000-0000000000a1", "body": {"content": [{"attrs": {"mediaId": "64000000-0000-0000-0000-0000000000a5"}}]}, "gallery": ["64000000-0000-0000-0000-0000000000a6"]}');
 insert into storage.objects (bucket_id, name) values ('media', 'general/2026/64000000-0000-0000-0000-000000000a01.png');
 insert into public.publish_log (requested_by, error_code, error_detail, job_id) values ('64000000-0000-0000-0000-00000000000b', 'build_failed', 'npm ERR!', 'mock-1');
+insert into public.publish_log (requested_by, retry_of) select requested_by, id from public.publish_log where job_id = 'mock-1';
+select throws_ok(
+  $$ insert into public.publish_log (requested_by, retry_of) select requested_by, id from public.publish_log where job_id = 'mock-1' $$,
+  '23505', null,
+  'a failed publish is retried once: a second retry of it is refused'
+);
 
 set local role authenticated;
 select set_config('request.jwt.claims', '{"sub": "64000000-0000-0000-0000-00000000000e", "role": "authenticated"}', true);

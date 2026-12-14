@@ -600,6 +600,8 @@ export const retryPublish = async (ctx: CmsContextType, publishId: number): Prom
     retry_of: failed.id
   }).select('id').single()
   if (error) {
+    // Someone else's retry of the same publish got there first.
+    if (error.code === '23505') return { ok: false, error: 'errors.publish.stale' }
     ctx.logger.error('[publish] retry failed:', error.code ?? error.message)
     return { ok: false, error: 'errors.publish.failed' }
   }

@@ -289,3 +289,9 @@ begin
   return new;
 end
 $$;
+
+-- Two retries of the same failed publish both passed retryPublish's check and started two builds.
+update public.publish_log p set retry_of = null
+where retry_of is not null
+  and exists (select 1 from public.publish_log q where q.retry_of = p.retry_of and q.id < p.id);
+create unique index publish_log_one_retry on public.publish_log (retry_of) where retry_of is not null;
