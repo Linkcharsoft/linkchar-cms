@@ -42,7 +42,7 @@ const auth = {
       recovery: {
         title: 'Cambiar tu contraseña',
         subtitle: 'Tocá el botón para elegir una contraseña nueva. El link se activa recién cuando lo tocás.',
-        expired: 'El link venció o ya fue usado. Pedí uno nuevo desde «Olvidé mi contraseña».'
+        expired: 'El link venció o ya fue usado. Pedí uno nuevo desde "Olvidé mi contraseña".'
       }
     },
     invite: {

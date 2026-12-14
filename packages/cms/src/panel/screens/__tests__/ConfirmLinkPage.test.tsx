@@ -35,7 +35,7 @@ describe('ConfirmLinkPage', () => {
   it('offers a new recovery link when the old one expired', async () => {
     renderPage(vi.fn(async () => ({ error: 'auth.urlErrors.link-vencido' as const })), 'recovery')
     fireEvent.click(screen.getByRole('button', { name: 'Continuar' }))
-    expect(await screen.findByText('El link venció o ya fue usado. Pedí uno nuevo desde «Olvidé mi contraseña».')).toBeTruthy()
+    expect(await screen.findByText('El link venció o ya fue usado. Pedí uno nuevo desde "Olvidé mi contraseña".')).toBeTruthy()
     expect(screen.queryByRole('button', { name: 'Continuar' })).toBeNull()
     expect(screen.getByRole('link', { name: 'Pedir un link nuevo' }).getAttribute('href')).toBe('/dashboard/recuperar-contrasena')
   })

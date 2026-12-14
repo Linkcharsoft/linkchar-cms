@@ -45,7 +45,7 @@ const auth = {
       recovery: {
         title: 'Change your password',
         subtitle: 'Press the button to choose a new password. The link only activates when you press it.',
-        expired: 'The link expired or was already used. Ask for a new one from “Forgot your password?”.'
+        expired: 'The link expired or was already used. Ask for a new one from "Forgot your password?".'
       }
     },
     invite: {
