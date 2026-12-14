@@ -229,21 +229,23 @@ verify_enabled = true
 
 Hosted projects set the same values in the dashboard (Authentication → URL configuration and Sign In / Providers → Email).
 
+**Password changes.** The account screen asks for the current password before setting a new one, but a signed-in user can also call Supabase Auth directly (`updateUser({ password })`). Turn on "Secure password change" in the hosted project (Sign In / Providers → Email; `secure_password_change = true` under `[auth.email]` locally) so that call needs a recent sign-in. The panel's own flows (the account screen, invitations and recovery links) sign in right before, so they keep working.
+
 **Data API privileges.** Hosted projects created with "Default privileges for new entities" off give `anon`, `authenticated` and `service_role` nothing on new tables, not even the secret key. The package migrations grant every role they rely on, so they work with the toggle on or off, and turning it on later fixes nothing for tables that already exist. Set `auto_expose_new_tables = false` under `[api]` so the local database behaves like such a project: the project's own tables then need their own grants, locally and hosted alike. `linkchar-cms doctor` fails when the secret key cannot read a package table.
 
 **Email templates.** Supabase's default invitation and recovery emails link to `/auth/v1/verify?token=…&redirect_to=<site_url>`; the panel only accepts `/dashboard/auth/confirm?token_hash=…&type=…`, so without templates nobody can accept an invitation or reset a password. That page shows what the link does and a "Continuar" button, and verifies the token only when it is pressed: mail scanners open links before people do, and a token spent on arrival left them with "El link venció". Each project ships its own, with `{{ .SiteURL }}` and its `basePath`. `linkchar-cms templates` writes both in the panel language (the `emails.*` catalog keys, so `messages` can reword them) with Inferencia's brand and the product name (`branding.name`), and adds them to `config.toml`. It never rewrites a template the project edited; one still as 0.10 wrote it takes the branded version. `--check` fails while one is missing, unbranded or links elsewhere. What it writes:
 
 ```toml
 [auth.email.template.invite]
-subject = "Te invitaron al panel de contenido"
+subject = "Te invitaron al panel de contenido de Estudio Norte"
 content_path = "./supabase/templates/invite.html"
 
 [auth.email.template.recovery]
-subject = "Elegí una contraseña nueva"
+subject = "Elegí una contraseña nueva para el panel de Estudio Norte"
 content_path = "./supabase/templates/recovery.html"
 ```
 
-`supabase/templates/invite.html` is a table with inline styles (email clients drop `<style>`, flexbox and SVG): the dark Inferencia header with the product name, the title, the text, a violet button to `{{ .SiteURL }}/dashboard/auth/confirm?token_hash={{ .TokenHash }}&amp;type=invite` and the note for who didn't expect it. The recovery template is the same with `type=recovery`. `config.toml` templates apply to the local Supabase after `supabase stop && supabase start`; the hosted project takes them from Authentication → Emails (the CLI pushes them with `supabase config push`). Locally, Mailpit shows every email at the `MAILPIT_URL` that `supabase status` prints.
+`supabase/templates/invite.html` is a table with inline styles (email clients drop `<style>`, flexbox and SVG): the dark Inferencia header with the product name, the title, the text, a violet button to `{{ .SiteURL }}/dashboard/auth/confirm?token_hash={{ .TokenHash }}&amp;type=invite`, the same link as text for when the button doesn't work, what to do when it expired and the note for who didn't expect it. The recovery template is the same with `type=recovery`. The subjects name the product (`branding.name`). `linkchar-cms templates` writes both files and blocks, and later updates a file or a subject an earlier version wrote and the project never edited; a project's own wording stays. `config.toml` templates apply to the local Supabase after `supabase stop && supabase start`; the hosted project takes them from Authentication → Emails (the CLI pushes them with `supabase config push`). Locally, Mailpit shows every email at the `MAILPIT_URL` that `supabase status` prints.
 
 **First superadmin.** Invitations come from the panel, so the first user comes from the CLI, with `NEXT_PUBLIC_SUPABASE_URL` and `SUPABASE_SECRET_KEY` from the environment or `--env-file` (`.env.local` by default):
 
@@ -558,6 +560,8 @@ pnpm exec linkchar-cms routes --check  # CI: exit 1 when a file is missing or st
 - `src/cms/actions.ts`: `'use server'`, re-exports every action the browser calls.
 - Created once and then owned by the project: `src/app/(cms)/layout.tsx` (the panel's root layout) and `src/cms/client.ts` (`createCmsClient`, where project inputs are registered).
 
+**Saving.** The editor saves by itself a moment after each change. A field the server refuses (a taken URL, an invalid value) keeps its stored value while the rest saves; leaving the editor says which fields didn't save, and "Revisar y publicar", "Duplicar" and the trash save first. If someone sends the item to the trash meanwhile, saving stops and says so. If the session ends (it expired, it was closed on another device, another account signed in on this browser), what was typed stays on screen and a dialog asks to sign in again with the same account, with the code when it has two-step verification; then everything pending saves at once.
+
 The command only rewrites or deletes files that start with its marker line, and reads `cms.config.ts` to know `basePath` and `paths`. A file without the marker belongs to the project and is never touched. Re-run it after upgrading the package or changing `basePath`/`paths`.
 
 The URL segments are configurable and default to Spanish: `paths: { pages: 'paginas', publish: 'publicar', trash: 'papelera', … }` (see `DEFAULT_PANEL_SEGMENTS`).
@@ -646,7 +650,13 @@ Publishing on Amplify is a build hook plus two lines in `amplify.yml`: the build
            - pnpm run build && pnpm exec linkchar-cms build:report --ok || (pnpm exec linkchar-cms build:report --failed; exit 1)
    ```
 
-   With `media.delivery: 'build'`, `preBuild` ends with `pnpm exec linkchar-cms media:pull` (after `build:report --start`) and `cache.paths` keeps `public/cms-media/**/*`, so each file leaves Storage once; `doctor` fails while either is missing. `init --media-delivery build` writes this file.
+   With `media.delivery: 'build'`, the build line pulls the files first, so a pull that fails reports the publish as failed instead of leaving it "sin confirmar":
+
+   ```yaml
+           - pnpm exec linkchar-cms media:pull && pnpm run build && pnpm exec linkchar-cms build:report --ok || (pnpm exec linkchar-cms build:report --failed; exit 1)
+   ```
+
+   and `cache.paths` keeps `public/cms-media/**/*`, so each file leaves Storage once. `doctor` fails while either is missing, and warns while the pull runs apart from the build line, as before 0.21. `init --media-delivery build` writes this file.
 
    `--start` takes the open publish of its own branch (the one whose `job_id` the hook stored, else the oldest of the last 30 minutes without a job whose `branch` is this build's `AWS_BRANCH`; the panel records its branch on every publish, from `CMS_SITE_BRANCH`, which `withCms` inlines from `AWS_BRANCH`) and records Amplify's `AWS_JOB_ID`, `AWS_APP_ID`, `AWS_BRANCH`, `AWS_REGION` and `AWS_COMMIT_ID`, which the panel turns into a link to the deployment. A publish without a branch (a local panel, `publish:ping`) is taken by the build of `CMS_BUILD_BRANCH`, `main` by default. `--ok` leaves it `built` with the build's stamp (`withCms` derives the same stamp from those variables, or takes `CMS_BUILD_STAMP`); `--failed` closes it as `build_failed`. Both only close the publish this build's `--start` claimed (the row with its job), never another one: a build nobody asked for (a push, a schedule) finds no open publish at `--start` and does nothing; a build that can't reach Supabase says so and goes on: `build:report` never fails a build. `doctor` fails while `amplify.yml` lacks these lines.
 3. **Confirmation**: the built site answers `GET /api/cms/build-status` with `{ stamp }` (public; the stamp is not a secret). The panel, `doctor` and `publish:ping` ask `site.url` for it whenever they read the publish log, and a `built` publish reads "Publicada" once the stamp matches; until then, "Publicando · casi listo". A deploy the site serves is confirmed by whichever of them reads the log next, however long after. A deploy that never serves the stamp (a failed deploy, a `site.url` that is not this app) is closed by whichever of them reads the log next, 30 minutes after the build ended, as `failed` with `error_code` `unconfirmed`, which reads "Sin confirmar" and can be retried; so is a publish whose build never reported (a failed install, an `amplify.yml` without the lines), 30 minutes after the request.
