@@ -1,14 +1,16 @@
 begin;
 create extension if not exists pgtap with schema extensions;
 
-select plan(32);
+select plan(36);
 
 insert into auth.users (id, email, raw_user_meta_data) values
   ('64000000-0000-0000-0000-00000000000e', 'editor-hardening@test.local', '{"name": "Editor"}'),
   ('64000000-0000-0000-0000-00000000000b', 'publisher-hardening@test.local', '{"name": "Publisher"}'),
-  ('64000000-0000-0000-0000-00000000000a', 'admin-hardening@test.local', '{"name": "Admin"}');
+  ('64000000-0000-0000-0000-00000000000a', 'admin-hardening@test.local', '{"name": "Admin"}'),
+  ('64000000-0000-0000-0000-00000000000f', 'super-hardening@test.local', '{"name": "Super"}');
 update public.profiles set can_publish = true where id = '64000000-0000-0000-0000-00000000000b';
 update public.profiles set role = 'admin' where id = '64000000-0000-0000-0000-00000000000a';
+update public.profiles set role = 'superadmin' where id = '64000000-0000-0000-0000-00000000000f';
 
 insert into public.media (id, path, filename, mime, size, folder, poster_id) values
   ('64000000-0000-0000-0000-0000000000a1', 'general/2026/64000000-0000-0000-0000-000000000a01.png', 'publicada.png', 'image/png', 10, 'general', null),
@@ -134,6 +136,23 @@ select throws_ok(
   '42501', null,
   'an admin can''t rewrite a redirect by hand'
 );
+
+select throws_ok(
+  $$ update public.profiles set name = 'Otro nombre' where id = '64000000-0000-0000-0000-00000000000f' $$,
+  '42501', 'Only superadmins can manage superadmins',
+  'an admin can''t rename a superadmin'
+);
+select throws_ok(
+  $$ update public.profiles set seen_tours = '{panel}' where id = '64000000-0000-0000-0000-00000000000f' $$,
+  '42501', 'Only superadmins can manage superadmins',
+  'an admin can''t touch any other column of a superadmin'
+);
+update public.profiles set name = 'Editor renombrado' where id = '64000000-0000-0000-0000-00000000000e';
+select is((select name from public.profiles where id = '64000000-0000-0000-0000-00000000000e'), 'Editor renombrado', 'an admin still renames an editor');
+
+select set_config('request.jwt.claims', '{"sub": "64000000-0000-0000-0000-00000000000f", "role": "authenticated"}', true);
+update public.profiles set name = 'Super renombrado' where id = '64000000-0000-0000-0000-00000000000f';
+select is((select name from public.profiles where id = '64000000-0000-0000-0000-00000000000f'), 'Super renombrado', 'a superadmin still renames themselves');
 
 reset role;
 set local role anon;

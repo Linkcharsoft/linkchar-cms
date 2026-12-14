@@ -246,3 +246,46 @@ drop policy "media_select_not_deleted" on public.media;
 create policy "media_select_published" on public.media
   for select to anon, authenticated
   using (deleted_at is null and private.is_published_media(id));
+
+-- An admin could rename a superadmin or change their avatar: only role, can_publish and active were guarded.
+create or replace function private.guard_profile_privileges ()
+returns trigger
+language plpgsql
+security definer
+set search_path = ''
+as $$
+declare
+  actor_role public.app_role;
+begin
+  -- No JWT subject: service role key, migrations or SQL editor.
+  if (select auth.uid()) is null then
+    return new;
+  end if;
+
+  actor_role := private.user_role();
+
+  if old.role = 'superadmin' and new.id <> (select auth.uid()) and actor_role is distinct from 'superadmin' then
+    raise exception 'Only superadmins can manage superadmins' using errcode = '42501';
+  end if;
+
+  if new.role is not distinct from old.role
+    and new.can_publish is not distinct from old.can_publish
+    and new.active is not distinct from old.active then
+    return new;
+  end if;
+
+  if new.id = (select auth.uid()) then
+    raise exception 'Cannot change your own role or permissions' using errcode = '42501';
+  end if;
+
+  if actor_role is null or actor_role < 'admin' then
+    raise exception 'Only admins can change roles or permissions' using errcode = '42501';
+  end if;
+
+  if new.role = 'superadmin' and actor_role <> 'superadmin' then
+    raise exception 'Only superadmins can manage superadmins' using errcode = '42501';
+  end if;
+
+  return new;
+end
+$$;
