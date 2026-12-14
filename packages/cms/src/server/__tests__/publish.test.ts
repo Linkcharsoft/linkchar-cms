@@ -72,7 +72,7 @@ describe('getPendingChanges', () => {
       urlChanges: [{ locale: 'es', from: '/blog/casa', to: '/blog/casa-nueva' }],
       href: `/dashboard/colecciones/posts/${ID(1)}`
     })
-    expect(byId[ID(2)]).toMatchObject({ action: 'publish', status: 'new', problems: expect.arrayContaining(['Título', 'Dirección', 'Texto']) })
+    expect(byId[ID(2)]).toMatchObject({ action: 'publish', status: 'new', problems: expect.arrayContaining(['Título', 'URL', 'Texto']) })
     expect(byId[ID(3)]).toMatchObject({ entryLabel: 'Inicio', sections: [{ label: 'Servicios', href: '/dashboard/paginas/home#services' }] })
     expect(byId[ID(4)]).toMatchObject({ action: 'unpublish', href: '/dashboard/papelera' })
   })

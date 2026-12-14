@@ -134,7 +134,7 @@ export const schema = defineSchema({
   projects: collection('Proyectos', {
     main: tab('Proyecto', {
       title: text({ label: 'Nombre', required: true, maxLength: 90 }),
-      slug: slug({ label: 'Dirección', from: 'title', required: true }),
+      slug: slug({ label: 'URL', from: 'title', required: true }),
       facts: panel('Ficha', {
         dates: row({
           year: number({ label: 'Año', min: 1990, max: 2100 }),
@@ -158,7 +158,7 @@ export const schema = defineSchema({
 
   posts: collection('Blog', {
     title: text({ label: 'Título', required: true, maxLength: 120 }),
-    slug: slug({ label: 'Dirección', from: 'title', required: true }),
+    slug: slug({ label: 'URL', from: 'title', required: true }),
     publishedAt: datetime({ label: 'Fecha de publicación' }),
     excerpt: textarea({ label: 'Resumen', rows: 3, maxLength: 220 }),
     lead: richText({ label: 'Bajada', inline: true, marks: ['bold', 'link'] }),
@@ -179,7 +179,7 @@ export const schema = defineSchema({
 
   categories: collection('Categorías', {
     name: text({ label: 'Nombre', required: true }),
-    slug: slug({ label: 'Dirección', from: 'name' }),
+    slug: slug({ label: 'URL', from: 'name' }),
     accent: color({ label: 'Color' })
   }, { singularLabel: 'Categoría', newLabel: 'Nueva categoría', titleField: 'name', slugField: 'slug', under: 'posts', referenceOnly: true }),
 
