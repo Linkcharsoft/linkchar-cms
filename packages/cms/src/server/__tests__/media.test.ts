@@ -1,10 +1,10 @@
 import cmsConfig from '@playground/cms.config'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { buildMediaPath } from '../../core/media'
-import { describeUsage, findMediaByHash, listMedia, purgeExpiredMedia, purgeMedia, registerMedia, trashMedia, updateMedia } from '../media'
+import { describeUsage, findMediaByHash, getReplacedMedia, listMedia, purgeExpiredMedia, purgeMedia, registerMedia, replaceMedia, trashMedia, updateMedia } from '../media'
 import { createFakeDb, fakeContext, signIn } from './fakeSupabase'
 import type { CmsContextType } from '../context'
-import type { RegisterMediaInputType } from '../media'
+import type { RegisterMediaInputType, ReplaceMediaInputType } from '../media'
 import type { FakeDbType } from './fakeSupabase'
 
 const ID = (n: number) => `6f1c3b2a-7777-4c1d-9e0f-${String(n).padStart(12, '0')}`
@@ -112,7 +112,7 @@ describe('trash and purge', () => {
 
   it('keeps a file in use out of the trash and says where it is used', async () => {
     usage[ID(1)] = [inPost]
-    expect(await trashMedia(ctx, ID(1))).toEqual({ ok: false, usage: [{ kind: 'document', documentId: ID(50), label: 'Blog › Casa', href: `/dashboard/colecciones/posts/${ID(50)}`, onlyPublished: false, trashed: false }] })
+    expect(await trashMedia(ctx, ID(1))).toEqual({ ok: false, usage: [{ kind: 'document', documentId: ID(50), label: 'Blog › Casa', name: 'Casa', href: `/dashboard/colecciones/posts/${ID(50)}`, onlyPublished: false, trashed: false }] })
     expect(await trashMedia(ctx, ID(2))).toEqual({ ok: true })
   })
 
@@ -158,9 +158,9 @@ describe('describeUsage', () => {
       { document_id: ID(62), type: 'posts', data: { title: { es: 'Vieja' } }, keys: ['cover'], published: false, trashed: true }
     ]
     expect(describeUsage(ctx, rows)).toEqual([
-      { kind: 'document', documentId: ID(60), label: 'Inicio › Portada', href: '/dashboard/paginas/home#hero', onlyPublished: false, trashed: false },
-      { kind: 'document', documentId: ID(62), label: 'Blog › Vieja', href: '/dashboard/papelera', onlyPublished: false, trashed: true },
-      { kind: 'document', documentId: ID(61), label: 'Datos del sitio', href: '/dashboard/sitio/settings', onlyPublished: true, trashed: false }
+      { kind: 'document', documentId: ID(60), label: 'Inicio › Portada', name: 'Inicio', href: '/dashboard/paginas/home#hero', onlyPublished: false, trashed: false },
+      { kind: 'document', documentId: ID(62), label: 'Blog › Vieja', name: 'Vieja', href: '/dashboard/papelera', onlyPublished: false, trashed: true },
+      { kind: 'document', documentId: ID(61), label: 'Datos del sitio', name: 'Datos del sitio', href: '/dashboard/sitio/settings', onlyPublished: true, trashed: false }
     ])
   })
 })
@@ -196,9 +196,127 @@ describe('videos', () => {
     db.tables.media.push(file(4, { path: `blog/2026/${ID(4)}.mp4`, filename: 'clip.mp4', mime: 'video/mp4', poster_id: ID(2) }))
     expect(await trashMedia(ctx, ID(2))).toEqual({
       ok: false,
-      usage: [{ kind: 'poster', documentId: ID(4), label: 'Portada del video "clip.mp4"', href: '/dashboard/media', onlyPublished: false, trashed: false }]
+      usage: [{ kind: 'poster', documentId: ID(4), label: 'Portada del video "clip.mp4"', name: 'clip.mp4', href: '/dashboard/media', onlyPublished: false, trashed: false }]
     })
     expect(await trashMedia(ctx, ID(4))).toEqual({ ok: true })
     expect(await trashMedia(ctx, ID(2))).toEqual({ ok: true })
+  })
+})
+
+describe('replacing a file', () => {
+  const inPost = { document_id: ID(50), type: 'posts', data: { title: { es: 'Casa Patio' } }, keys: ['cover'], published: true, trashed: false }
+  const newFile = (extra: Partial<ReplaceMediaInputType> = {}): ReplaceMediaInputType => ({
+    path: buildMediaPath('blog', 'image/webp'), filename: ' obra-06-v2.jpg ', mime: 'image/webp', size: 380, width: 1600, height: 1200, blurDataUrl: null, ...extra
+  })
+
+  beforeEach(() => {
+    db.tables.media[0] = { ...db.tables.media[0], caption: { es: 'Patio' }, focal_x: 0.2, focal_y: 0.8 }
+    db.rpc.replace_media = args => {
+      const row = db.tables.media.find(candidate => candidate.id === args.p_id)!
+      db.tables.media_retired.push({ path: row.path, media_id: row.id, retired_at: '2026-12-14T10:20:00Z' })
+      Object.assign(row, {
+        path: args.p_path, filename: args.p_filename, mime: args.p_mime, size: args.p_size, width: args.p_width ?? null, height: args.p_height ?? null,
+        blur_data_url: args.p_blur_data_url ?? null, hash: args.p_hash ?? null, replaced_at: '2026-12-14T10:20:00Z', replaced_by: ID(90)
+      })
+      return { data: { ...row }, error: null }
+    }
+  })
+
+  it('takes the new file under a new path and keeps the id, texts, folder and focal point', async () => {
+    usage[ID(1)] = [inPost]
+    const input = newFile()
+    const result = await replaceMedia(ctx, ID(1), input)
+    expect(result).toMatchObject({
+      ok: true,
+      inUse: true,
+      item: { id: ID(1), path: input.path, filename: 'obra-06-v2.jpg', alt: { es: 'Fachada de ladrillo', en: 'Brick facade' }, caption: { es: 'Patio' }, folder: 'blog', focalX: 0.2, replacedAt: '2026-12-14T10:20:00Z' }
+    })
+    expect(db.tables.media_retired.map(row => row.path)).toEqual([file(1).path])
+    expect(db.tables.activity_log.at(-1)).toMatchObject({ action: 'media.replace', details: { mediaId: ID(1), path: input.path, name: 'obra-06-v2.jpg' } })
+    expect(db.storageRemoved).toEqual([])
+  })
+
+  it('says when nothing uses it, so nothing has to be published', async () => {
+    expect(await replaceMedia(ctx, ID(2), newFile())).toMatchObject({ ok: true, inUse: false })
+  })
+
+  it('keeps the kind of file and refuses items in the trash, removing the upload', async () => {
+    const pdf = newFile({ path: buildMediaPath('blog', 'application/pdf'), mime: 'application/pdf', width: null, height: null })
+    expect(await replaceMedia(ctx, ID(1), pdf)).toEqual({ ok: false, error: 'errors.media.replaceType' })
+    const trashed = newFile()
+    expect(await replaceMedia(ctx, ID(3), trashed)).toEqual({ ok: false, error: 'errors.media.replaceTrashed' })
+    expect(await replaceMedia(ctx, ID(9), newFile())).toEqual({ ok: false, error: 'errors.media.gone' })
+    expect(db.storageRemoved).toEqual([pdf.path, trashed.path])
+    expect(db.tables.media_retired).toEqual([])
+  })
+
+  it('takes the new file only in the item\'s own folder', async () => {
+    expect(await replaceMedia(ctx, ID(1), newFile({ path: buildMediaPath('proyectos', 'image/webp') }))).toEqual({ ok: false, error: 'errors.media.invalidFolder' })
+  })
+
+  it('translates what the database refuses and never removes an old file waiting for the purge', async () => {
+    db.rpc.replace_media = () => ({ data: null, error: { code: 'CM005', message: 'kind' } })
+    expect(await replaceMedia(ctx, ID(1), newFile())).toEqual({ ok: false, error: 'errors.media.replaceType' })
+    db.tables.media_retired.push({ path: `blog/2026/${ID(70)}.webp`, media_id: ID(2), retired_at: '2026-12-01T00:00:00Z' })
+    db.rpc.replace_media = () => ({ data: null, error: { code: '23505', message: 'retired' } })
+    expect(await replaceMedia(ctx, ID(1), newFile({ path: `blog/2026/${ID(70)}.webp` }))).toEqual({ ok: false, error: 'errors.media.replaceFailed' })
+    expect(db.storageRemoved).not.toContain(`blog/2026/${ID(70)}.webp`)
+  })
+})
+
+describe('old files of a replacement', () => {
+  const retired = { path: `blog/2026/${ID(80)}.webp`, media_id: ID(1), retired_at: '2026-12-14T10:20:00Z' }
+  const live = (requestedAt: string) => ({ id: db.tables.publish_log.length + 1, requested_at: requestedAt, build_status: 'success', media: [] })
+  // Before the trashed file expires: only the old files of the replacement are in play.
+  const purge = () => purgeExpiredMedia({ ...ctx, now: () => new Date('2026-10-06T00:00:00Z') })
+
+  beforeEach(() => {
+    db.tables.media_retired.push({ ...retired })
+  })
+
+  it('stay while no publish asked after the replacement is live, even one that finished after it', async () => {
+    await purge()
+    db.tables.publish_log.push(live('2026-12-14T10:19:00Z'), { ...live('2026-12-14T10:30:00Z'), build_status: 'building' })
+    await purge()
+    expect(db.storageRemoved).toEqual([])
+    expect(db.tables.media_retired).toHaveLength(1)
+  })
+
+  it('go once a publish asked after the replacement is live', async () => {
+    db.tables.publish_log.push(live('2026-12-14T10:25:00Z'))
+    await purge()
+    expect(db.storageRemoved).toEqual([retired.path])
+    expect(db.tables.media_retired).toEqual([])
+  })
+
+  it('go with the item when it is deleted for good', async () => {
+    db.tables.media_retired[0].media_id = ID(3)
+    expect(await purgeMedia(ctx, ID(3))).toEqual({ ok: true })
+    expect(db.storageRemoved).toEqual([file(3).path, retired.path])
+  })
+})
+
+describe('getReplacedMedia', () => {
+  const inPage = { document_id: ID(60), type: 'home', data: {}, keys: ['hero'], published: true, trashed: false }
+  const inPost = { document_id: ID(50), type: 'posts', data: { title: { es: 'Casa Patio' } }, keys: ['cover'], published: true, trashed: false }
+
+  beforeEach(() => {
+    db.rpc.author_names = () => ({ data: [{ id: ID(90), name: 'QA Editor' }], error: null })
+    Object.assign(db.tables.media[0], { replaced_at: '2026-12-14T10:20:00Z', replaced_by: ID(90) })
+    Object.assign(db.tables.media[1], { replaced_at: '2026-12-14T10:21:00Z', replaced_by: ID(90) })
+    usage[ID(1)] = [inPage, inPost, { ...inPost, document_id: ID(51), data: { title: { es: 'Otra' } } }]
+  })
+
+  it('lists the files replaced since the last live publish that something uses, with where and who', async () => {
+    expect(await getReplacedMedia(ctx)).toEqual([expect.objectContaining({
+      id: ID(1), filename: 'foto-1.webp', places: ['Inicio', 'Casa Patio', 'Otra'], replacedAt: '2026-12-14T10:20:00Z', replacedBy: 'QA Editor'
+    })])
+    expect((await listMedia(ctx)).replaced).toEqual([ID(1)])
+  })
+
+  it('drops them once a publish asked after the replacement is live', async () => {
+    db.tables.publish_log.push({ id: 1, requested_at: '2026-12-14T10:30:00Z', build_status: 'success', media: [] })
+    expect(await getReplacedMedia(ctx)).toEqual([])
+    expect((await listMedia(ctx)).replaced).toEqual([])
   })
 })

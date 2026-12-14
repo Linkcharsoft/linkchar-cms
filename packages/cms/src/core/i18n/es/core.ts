@@ -102,7 +102,10 @@ const core = {
       invalidPoster: 'La portada tiene que ser una imagen ya subida.',
       registerFailed: 'No pudimos guardar el archivo. Volvé a subirlo; si sigue fallando, avisá a soporte.',
       gone: 'El archivo ya no existe.',
-      updateFailed: 'No pudimos guardar los cambios. Intentá de nuevo.'
+      updateFailed: 'No pudimos guardar los cambios. Intentá de nuevo.',
+      replaceTrashed: 'Recuperalo para poder reemplazarlo.',
+      replaceType: 'Elegí un archivo del mismo tipo ({type}).',
+      replaceFailed: 'No pudimos reemplazar el archivo. Volvé a intentar; si sigue fallando, avisá a soporte.'
     },
     users: {
       forbidden: 'No tenés permiso para gestionar a este usuario.',

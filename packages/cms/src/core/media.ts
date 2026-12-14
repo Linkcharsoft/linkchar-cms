@@ -106,6 +106,8 @@ export interface MediaItemType {
   posterUrl: string | null
   createdAt: string
   deletedAt: string | null
+  // When its file was last replaced; id, texts and uses stay.
+  replacedAt?: string | null
 }
 
 // The columns of a `media` row that become an item; the generated Row type of the server satisfies it.
@@ -127,6 +129,7 @@ export interface MediaRowLikeType {
   poster_id: string | null
   created_at: string
   deleted_at: string | null
+  replaced_at?: string | null
 }
 
 const texts = (value: unknown): LocalizedTextType =>
@@ -152,7 +155,8 @@ export const mediaItemFrom = (supabaseUrl: string, row: MediaRowLikeType, poster
   posterId: row.poster_id,
   posterUrl: posterPath ? urlOf(posterPath) : null,
   createdAt: row.created_at,
-  deletedAt: row.deleted_at
+  deletedAt: row.deleted_at,
+  replacedAt: row.replaced_at ?? null
 })
 
 // Locales whose alt text is still empty while the default locale has one: what publishing asks for.

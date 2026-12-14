@@ -63,6 +63,7 @@ const ACTIONS = {
   },
   registerMedia: media.registerMedia, updateMedia: media.updateMedia, getMediaUsage: media.getUsageOf, trashMedia: media.trashMedia,
   restoreMedia: media.restoreMedia, purgeMedia: media.purgeMedia, searchMedia: media.searchMedia, findMediaByHash: media.findMediaByHash,
+  replaceMedia: media.replaceMedia,
   publishChanges, retryPublish, getPublishStatus,
   inviteUser, updateUserAccess, setUserActive, resendInvite, deleteInvite, resetUserMfa,
   updateProfile, updateAvatar, changePassword, recordMfaChange, markTourSeen, resetTours,
@@ -76,7 +77,7 @@ const QUERIES = {
   listTrash: documents.listTrash, purgeExpiredDocuments: documents.purgeExpiredDocuments, getPublishedData: documents.getPublishedData,
   getDocumentState: documents.getDocumentState, getRelationLabels: documents.getRelationLabels, getRecentDrafts: documents.getRecentDrafts,
   getStaleDrafts: documents.getStaleDrafts, purgeUntouchedDrafts: documents.purgeUntouchedDrafts,
-  listMedia: media.listMedia, getMediaByIds: media.getMediaByIds, purgeExpiredMedia: media.purgeExpiredMedia,
+  listMedia: media.listMedia, getMediaByIds: media.getMediaByIds, purgeExpiredMedia: media.purgeExpiredMedia, getReplacedMedia: media.getReplacedMedia,
   listPages, getPendingChanges, getPendingCount, getPendingCounts, getPublishHistory, getLatestPublish, getPublishCircuit, listPanelUsers, listActivity, purgeExpiredActivity
 }
 

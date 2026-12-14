@@ -105,7 +105,10 @@ const core = {
       invalidPoster: 'The poster must be an uploaded image.',
       registerFailed: 'We couldn\'t save the file. Upload it again; if it keeps failing, contact support.',
       gone: 'The file no longer exists.',
-      updateFailed: 'We couldn\'t save the changes. Try again.'
+      updateFailed: 'We couldn\'t save the changes. Try again.',
+      replaceTrashed: 'Restore it to replace it.',
+      replaceType: 'Choose a file of the same type ({type}).',
+      replaceFailed: 'We couldn\'t replace the file. Try again; if it keeps failing, contact support.'
     },
     users: {
       forbidden: 'You aren\'t allowed to manage this user.',

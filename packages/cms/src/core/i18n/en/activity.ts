@@ -29,7 +29,8 @@ const activity = {
       media: {
         upload: 'Uploaded a file',
         trash: 'Moved a file to the trash',
-        purge: 'Deleted a file forever'
+        purge: 'Deleted a file forever',
+        replace: 'Replaced the file'
       },
       user: {
         invite: 'Invited',
@@ -54,6 +55,7 @@ const activity = {
       published: { one: '{count} published', other: '{count} published' },
       removed: { one: '{count} removed from the site', other: '{count} removed from the site' },
       redirects: { one: '{count} redirect', other: '{count} redirects' },
+      replaced: { one: '{count} file replaced', other: '{count} files replaced' },
       withMfa: 'With two-step verification',
       name: 'Name: {name}',
       photoChanged: 'Changed their photo',

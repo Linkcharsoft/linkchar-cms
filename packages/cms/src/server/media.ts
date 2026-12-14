@@ -1,12 +1,13 @@
 import { inChunks } from '../core/chunks'
 import { textContext, translatorFor } from '../core/config'
 import { getEntry } from '../core/entries'
-import { isImageMime, isPathInFolder, isVideoMime, maxBytesFor, MEDIA_BUCKET, MEDIA_MIME_TYPES, mediaItemFrom } from '../core/media'
+import { isImageMime, isPathInFolder, isVideoMime, maxBytesFor, MEDIA_BUCKET, MEDIA_MIME_TYPES, mediaItemFrom, mediaTypeOf } from '../core/media'
 import { pageSections } from '../core/pages'
 import { panelPaths } from '../core/paths'
 import { resolveText } from '../core/text'
 import { logActivity } from './activity'
 import { requireRole } from './auth'
+import { authorNames } from './authors'
 import { asRecord } from './context'
 import { titleOf } from './documents'
 import type { CmsClientType, CmsContextType } from './context'
@@ -73,7 +74,19 @@ export const listMedia = async (ctx: CmsContextType, query: MediaQueryType = {})
     .order(query.trash ? 'deleted_at' : 'created_at', { ascending: false })
     .range(from, from + MEDIA_PAGE_SIZE - 1)
 
-  return { items: await withPosters(ctx, data ?? []), total: count ?? 0, page }
+  const rows = data ?? []
+  const [items, replaced] = await Promise.all([withPosters(ctx, rows), query.trash ? [] : pendingReplacements(ctx, rows)])
+  return { items, total: count ?? 0, page, replaced }
+}
+
+// Ids of the items whose new file the site doesn't show yet: replaced since the last confirmed publish and used somewhere.
+const pendingReplacements = async (ctx: CmsContextType, rows: MediaRowType[]) => {
+  const replaced = rows.filter(row => row.replaced_at)
+  if (replaced.length === 0) return []
+  const live = await lastLivePublishAt(ctx.db)
+  const pending = replaced.filter(row => !live || Date.parse(row.replaced_at!) > Date.parse(live)).map(row => row.id)
+  const usage = await getMediaUsage(ctx, pending)
+  return pending.filter(id => usage[id].length > 0)
 }
 
 export const getMediaByIds = async (ctx: CmsContextType, ids: string[]): Promise<Record<string, MediaItemType>> => {
@@ -98,6 +111,8 @@ export interface MediaUsageType {
   documentId: string
   // "Inicio › Portada", "Blog › Mi artículo".
   label: string
+  // The document alone: "Inicio", "Mi artículo".
+  name: string
   href: string
   // Only the published copy still has it: it goes away with the next publish.
   onlyPublished: boolean
@@ -110,12 +125,16 @@ const placeOf = (ctx: CmsContextType, row: UsageRowType) => {
   const paths = panelPaths(ctx.config)
   const label = (text: Parameters<typeof resolveText>[0]) => resolveText(text, textContext(ctx.config))
 
-  if (entry.kind === 'collection') return { label: `${label(entry.label)} › ${titleOf(ctx, entry, row.data)}`, href: paths.document(row.type, row.document_id) }
-  if (entry.kind === 'singleton') return { label: label(entry.label), href: paths.site(row.type) }
+  if (entry.kind === 'collection') {
+    const title = titleOf(ctx, entry, row.data)
+    return { label: `${label(entry.label)} › ${title}`, name: title, href: paths.document(row.type, row.document_id) }
+  }
+  if (entry.kind === 'singleton') return { label: label(entry.label), name: label(entry.label), href: paths.site(row.type) }
 
   const sections = pageSections(entry.fields).filter(({ key }) => row.keys.includes(key))
   return {
     label: [label(entry.label), ...sections.map(section => label(section.label))].join(' › '),
+    name: label(entry.label),
     href: paths.page(row.type, sections[0]?.key)
   }
 }
@@ -131,6 +150,7 @@ export const describeUsage = (ctx: CmsContextType, rows: UsageRowType[]): MediaU
       kind: 'document',
       documentId: row.document_id,
       label: place.label,
+      name: place.name,
       href: row.trashed ? panelPaths(ctx.config).trash : place.href,
       onlyPublished: row.published,
       trashed: row.trashed
@@ -149,6 +169,7 @@ const posterUsage = async (ctx: CmsContextType, ids: string[], client: CmsClient
       kind: 'poster',
       documentId: row.id,
       label: t('media.details.posterOf', { name: asRecord(row.alt)[ctx.config.defaultLocale] as string || row.filename }),
+      name: asRecord(row.alt)[ctx.config.defaultLocale] as string || row.filename,
       href: panelPaths(ctx.config).media,
       onlyPublished: false,
       trashed: false
@@ -167,9 +188,44 @@ export const getMediaUsage = async (ctx: CmsContextType, ids: string[], client: 
   ]]))
 }
 
+// When the last publish the site confirmed was asked: what the live site shows was read after it.
+export const lastLivePublishAt = async (client: CmsClientType): Promise<string | null> => {
+  const { data } = await client.from('publish_log').select('requested_at').eq('build_status', 'success')
+    .order('requested_at', { ascending: false }).limit(1).maybeSingle()
+  return data?.requested_at ?? null
+}
+
+const RETIRED_BATCH = 50
+
+// The old file of a replacement stays while the live site may link it: until a publish asked after the replacement is live.
+const purgeRetiredFiles = async (ctx: CmsContextType) => {
+  const admin = ctx.admin()
+  const live = await lastLivePublishAt(admin)
+  if (!live) return 0
+  const { data } = await admin.from('media_retired').select('path').lt('retired_at', live).order('retired_at').limit(RETIRED_BATCH)
+  const paths = (data ?? []).map(row => row.path)
+  if (paths.length === 0) return 0
+
+  const { error: storageError } = await admin.storage.from(MEDIA_BUCKET).remove(paths)
+  if (storageError) {
+    ctx.logger.error('[media] retired files purge failed:', storageError.message)
+    return 0
+  }
+  const { error } = await admin.from('media_retired').delete().in('path', paths)
+  if (error) ctx.logger.error('[media] retired rows purge failed:', error.code ?? error.message)
+  return paths.length
+}
+
+// Old files of items about to be deleted: their rows go with the item, so the objects are removed with its own.
+const retiredPathsOf = async (ctx: CmsContextType, ids: string[]) => {
+  const { data } = await inChunks(ids, chunk => ctx.admin().from('media_retired').select('path').in('media_id', chunk))
+  return (data ?? []).map(row => row.path)
+}
+
 // SQL can't delete Storage objects, so expired trash is purged lazily when the library is opened.
 // Files still in use stay (the database refuses them too); rows go first so none points to a missing file.
 export const purgeExpiredMedia = async (ctx: CmsContextType) => {
+  await purgeRetiredFiles(ctx)
   const admin = ctx.admin()
   const limit = new Date(ctx.now().getTime() - TRASH_RETENTION_DAYS * 24 * 60 * 60 * 1000).toISOString()
   const { data: expired } = await admin.from('media').select('id, path').lt('deleted_at', limit).limit(100)
@@ -179,13 +235,14 @@ export const purgeExpiredMedia = async (ctx: CmsContextType) => {
   const unused = expired.filter(row => usage[row.id].length === 0)
   if (unused.length === 0) return 0
 
+  const retired = await retiredPathsOf(ctx, unused.map(row => row.id))
   const { error } = await admin.from('media').delete().in('id', unused.map(row => row.id))
   if (error) {
     ctx.logger.error('[media] purge rows failed:', error.code ?? error.message)
     return 0
   }
 
-  const { error: storageError } = await admin.storage.from(MEDIA_BUCKET).remove(unused.map(row => row.path))
+  const { error: storageError } = await admin.storage.from(MEDIA_BUCKET).remove([...unused.map(row => row.path), ...retired])
   if (storageError) ctx.logger.error('[media] purge storage failed:', storageError.message)
   return unused.length
 }
@@ -235,14 +292,32 @@ const clean = (value: unknown, max: number) => (typeof value === 'string' ? valu
 const cleanTexts = (ctx: CmsContextType, value: unknown): LocalizedTextType =>
   Object.fromEntries(ctx.config.locales.map(locale => [locale, clean(asRecord(value)[locale], TEXT_MAX)]).filter(([, text]) => text))
 
-const registerProblem = (ctx: CmsContextType, input: RegisterMediaInputType, alt: LocalizedTextType): MessageKeyType | null => {
-  if (!isFolder(ctx, input.folder) || !isPathInFolder(input.path, input.folder)) return 'errors.media.invalidFolder'
-  if (!MEDIA_MIME_TYPES.includes(input.mime)) return 'errors.media.invalidType'
-  if (!Number.isInteger(input.size) || input.size <= 0 || input.size > maxBytesFor(input.mime)) return 'errors.media.tooLarge'
-  if (isImageMime(input.mime) && !alt[ctx.config.defaultLocale]) return 'errors.media.altRequired'
+type FileInputType = Pick<RegisterMediaInputType, 'mime' | 'size' | 'width' | 'height' | 'blurDataUrl' | 'duration'>
+
+const isTooLarge = (input: FileInputType) => !Number.isInteger(input.size) || input.size <= 0 || input.size > maxBytesFor(input.mime)
+
+const shapeProblem = (input: FileInputType): MessageKeyType | null => {
   if (!isDimension(input.width) || !isDimension(input.height) || !isDuration(input.duration)) return 'errors.media.invalidDimensions'
   if (input.blurDataUrl && (!input.blurDataUrl.startsWith('data:image/') || input.blurDataUrl.length > 4000)) return 'errors.media.invalidPreview'
   return null
+}
+
+const registerProblem = (ctx: CmsContextType, input: RegisterMediaInputType, alt: LocalizedTextType): MessageKeyType | null => {
+  if (!isFolder(ctx, input.folder) || !isPathInFolder(input.path, input.folder)) return 'errors.media.invalidFolder'
+  if (!MEDIA_MIME_TYPES.includes(input.mime)) return 'errors.media.invalidType'
+  if (isTooLarge(input)) return 'errors.media.tooLarge'
+  if (isImageMime(input.mime) && !alt[ctx.config.defaultLocale]) return 'errors.media.altRequired'
+  return shapeProblem(input)
+}
+
+// Service role (editors can't delete objects), only for orphans: a crafted path must not hit another file, old ones included.
+const removeOrphan = async (ctx: CmsContextType, path: string, folder: string) => {
+  const admin = ctx.admin()
+  const [{ data: owner }, { data: retired }] = await Promise.all([
+    admin.from('media').select('id').eq('path', path).maybeSingle(),
+    admin.from('media_retired').select('path').eq('path', path).maybeSingle()
+  ])
+  if (!owner && !retired && isFolder(ctx, folder) && isPathInFolder(path, folder)) await admin.storage.from(MEDIA_BUCKET).remove([path])
 }
 
 // The file is already in Storage (uploaded by the browser); this validates it and creates the library entry.
@@ -276,11 +351,106 @@ export const registerMedia = async (ctx: CmsContextType, input: RegisterMediaInp
     ctx.logger.error('[media] register failed:', error?.code ?? error?.message)
   }
 
-  // Service role (editors can't delete objects), only for orphans: a crafted path must not hit another file.
-  const admin = ctx.admin()
-  const { data: owner } = await admin.from('media').select('id').eq('path', input.path).maybeSingle()
-  if (!owner && isFolder(ctx, input.folder) && isPathInFolder(input.path, input.folder)) await admin.storage.from(MEDIA_BUCKET).remove([input.path])
+  await removeOrphan(ctx, input.path, input.folder)
   return { ok: false, error: problem ?? 'errors.media.registerFailed' }
+}
+
+// The new file, already in Storage under a new path in the item's folder; texts, folder, focal point and poster stay.
+export type ReplaceMediaInputType = Omit<RegisterMediaInputType, 'folder' | 'alt' | 'caption'>
+
+// inUse: the site shows it somewhere, so the next publish takes it there.
+export type ReplaceMediaResultType = { ok: true, item: MediaItemType, inUse: boolean } | { ok: false, error: MessageKeyType }
+
+const REPLACE_ERRORS: Record<string, MessageKeyType> = { CM004: 'errors.media.replaceTrashed', CM005: 'errors.media.replaceType' }
+
+const replaceProblem = (input: ReplaceMediaInputType, current: { mime: string, folder: string, deleted_at: string | null }): MessageKeyType | null => {
+  if (current.deleted_at) return 'errors.media.replaceTrashed'
+  if (!MEDIA_MIME_TYPES.includes(input.mime)) return 'errors.media.invalidType'
+  if (mediaTypeOf(input.mime) !== mediaTypeOf(current.mime)) return 'errors.media.replaceType'
+  if (!isPathInFolder(input.path, current.folder)) return 'errors.media.invalidFolder'
+  if (isTooLarge(input)) return 'errors.media.tooLarge'
+  return shapeProblem(input)
+}
+
+export const replaceMedia = async (ctx: CmsContextType, id: string, input: ReplaceMediaInputType): Promise<ReplaceMediaResultType> => {
+  await requireRole(ctx, 'editor')
+  const { data: current } = await ctx.db.from('media').select('mime, folder, deleted_at').eq('id', id).maybeSingle()
+  if (!current) return { ok: false, error: 'errors.media.gone' }
+
+  const problem = replaceProblem(input, current)
+  if (!problem) {
+    const image = isImageMime(input.mime)
+    const video = isVideoMime(input.mime)
+    const optional = <T>(value: T | null | undefined) => value ?? undefined
+    const { data, error } = await ctx.db.rpc('replace_media', {
+      p_id: id,
+      p_path: input.path,
+      p_filename: clean(input.filename, 200),
+      p_mime: input.mime,
+      p_size: input.size,
+      p_width: image || video ? optional(input.width) : undefined,
+      p_height: image || video ? optional(input.height) : undefined,
+      p_blur_data_url: image ? optional(input.blurDataUrl) : undefined,
+      p_duration: video ? optional(input.duration) : undefined,
+      p_hash: typeof input.hash === 'string' && HASH.test(input.hash) ? input.hash : undefined
+    })
+
+    if (data && !error) {
+      await logActivity(ctx, 'media.replace', null, { mediaId: id, path: data.path, name: data.filename })
+      const [item] = await withPosters(ctx, [data])
+      const usage = (await getMediaUsage(ctx, [id]))[id]
+      return { ok: true, item, inUse: usage.length > 0 }
+    }
+    if (error && !REPLACE_ERRORS[error.code]) ctx.logger.error('[media] replace failed:', error.code ?? error.message)
+    await removeOrphan(ctx, input.path, current.folder)
+    return { ok: false, error: (error && REPLACE_ERRORS[error.code]) || 'errors.media.replaceFailed' }
+  }
+
+  await removeOrphan(ctx, input.path, current.folder)
+  return { ok: false, error: problem }
+}
+
+export interface ReplacedMediaType {
+  id: string
+  filename: string
+  mime: string
+  url: string
+  posterUrl: string | null
+  // Where it is used, by document name: "Inicio", "Casa Patio".
+  places: string[]
+  replacedAt: string
+  replacedBy: string | null
+}
+
+// Files replaced since the last publish the site confirmed that something uses: the next publish, whatever it takes, shows them.
+export const getReplacedMedia = async (ctx: CmsContextType): Promise<ReplacedMediaType[]> => {
+  const live = await lastLivePublishAt(ctx.db)
+  let request = ctx.db.from('media').select('*').not('replaced_at', 'is', null).is('deleted_at', null)
+  if (live) request = request.gt('replaced_at', live)
+  const { data } = await request.order('replaced_at', { ascending: false }).limit(100)
+  const rows = data ?? []
+  if (rows.length === 0) return []
+
+  const [usage, items, names] = await Promise.all([
+    getMediaUsage(ctx, rows.map(row => row.id)),
+    withPosters(ctx, rows),
+    authorNames(ctx, rows.map(row => row.replaced_by))
+  ])
+  return rows.flatMap((row, index) => {
+    const places = [...new Set(usage[row.id].map(place => place.name))]
+    if (places.length === 0) return []
+    const item = items[index]
+    return [{
+      id: row.id,
+      filename: row.filename,
+      mime: row.mime,
+      url: item.url,
+      posterUrl: item.posterUrl,
+      places,
+      replacedAt: row.replaced_at!,
+      replacedBy: row.replaced_by ? names[row.replaced_by] ?? null : null
+    }]
+  })
 }
 
 // The library file with these bytes, if any, so the uploader can offer it instead of a copy.
@@ -355,10 +525,11 @@ export const purgeMedia = async (ctx: CmsContextType, id: string): Promise<Media
   const usage = (await getMediaUsage(ctx, [id]))[id]
   if (usage.length > 0) return { ok: false, usage }
 
+  const retired = await retiredPathsOf(ctx, [id])
   const { error } = await ctx.db.from('media').delete().eq('id', id)
   if (error) return { ok: false, usage: [] }
 
-  const { error: storageError } = await ctx.db.storage.from(MEDIA_BUCKET).remove([row.path])
+  const { error: storageError } = await ctx.db.storage.from(MEDIA_BUCKET).remove([row.path, ...retired])
   if (storageError) ctx.logger.error('[media] purge storage failed:', storageError.message)
   await logActivity(ctx, 'media.purge', null, { mediaId: id, path: row.path })
   return { ok: true }

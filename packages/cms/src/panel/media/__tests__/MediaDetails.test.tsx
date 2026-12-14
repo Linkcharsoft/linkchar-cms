@@ -47,7 +47,7 @@ describe('MediaDetails', () => {
     expect(onRemoved).toHaveBeenCalledWith(item.id)
   })
   it('tells why the trash is locked right on the button, not only under "Dónde se usa"', async () => {
-    const usage: MediaUsageType[] = [{ kind: 'document', documentId: 'd1', label: 'Inicio › Portada', href: '/dashboard/paginas/home', onlyPublished: false, trashed: false }]
+    const usage: MediaUsageType[] = [{ kind: 'document', documentId: 'd1', label: 'Inicio › Portada', name: 'Inicio', href: '/dashboard/paginas/home', onlyPublished: false, trashed: false }]
     renderPanel(<MediaDetails item={item} canPurge={false} onChanged={vi.fn()} onRemoved={vi.fn()} onHide={vi.fn()} />, { actions: { getMediaUsage: async () => usage } as never })
     await screen.findByText('Inicio › Portada')
     expect(trashButton().disabled).toBe(true)

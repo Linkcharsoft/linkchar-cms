@@ -25,6 +25,7 @@ export const restoreMedia = cms.actions.restoreMedia
 export const purgeMedia = cms.actions.purgeMedia
 export const searchMedia = cms.actions.searchMedia
 export const findMediaByHash = cms.actions.findMediaByHash
+export const replaceMedia = cms.actions.replaceMedia
 export const publishChanges = cms.actions.publishChanges
 export const retryPublish = cms.actions.retryPublish
 export const getPublishStatus = cms.actions.getPublishStatus

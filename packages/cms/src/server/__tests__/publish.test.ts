@@ -500,3 +500,54 @@ describe('getPublishCircuit', () => {
     expect(await getPublishCircuit(ctx)).toBe('confirmed')
   })
 })
+
+describe('files replaced in Media', () => {
+  const replacedFile = (n: number, values: DataRecord = {}) => ({
+    id: ID(n), path: `blog/2026/${ID(n)}.webp`, filename: `obra-0${n}-v2.jpg`, folder: 'blog', alt: { es: 'Obra' }, caption: {}, mime: 'image/webp', size: 380,
+    width: 1600, height: 1200, focal_x: null, focal_y: null, blur_data_url: null, duration: null, poster_id: null, created_at: at(600), deleted_at: null,
+    replaced_at: at(5), replaced_by: ID(90), ...values
+  })
+  const inHome = { document_id: ID(60), type: 'home', data: {}, keys: ['hero'], published: true, trashed: false }
+
+  beforeEach(() => {
+    db.tables.media.push(replacedFile(30), replacedFile(31))
+    db.rpc.media_usage = ({ ids }) => ({ data: (ids as string[]).filter(id => id === ID(30)).map(id => ({ media_id: id, ...inHome })), error: null })
+  })
+
+  it('count as a change the next publish takes when something uses them', async () => {
+    expect(await getPendingCounts(ctx)).toEqual({ ready: 1, incomplete: 0 })
+  })
+
+  it('publish on their own, recording the files in the log and the activity', async () => {
+    ctx.publishTarget = target(async () => ({ ok: true, jobId: 'job-7' }))
+    expect(await publishChanges(ctx, { publish: [], remove: [] })).toEqual({ ok: true, published: 0, removed: 0, buildStatus: 'building' })
+    expect(db.tables.publish_log).toEqual([expect.objectContaining({ requested_by: ID(90), documents_count: 0, items: [], media: [{ id: ID(30), name: 'obra-030-v2.jpg' }], build_status: 'building', job_id: 'job-7' })])
+    expect(db.tables.activity_log).toEqual([expect.objectContaining({ action: 'site.publish', details: { publishId: 1, published: 0, removed: 0, redirects: 0, replaced: 1 } })])
+    expect((await getPublishHistory(ctx))[0]).toMatchObject({ published: 0, replaced: [{ id: ID(30), name: 'obra-030-v2.jpg' }] })
+  })
+
+  it('go out with a publish of documents too', async () => {
+    db.tables.documents.push(document(1, 'posts', completePost('Casa', 'casa'), { slug: 'casa' }))
+    db.rpc.publish_site = () => {
+      db.tables.publish_log.push(logRow(9))
+      db.tables.activity_log.push({ id: 1, action: 'site.publish', details: { publishId: 9, published: 1, removed: 0, redirects: 0 } })
+      return { data: { publishId: 9, published: 1, removed: 0, redirects: 0 }, error: null }
+    }
+    expect(await publishChanges(ctx, { publish: [{ id: ID(1), revision: 2 }], remove: [] })).toMatchObject({ ok: true, published: 1 })
+    expect(db.tables.publish_log[0].media).toEqual([{ id: ID(30), name: 'obra-030-v2.jpg' }])
+    expect(db.tables.activity_log[0].details).toEqual({ publishId: 9, published: 1, removed: 0, redirects: 0, replaced: 1 })
+  })
+
+  it('stop counting once a publish asked after them is live', async () => {
+    db.tables.publish_log.push(logRow(2, { requested_at: at(2), build_status: 'success' }))
+    expect(await getPendingCounts(ctx)).toEqual({ ready: 0, incomplete: 0 })
+    expect(await publishChanges(ctx, { publish: [], remove: [] })).toEqual({ ok: false, error: 'errors.publish.nothing' })
+  })
+
+  it('go with a retry, which builds the site again', async () => {
+    db.tables.publish_log.push(logRow(4, { requested_at: at(3), build_status: 'failed', error_code: 'build_failed' }))
+    ctx.publishTarget = target(async () => ({ ok: true, jobId: 'job-8' }))
+    expect(await retryPublish(ctx, 4)).toMatchObject({ ok: true })
+    expect(db.tables.publish_log.find(row => row.id === 5)!.media).toEqual([{ id: ID(30), name: 'obra-030-v2.jpg' }])
+  })
+})

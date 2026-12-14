@@ -20,6 +20,7 @@ export const ACTIVITY_ACTIONS = {
   'media.upload': 'media',
   'media.trash': 'media',
   'media.purge': 'media',
+  'media.replace': 'media',
   'user.invite': 'users',
   'user.invite_resend': 'users',
   'user.invite_delete': 'users',
@@ -50,7 +51,7 @@ export const isActivityAction = (value: string): value is ActivityActionType => 
 export const activityLabel = (action: string, { translate }: TranslatorType) =>
   isActivityAction(action) ? translate(`activity.actions.${action}`) : action
 
-const PUBLISH_COUNTS = ['published', 'removed', 'redirects'] as const
+const PUBLISH_COUNTS = ['published', 'removed', 'redirects', 'replaced'] as const
 
 // What a row is about beyond its subject link, in the panel language.
 export const activityDetail = (action: string, details: Record<string, unknown>, { t }: TranslatorType): string | null => {
@@ -60,7 +61,7 @@ export const activityDetail = (action: string, details: Record<string, unknown>,
       .map(key => t(`activity.detail.${key}`, { count: count(details[key]) }))
       .join(' · ') || null
   }
-  if (action.startsWith('media.')) return text(details.path).split('/').pop() || null
+  if (action.startsWith('media.')) return text(details.name) || text(details.path).split('/').pop() || null
   if (action === 'user.invite' || action === 'user.update') {
     const role = isRole(details.role) ? t(`roles.${details.role}`) : ''
     return [text(details.email), role].filter(Boolean).join(' · ') || null
