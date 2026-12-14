@@ -128,6 +128,15 @@ const CollectionTable = ({ entryId, orderable, items, total, page, pageSize, sor
     </div>
   )
 
+  // An empty collection has nothing to search, sort or filter: only the way to start.
+  if (total === 0 && !search && !status) {
+    return (
+      <div className='CollectionTable'>
+        <EmptyState icon='pi pi-file' title={t('collectionList.empty')} description={t('collectionList.emptyHelp')} />
+      </div>
+    )
+  }
+
   return (
     <div className='CollectionTable'>
       <DashboardToolbar

@@ -69,6 +69,16 @@ describe('CollectionTable', () => {
     expect(titles()).toEqual(['Carla', 'Ana', 'Bruno'])
   })
 
+  it('shows an empty collection without search, sort, filter or columns', () => {
+    table({ items: [], total: 0 })
+    expect(screen.getByText('Todavía no hay contenido.')).toBeTruthy()
+    expect(screen.queryByRole('textbox')).toBeNull()
+    expect(screen.queryByRole('columnheader')).toBeNull()
+    cleanup()
+    table({ items: [], total: 0, search: 'zzz' })
+    expect(screen.getAllByRole('textbox').length).toBeGreaterThan(0)
+  })
+
   it('explains why there is no handle while the list is filtered, and offers the way back', () => {
     table({ search: 'an' })
     expect(screen.queryByRole('button', { name: 'Bajar Ana' })).toBeNull()
