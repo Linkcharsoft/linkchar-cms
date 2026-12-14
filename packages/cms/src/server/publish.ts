@@ -8,11 +8,11 @@ import { amplifyConsoleUrl, BUILD_CONFIRMATION_TIMEOUT_MS, isSimulatedJob, MOCK_
 import { unfreedConflicts } from '../core/publishSelection'
 import { documentReferences } from '../core/references'
 import { referenceWarnings, relationIssue, relationName } from '../core/relations'
-import { canPublish } from '../core/roles'
+import { canPublish, hasRole } from '../core/roles'
 import { resolveText } from '../core/text'
 import { entryPath, entryUrls, publishUrls } from '../core/urls'
 import { logActivity } from './activity'
-import { requireRole } from './auth'
+import { getCurrentProfile, requireRole } from './auth'
 import { authorNames } from './authors'
 import { getDocumentUsageRows, getRelationLabels, titleOf } from './documents'
 import { incompleteIds, mediaChecksOf, missingItems } from './incomplete'
@@ -313,12 +313,26 @@ export const settlePublishes = async (ctx: CmsContextType, rows: BuiltRowType[])
   }
 }
 
+const HISTORY_COLUMNS = 'id, requested_by, requested_at, documents_count, removed_count, items, build_status, finished_at, error_code, retry_of, build_stamp, built_at, media'
+
+type TechnicalDetailType = { error_detail: string | null, job_id: string | null, app_id: string | null, branch: string | null, region: string | null }
+
+// D-23: the build's own log and job are for admins; the database keeps those columns from everyone else.
+const technicalDetail = async (ctx: CmsContextType, ids: number[]): Promise<Record<number, TechnicalDetailType>> => {
+  const { profile } = await getCurrentProfile(ctx)
+  if (ids.length === 0 || !profile?.active || !hasRole(profile.role, 'admin')) return {}
+  const { data, error } = await ctx.admin().from('publish_log').select('id, error_detail, job_id, app_id, branch, region').in('id', ids)
+  readFailed(ctx, error)
+  return Object.fromEntries((data ?? []).map(({ id, ...detail }) => [id, detail]))
+}
+
 export const getPublishHistory = async (ctx: CmsContextType, limit = 10): Promise<PublishRecordType[]> => {
-  const { data, error } = await ctx.db.from('publish_log').select('*').order('requested_at', { ascending: false }).limit(limit)
+  const { data, error } = await ctx.db.from('publish_log').select(HISTORY_COLUMNS).order('requested_at', { ascending: false }).limit(limit)
   readFailed(ctx, error)
 
   const rows = data ?? []
   await settlePublishes(ctx, rows)
+  const technical = await technicalDetail(ctx, rows.map(row => row.id))
   const itemsOf = (items: unknown) => (Array.isArray(items) ? items : []) as LogItemType[]
   const ids = [...new Set(rows.flatMap(row => itemsOf(row.items)).map(item => item.id))]
 
@@ -337,11 +351,11 @@ export const getPublishHistory = async (ctx: CmsContextType, limit = 10): Promis
     buildStatus: row.build_status as BuildStatusType,
     builtAt: row.built_at,
     finishedAt: row.finished_at,
-    consoleUrl: amplifyConsoleUrl({ region: row.region, appId: row.app_id, branch: row.branch, jobId: row.job_id }),
+    consoleUrl: technical[row.id] ? amplifyConsoleUrl({ region: technical[row.id].region, appId: technical[row.id].app_id, branch: technical[row.id].branch, jobId: technical[row.id].job_id }) : null,
     errorCode: row.error_code as BuildErrorCodeType | null,
-    errorDetail: row.error_detail,
+    errorDetail: technical[row.id]?.error_detail ?? null,
     retryOf: row.retry_of,
-    simulated: isSimulatedJob(row.job_id),
+    simulated: isSimulatedJob(technical[row.id]?.job_id ?? null),
     // A purged document has no title left: the panel names it as deleted.
     items: itemsOf(row.items).map(item => ({ id: item.id, action: item.action, title: titles[item.id] ?? null })),
     replaced: mediaOf(row.media)
@@ -352,13 +366,15 @@ export const getLatestPublish = async (ctx: CmsContextType) => (await getPublish
 
 // A success with a real job id means the site's build reported back once; the simulated build's never count.
 export const getPublishCircuit = async (ctx: CmsContextType): Promise<PublishCircuitType> => {
+  await requireRole(ctx, 'editor')
   const { data: any, error: anyError } = await ctx.db.from('publish_log').select('id').limit(1)
   readFailed(ctx, anyError)
   if (!any?.length) return 'unused'
   const { data: open, error: openError } = await ctx.db.from('publish_log').select('id, build_status, build_stamp, built_at, requested_at, error_code').in('build_status', [...OPEN_BUILD_STATUSES])
   readFailed(ctx, openError)
   await settlePublishes(ctx, open ?? [])
-  const { data: confirmed, error: confirmedError } = await ctx.db.from('publish_log').select('id')
+  // The job id is build detail editors can't read: only whether one real build reported back comes out.
+  const { data: confirmed, error: confirmedError } = await ctx.admin().from('publish_log').select('id')
     .eq('build_status', 'success').not('job_id', 'is', null).not('job_id', 'like', `${MOCK_JOB_PREFIX}%`).limit(1)
   readFailed(ctx, confirmedError)
   return confirmed?.length ? 'confirmed' : 'unconfirmed'

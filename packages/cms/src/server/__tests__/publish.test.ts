@@ -413,7 +413,10 @@ describe('publish targets', () => {
 })
 
 describe('getPublishHistory', () => {
+  const asAdmin = () => signIn(db, { id: ID(90), name: 'Ana', role: 'admin' })
+
   it('names who published and each item, and leaves purged ones without a title', async () => {
+    asAdmin()
     db.tables.documents.push(document(1, 'posts', completePost('Casa', 'casa')))
     db.tables.publish_log.push(logRow(1, {
       requested_by: ID(90), build_status: 'failed', error_code: 'hook_refused', error_detail: '503',
@@ -426,14 +429,21 @@ describe('getPublishHistory', () => {
   })
 
   it('marks the publishes of the simulated build', async () => {
+    asAdmin()
     db.tables.publish_log.push(logRow(1, { build_status: 'success', job_id: 'mock-1700000000' }), logRow(2, { build_status: 'success', job_id: '42' }))
     expect((await getPublishHistory(ctx)).map(record => [record.id, record.simulated])).toEqual([[1, true], [2, false]])
   })
 
   it('links the Amplify deployment the build reported', async () => {
+    asAdmin()
     db.tables.publish_log.push(logRow(1, { build_status: 'success', job_id: '7', app_id: 'd1abc', branch: 'main', region: 'us-east-1' }), logRow(2, { build_status: 'success', job_id: '8' }))
     expect((await getPublishHistory(ctx)).map(record => record.consoleUrl))
       .toEqual(['https://us-east-1.console.aws.amazon.com/amplify/apps/d1abc/branches/main/deployments/7', null])
+  })
+
+  it('keeps the build log, the job and the simulated mark from editors, publishers included', async () => {
+    db.tables.publish_log.push(logRow(1, { build_status: 'failed', error_code: 'build_failed', error_detail: 'npm ERR!', job_id: 'mock-1', app_id: 'd1abc', branch: 'main', region: 'us-east-1' }))
+    expect(await getPublishHistory(ctx)).toEqual([expect.objectContaining({ errorCode: 'build_failed', errorDetail: null, consoleUrl: null, simulated: false })])
   })
 
   describe('when a build reported its end', () => {
