@@ -61,4 +61,19 @@ describe('CollectionTable', () => {
     table({ total: 250 })
     expect(screen.getByText('Se reordena dentro de esta página; las demás conservan su orden.')).toBeTruthy()
   })
+  it('offers the row actions in one menu for phones, with the trash last', async () => {
+    table()
+    fireEvent.click(screen.getByRole('button', { name: 'Acciones de Ana' }))
+    // The popup is still mid-transition in jsdom, which reads as hidden.
+    const items = await screen.findAllByRole('menuitem', { hidden: true })
+    expect(items.map(element => element.getAttribute('aria-label'))).toEqual(['Duplicar', 'Mandar a la papelera'])
+    expect(items[1].closest('.CmsMenuDanger')).not.toBeNull()
+  })
+
+  it('shows the short date for a phone next to the full one', () => {
+    table({ items: [item(1, 'Ana')] })
+    const cell = screen.getByText('Ana').closest('tr')!.querySelector('.CollectionTable__DateCell')!
+    expect(cell.querySelector('.CollectionTable__DateShort')?.textContent).toBe('1/10, 09:00')
+    expect(cell.querySelector('.CollectionTable__DateLong')?.textContent).not.toBe('1/10, 09:00')
+  })
 })

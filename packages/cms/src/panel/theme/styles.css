@@ -78,6 +78,12 @@
     top: 16px;
   }
 
+  /* A destructive item of a popup menu, which the theme's menu pass-through paints like the rest. */
+  .CmsMenuDanger [data-pc-section='action'],
+  .CmsMenuDanger [data-pc-section='icon'] {
+    color: var(--cms-danger-700);
+  }
+
   .CmsContainer {
     max-width: 1140px;
     margin: 0 auto;

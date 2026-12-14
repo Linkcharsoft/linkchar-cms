@@ -109,8 +109,12 @@ const CollectionTable = ({ entryId, orderable, items, total, page, pageSize, sor
     <DocumentStatusTag status={item.status} />
   )
 
+  // A phone's card has room for the short date only ("13/12, 19:50").
   const dateTemplate = (item: CollectionItemType) => (
-    <DateCell value={item.updatedAt} />
+    <>
+      <span className='CollectionTable__DateLong'><DateCell value={item.updatedAt} /></span>
+      <span className='CollectionTable__DateShort'><DateCell value={item.updatedAt} style='shortDateTime' /></span>
+    </>
   )
 
   const actionsTemplate = (item: CollectionItemType) => (
@@ -182,9 +186,9 @@ const CollectionTable = ({ entryId, orderable, items, total, page, pageSize, sor
         pt={{ bodyRow: { 'data-tour': 'collection-row' } }}
       >
         {canReorder && <Column rowReorder className='CollectionTable__Handle' header={<span className='sr-only'>{t('listColumns.reorder')}</span>} />}
-        <Column header={t('collectionList.title')} body={titleTemplate} />
-        <Column header={t('listColumns.status')} body={statusTemplate} />
-        <Column header={t('listColumns.edited')} body={dateTemplate} />
+        <Column header={t('collectionList.title')} body={titleTemplate} bodyClassName='CollectionTable__TitleCell' />
+        <Column header={t('listColumns.status')} body={statusTemplate} bodyClassName='CollectionTable__StatusCell' />
+        <Column header={t('listColumns.edited')} body={dateTemplate} bodyClassName='CollectionTable__DateCell' />
         <Column header={<span className='sr-only'>{t('listColumns.actions')}</span>} body={actionsTemplate} className='CollectionTable__Actions' />
       </DataTable>
 

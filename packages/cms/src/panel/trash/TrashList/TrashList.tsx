@@ -3,10 +3,11 @@ import './TrashList.sass'
 import { usePathname, useRouter, useSearchParams } from 'next/navigation'
 import { Column } from 'primereact/column'
 import { DataTable } from 'primereact/datatable'
+import { Menu } from 'primereact/menu'
 import { Paginator } from 'primereact/paginator'
 import { Tag } from 'primereact/tag'
-import { useState } from 'react'
-import { useCms, useT } from '../../client/context'
+import { useRef, useState } from 'react'
+import { useCms, useFormatDate, useT } from '../../client/context'
 import DocumentStatusTag from '../../lists/DocumentStatusTag/DocumentStatusTag'
 import { useConfirm } from '../../primitives/ConfirmAction/ConfirmAction'
 import CustomButton from '../../primitives/CustomButton/CustomButton'
@@ -36,6 +37,9 @@ const TrashList = ({ items, total, page, pageSize, search, canPurge }: Props) =>
   const notify = useNotify()
   const confirm = useConfirm()
   const [busy, setBusy] = useState<string | null>(null)
+  const formatDate = useFormatDate()
+  const menuRef = useRef<Menu>(null)
+  const [menuFor, setMenuFor] = useState<TrashItemType | null>(null)
 
   const updateQuery = (changes: Record<string, string | undefined>) => {
     const params = new URLSearchParams(searchParams.toString())
@@ -76,13 +80,16 @@ const TrashList = ({ items, total, page, pageSize, search, canPurge }: Props) =>
 
   const titleTemplate = (item: TrashItemType) => (
     <span className='TrashList__Title'>
-      {item.title}
+      <span className='TrashList__Name'>{item.title}</span>{' '}
       <span className='TrashList__Meta'>{item.entryLabel}</span>
     </span>
   )
 
   const dateTemplate = (item: TrashItemType) => (
-    <DateCell value={item.deletedAt} />
+    <>
+      <span className='TrashList__DateLong'><DateCell value={item.deletedAt} /></span>
+      <span className='TrashList__DateShort'>{t('trashList.trashedSince', { date: formatDate(item.deletedAt, 'dayMonth') })}</span>
+    </>
   )
 
   const statusTemplate = (item: TrashItemType) => (item.published
@@ -96,16 +103,35 @@ const TrashList = ({ items, total, page, pageSize, search, canPurge }: Props) =>
         {t('trashList.restore')}
       </CustomButton>
       {canPurge && (
-        <CustomButton
-          type='button'
-          variant='danger-ghost'
-          size='sm'
-          iconOnly
-          icon='pi pi-trash'
-          aria-label={t('trashList.purgeNamed', { title: item.title })}
-          disabled={busy !== null}
-          onClick={() => askPurge(item)}
-        />
+        <>
+          <CustomButton
+            type='button'
+            variant='ghost'
+            size='sm'
+            iconOnly
+            icon='pi pi-trash'
+            className='TrashList__Purge'
+            tooltip={t('trashList.purge')}
+            aria-label={t('trashList.purgeNamed', { title: item.title })}
+            disabled={busy !== null}
+            onClick={() => askPurge(item)}
+          />
+          <CustomButton
+            type='button'
+            variant='ghost'
+            size='sm'
+            iconOnly
+            icon='pi pi-ellipsis-h'
+            className='TrashList__More'
+            aria-label={t('listColumns.actionsFor', { title: item.title })}
+            aria-haspopup='menu'
+            disabled={busy !== null}
+            onClick={event => {
+              setMenuFor(item)
+              menuRef.current?.toggle(event)
+            }}
+          />
+        </>
       )}
     </div>
   )
@@ -133,11 +159,16 @@ const TrashList = ({ items, total, page, pageSize, search, canPurge }: Props) =>
           : <EmptyState compact icon='pi pi-trash' title={t('trashList.empty')} />}
         className='TrashList__Table'
       >
-        <Column header={t('trashList.content')} body={titleTemplate} />
-        <Column header={t('listColumns.status')} body={statusTemplate} />
-        <Column header={t('trashList.trashedAt')} body={dateTemplate} />
-        <Column header={<span className='sr-only'>{t('listColumns.actions')}</span>} body={actionsTemplate} />
+        <Column header={t('trashList.content')} body={titleTemplate} bodyClassName='TrashList__TitleCell' />
+        <Column header={t('listColumns.status')} body={statusTemplate} bodyClassName='TrashList__StatusCell' />
+        <Column header={t('trashList.trashedAt')} body={dateTemplate} bodyClassName='TrashList__DateCell' />
+        <Column header={<span className='sr-only'>{t('listColumns.actions')}</span>} body={actionsTemplate} bodyClassName='TrashList__ActionsCell' />
       </DataTable>
+      <Menu
+        popup
+        ref={menuRef}
+        model={menuFor ? [{ label: t('trashList.purge'), icon: 'pi pi-trash', className: 'CmsMenuDanger', command: () => askPurge(menuFor) }] : []}
+      />
 
       {total > pageSize && (
         <Paginator

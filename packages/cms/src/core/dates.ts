@@ -32,12 +32,13 @@ export const dayOf = (value: string | Date, timeZone: string) => {
   return `${part('year')}-${part('month')}-${part('day')}`
 }
 
-export type DateStyleType = 'dateTime' | 'shortDateTime' | 'date' | 'time' | 'longDate'
+export type DateStyleType = 'dateTime' | 'shortDateTime' | 'date' | 'dayMonth' | 'time' | 'longDate'
 
 const DATE_STYLES: Record<DateStyleType, Intl.DateTimeFormatOptions> = {
   dateTime: { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' },
   shortDateTime: { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' },
   date: { day: '2-digit', month: '2-digit', year: 'numeric' },
+  dayMonth: { day: '2-digit', month: '2-digit' },
   time: { hour: '2-digit', minute: '2-digit', hourCycle: 'h23' },
   longDate: { day: 'numeric', month: 'long', year: 'numeric' }
 }

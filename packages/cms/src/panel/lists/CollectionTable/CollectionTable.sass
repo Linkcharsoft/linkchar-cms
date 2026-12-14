@@ -8,6 +8,14 @@
   &__Table
     @include cms.table()
 
+  &__DateShort
+    @media (min-width: 640px)
+      display: none
+
+  &__DateLong
+    @media (max-width: 639px)
+      display: none
+
   &__Actions
     width: 1%
     white-space: nowrap
@@ -48,3 +56,66 @@
 
   &__StatusHelp
     @apply cms-text-regular-12 text-cms-ink-600
+
+// Phone card, the whole card a link; stronger than DashboardLayout's stacked-table rules for the same rows.
+.CollectionTable .CollectionTable__Table[data-pc-name="datatable"]
+  @media (max-width: 639px)
+    tbody > tr
+      position: relative
+      display: grid
+      grid-template-columns: auto minmax(0, 1fr) auto
+      grid-template-areas: "title title actions" "status date actions"
+      align-items: center
+      gap: 4px 8px
+      padding: 10px 8px 10px 16px
+
+      &:has(> .CollectionTable__Handle)
+        grid-template-columns: auto auto minmax(0, 1fr) auto
+        grid-template-areas: "handle title title actions" "handle status date actions"
+        padding-left: 4px
+
+      &:hover
+        @apply bg-cms-neutral-50
+
+    tbody > tr > td
+      width: auto
+      padding: 0
+
+      > [data-pc-section="columntitle"]
+        display: none
+
+    tbody > tr > td.CollectionTable__Handle
+      grid-area: handle
+      position: relative
+      z-index: 1
+
+    tbody > tr > td.CollectionTable__TitleCell
+      grid-area: title
+
+    tbody > tr > td.CollectionTable__StatusCell
+      grid-area: status
+
+    tbody > tr > td.CollectionTable__DateCell
+      grid-area: date
+      justify-content: flex-start
+      gap: 6px
+      @apply cms-text-regular-14 text-cms-ink-600
+
+      &::before
+        content: "·"
+
+    tbody > tr > td.CollectionTable__Actions
+      grid-area: actions
+      position: relative
+      z-index: 1
+
+    .CollectionTable__Title
+      display: -webkit-box
+      overflow: hidden
+      -webkit-line-clamp: 2
+      -webkit-box-orient: vertical
+
+      &::after
+        content: ""
+        position: absolute
+        inset: 0

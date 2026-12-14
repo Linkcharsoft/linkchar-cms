@@ -3,6 +3,7 @@ const lists = {
     status: 'Estado',
     edited: 'Última edición',
     actions: 'Acciones',
+    actionsFor: 'Acciones de {title}',
     reorder: 'Reordenar'
   },
   pagesList: {
@@ -108,6 +109,7 @@ const lists = {
     searchPlaceholder: 'Buscar por título',
     noResults: 'No hay resultados para esa búsqueda.',
     trashedAt: 'En la papelera desde',
+    trashedSince: 'En la papelera desde {date}',
     offSite: 'Fuera del sitio',
     empty: 'La papelera está vacía.',
     restore: 'Recuperar',

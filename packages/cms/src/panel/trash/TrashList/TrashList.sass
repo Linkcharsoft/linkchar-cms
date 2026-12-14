@@ -24,3 +24,78 @@
     align-items: center
     justify-content: flex-end
     gap: 8px
+
+  &__Purge
+    @apply text-cms-ink-600
+
+    &:hover, &:focus-visible
+      @apply bg-cms-danger-50 text-cms-danger-700
+
+    @media (max-width: 639px)
+      display: none
+
+  &__More
+    @media (min-width: 640px)
+      display: none
+
+  &__DateShort
+    @media (min-width: 640px)
+      display: none
+
+  &__DateLong
+    @media (max-width: 639px)
+      display: none
+
+// Phone card: title and actions, collection · status, then the date; above DashboardLayout's stack rules.
+.TrashList .TrashList__Table[data-pc-name="datatable"]
+  @media (max-width: 639px)
+    tbody > tr
+      display: flex
+      flex-wrap: wrap
+      align-items: center
+      gap: 4px 8px
+      padding: 10px 8px 10px 16px
+
+      &::after
+        content: ""
+        order: 2
+        flex-basis: 100%
+        height: 0
+
+    tbody > tr > td
+      width: auto
+      padding: 0
+
+      > [data-pc-section="columntitle"]
+        display: none
+
+    tbody > tr > td.TrashList__TitleCell, .TrashList__Title
+      display: contents
+
+    .TrashList__Name
+      flex: 1 1 0
+      min-width: 0
+      overflow-wrap: anywhere
+      @apply cms-text-semibold-16 text-cms-ink-900
+
+    tbody > tr > td.TrashList__ActionsCell
+      order: 1
+
+    .TrashList__Meta
+      order: 3
+
+    tbody > tr > td.TrashList__StatusCell
+      order: 4
+
+    tbody > tr > td.TrashList__DateCell
+      order: 5
+      flex-basis: 100%
+      justify-content: flex-start
+      @apply cms-text-regular-14 text-cms-ink-600
+
+    tbody > tr > td.TrashList__StatusCell
+      gap: 6px
+
+      &::before
+        content: "·"
+        @apply cms-text-regular-14 text-cms-ink-600

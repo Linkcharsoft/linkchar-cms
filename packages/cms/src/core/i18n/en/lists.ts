@@ -6,6 +6,7 @@ const lists = {
     status: 'Status',
     edited: 'Last edited',
     actions: 'Actions',
+    actionsFor: 'Actions for {title}',
     reorder: 'Reorder'
   },
   pagesList: {
@@ -111,6 +112,7 @@ const lists = {
     searchPlaceholder: 'Search by title',
     noResults: 'Nothing matches that search.',
     trashedAt: 'In the trash since',
+    trashedSince: 'In the trash since {date}',
     offSite: 'Off the site',
     empty: 'The trash is empty.',
     restore: 'Restore',
