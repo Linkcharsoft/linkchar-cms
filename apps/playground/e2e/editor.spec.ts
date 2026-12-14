@@ -62,6 +62,8 @@ test.describe('page editor', () => {
     await autosaved(page)
     await expect(frame.getByTestId('hero-title')).toHaveText('E2E Vista previa al día')
 
+    // Playwright can't scroll the editor to a link inside the scaled preview frame.
+    await page.locator('.PreviewPane').scrollIntoViewIfNeeded()
     await frame.getByRole('link', { name: 'Vista previa con borradores · Salir' }).click()
     await expect(frame.getByTestId('hero-title')).not.toHaveText('E2E Vista previa al día')
     await expect(frame.getByRole('link', { name: 'Vista previa con borradores · Salir' })).toHaveCount(0)
