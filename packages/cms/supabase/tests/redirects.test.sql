@@ -1,7 +1,7 @@
 begin;
 create extension if not exists pgtap with schema extensions;
 
-select plan(16);
+select plan(17);
 
 insert into auth.users (id, email) values
   ('30000000-0000-0000-0000-00000000000c', 'publisher-red@test.local'),
@@ -144,7 +144,10 @@ reset role;
 
 set local role authenticated;
 select set_config('request.jwt.claims', '{"sub": "30000000-0000-0000-0000-00000000000e", "role": "authenticated"}', true);
-update public.redirects set to_path = '/hackeado' where from_path = '/red/b';
+select throws_ok(
+  $$ update public.redirects set to_path = '/hackeado' where from_path = '/red/b' $$,
+  '42501', null, 'redirects are written by publishing alone'
+);
 reset role;
 
 select is(

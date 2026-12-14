@@ -13,20 +13,20 @@ set local role authenticated;
 select set_config('request.jwt.claims', '{"sub": "61000000-0000-0000-0000-00000000000c", "role": "authenticated"}', true);
 
 select lives_ok(
-  $$ insert into public.media (path, mime, size, hash) values ('mh/foto.webp', 'image/webp', 100, repeat('ab', 32)) $$,
+  $$ insert into public.media (path, folder, mime, size, hash) values ('general/2026/62000000-0000-0000-0000-0000000000f1.webp', 'general', 'image/webp', 100, repeat('ab', 32)) $$,
   'an editor registers a file with its hash'
 );
 select lives_ok(
-  $$ insert into public.media (path, mime, size) values ('mh/sin.pdf', 'application/pdf', 100) $$,
+  $$ insert into public.media (path, folder, mime, size) values ('general/2026/62000000-0000-0000-0000-0000000000f2.pdf', 'general', 'application/pdf', 100) $$,
   'the hash is optional: files uploaded before it have none'
 );
 select throws_ok(
-  $$ insert into public.media (path, mime, size, hash) values ('mh/raro.webp', 'image/webp', 100, 'xyz') $$,
+  $$ insert into public.media (path, folder, mime, size, hash) values ('general/2026/62000000-0000-0000-0000-0000000000f3.webp', 'general', 'image/webp', 100, 'xyz') $$,
   '23514', null,
   'only a hex SHA-256 is accepted'
 );
 select throws_ok(
-  $$ update public.media set hash = repeat('cd', 32) where path = 'mh/foto.webp' $$,
+  $$ update public.media set hash = repeat('cd', 32) where path = 'general/2026/62000000-0000-0000-0000-0000000000f1.webp' $$,
   '42501', null,
   'the hash never changes once registered'
 );

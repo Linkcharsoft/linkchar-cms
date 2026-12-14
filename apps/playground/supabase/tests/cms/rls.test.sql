@@ -17,12 +17,13 @@ update public.profiles set active = false where id = '00000000-0000-0000-0000-00
 
 insert into public.documents (id, type, key, data)
 values ('00000000-0000-0000-0000-0000000000d1', 'rls.home', 'rls.home', '{"hero": {"title": "Borrador"}}');
+insert into public.media (id, path, mime, size) values ('00000000-0000-0000-0000-0000000000e1', 'visible.webp', 'image/webp', 100);
 insert into public.published_documents (id, type, key, data)
-values ('00000000-0000-0000-0000-0000000000d1', 'rls.home', 'rls.home', '{"hero": {"title": "Publicado"}}');
+values ('00000000-0000-0000-0000-0000000000d1', 'rls.home', 'rls.home', '{"hero": {"title": "Publicado", "image": "00000000-0000-0000-0000-0000000000e1"}}');
 insert into public.document_versions (document_id, data, reason)
 values ('00000000-0000-0000-0000-0000000000d1', '{}', 'publish');
 insert into public.redirects (from_path, to_path) values ('/viejo', '/nuevo');
-insert into public.media (path, mime, size) values ('visible.webp', 'image/webp', 100);
+insert into public.media (path, mime, size) values ('sin-publicar.webp', 'image/webp', 100);
 insert into public.media (path, mime, size, deleted_at) values ('papelera.webp', 'image/webp', 100, now());
 insert into public.activity_log (user_id, action) values ('00000000-0000-0000-0000-00000000000b', 'login');
 insert into public.publish_log (requested_by) values ('00000000-0000-0000-0000-00000000000b');
@@ -57,9 +58,9 @@ select results_eq(
 );
 select isnt_empty('select * from public.redirects', 'anon reads redirects');
 select results_eq(
-  $$ select path from public.media where path in ('visible.webp', 'papelera.webp') $$,
+  $$ select path from public.media where path in ('visible.webp', 'papelera.webp', 'sin-publicar.webp') $$,
   $$ values ('visible.webp') $$,
-  'anon reads only media outside the trash'
+  'anon reads only the media the published site uses, outside the trash'
 );
 select throws_ok(
   $$ insert into public.documents (type, key) values ('rls.blog', 'rls.blog') $$,
