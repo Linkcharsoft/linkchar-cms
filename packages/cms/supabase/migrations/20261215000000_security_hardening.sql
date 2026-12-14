@@ -15,6 +15,7 @@ $$;
 create function private.clamp_deleted_at ()
 returns trigger
 language plpgsql
+security definer
 set search_path = ''
 as $$
 begin
@@ -235,7 +236,9 @@ as $$
 $$;
 
 revoke all on private.published_media from anon, authenticated;
-revoke execute on function private.is_published_media (uuid) from public;
+-- The base revoke only covered the functions of its day; anon now has usage on the schema.
+revoke execute on all functions in schema private from public;
+alter default privileges in schema private revoke execute on functions from public;
 grant usage on schema private to anon;
 grant execute on function private.is_published_media (uuid) to anon, authenticated;
 

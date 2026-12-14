@@ -1,7 +1,7 @@
 begin;
 create extension if not exists pgtap with schema extensions;
 
-select plan(30);
+select plan(32);
 
 insert into auth.users (id, email, raw_user_meta_data) values
   ('64000000-0000-0000-0000-00000000000e', 'editor-hardening@test.local', '{"name": "Editor"}'),
@@ -184,6 +184,19 @@ select is(
   (select count(*) from public.media where id::text like '64000000-%'),
   7::bigint,
   'the service role still sees the whole library'
+);
+
+select is(
+  (select array_agg(p.proname::text order by p.proname) from pg_proc p join pg_namespace n on n.oid = p.pronamespace
+    where n.nspname = 'private' and has_function_privilege('anon', p.oid, 'execute')),
+  array['is_published_media'],
+  'anon executes no private function but the published media check'
+);
+select is(
+  (select array_agg(p.proname::text order by p.proname) from pg_proc p join pg_namespace n on n.oid = p.pronamespace
+    where n.nspname = 'private' and has_function_privilege('authenticated', p.oid, 'execute')),
+  array['can_publish', 'has_role', 'is_published_media', 'user_role'],
+  'signed-in users execute only the private checks their policies call'
 );
 
 select * from finish();
