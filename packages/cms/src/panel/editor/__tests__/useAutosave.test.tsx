@@ -217,8 +217,8 @@ describe('useAutosave retries', () => {
     expect(result.current.isDirty).toBe(false)
   })
 
-  it('does not retry invalid or conflicting saves on its own', async () => {
-    for (const outcome of ['invalid', 'conflict'] as const) {
+  it('does not retry invalid, conflicting or trashed saves on its own', async () => {
+    for (const outcome of ['invalid', 'conflict', 'trashed'] as const) {
       const { save, change, tick, unmount } = setup({ outcome })
       await change('Casa nueva')
       await tick(2000)

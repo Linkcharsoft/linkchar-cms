@@ -20,6 +20,7 @@ const LOOKS: Record<AutosaveStatusType, { icon: string, tone: 'Muted' | 'Ok' | '
   partial: { icon: 'pi-exclamation-triangle', tone: 'Warn' },
   invalid: { icon: 'pi-exclamation-triangle', tone: 'Warn' },
   conflict: { icon: 'pi-users', tone: 'Warn' },
+  trashed: { icon: 'pi-trash', tone: 'Error' },
   error: { icon: 'pi-times-circle', tone: 'Error' }
 }
 

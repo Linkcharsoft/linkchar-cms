@@ -11,6 +11,10 @@ const editor = {
     missing: 'Para publicar falta completar:',
     missingMore: ' y {count} más',
     resolveFirst: 'Hay cambios que todavía no se guardaron. Esperá a que diga "Guardado" (o tocá Reintentar) y volvé a intentar.',
+    trashedWhileEditing: {
+      title: 'No pudimos guardar: lo mandaron a la papelera',
+      detail: 'Lo último que escribiste sigue en pantalla, pero no se guardó: copialo antes de salir. Para seguir editando, recuperalo desde {trash}.'
+    },
     unsavedOnLeave: {
       title: { one: 'No se guardó {fields} en "{title}"', other: 'No se guardaron {fields} en "{title}"' },
       detail: { one: '{reason} Abrilo de nuevo y volvé a cargarlo.', other: 'Abrilo de nuevo y volvé a cargarlos.' }
@@ -37,6 +41,7 @@ const editor = {
       partial: 'Guardado, salvo la URL: ya la usa otro contenido',
       invalid: 'Hay campos para corregir',
       conflict: 'Otra persona guardó cambios',
+      trashed: 'En la papelera: ya no se guarda',
       error: 'No pudimos guardar',
       retry: 'Reintentar'
     },

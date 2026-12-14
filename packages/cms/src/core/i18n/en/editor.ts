@@ -14,6 +14,10 @@ const editor = {
     missing: 'To publish, fill in:',
     missingMore: ' and {count} more',
     resolveFirst: 'Some changes haven\'t been saved yet. Wait until it says "Saved" (or press Retry) and try again.',
+    trashedWhileEditing: {
+      title: 'Couldn\'t save: it was moved to the trash',
+      detail: 'Your latest changes are still on screen but weren\'t saved: copy them before leaving. To keep editing, restore it from {trash}.'
+    },
     unsavedOnLeave: {
       title: { one: '{fields} wasn\'t saved in "{title}"', other: '{fields} weren\'t saved in "{title}"' },
       detail: { one: '{reason} Open it again and re-enter it.', other: 'Open it again and re-enter them.' }
@@ -40,6 +44,7 @@ const editor = {
       partial: 'Saved, except the URL: another item already uses it',
       invalid: 'Some fields need fixing',
       conflict: 'Someone else saved changes',
+      trashed: 'In the trash: no longer saving',
       error: 'Couldn\'t save',
       retry: 'Retry'
     },

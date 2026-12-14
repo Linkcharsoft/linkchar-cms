@@ -173,6 +173,22 @@ test('Review and publish stays on the editor and opens a field that could not be
   await expect(page).toHaveURL(new RegExp(`/team/${id}$`))
 })
 
+test('an item sent to the trash while it is edited stops saving and says what to do', async ({ page }) => {
+  await signIn(page, QA.super.email)
+  const id = await newMember(page)
+  await page.locator('#cms-name').fill('E2E Integrante a la papelera')
+  await autosaved(page)
+  await admin.from('documents').update({ deleted_at: new Date().toISOString() }).eq('id', id)
+
+  await page.locator('#cms-name').fill('E2E Integrante a la papelera, editado')
+  await expect(autosaveText(page)).toContainText('En la papelera: ya no se guarda', { timeout: 15_000 })
+  await toast(page, 'No pudimos guardar: lo mandaron a la papelera')
+  await page.locator('#cms-name').fill('E2E Integrante a la papelera, otra vez')
+  await page.waitForTimeout(3000)
+  await expect(page.locator('.p-toast-message')).toHaveCount(1)
+  await expect(autosaveText(page)).toContainText('En la papelera: ya no se guarda')
+})
+
 test('Duplicate saves the pending edits first and stays on the editor when a field could not be saved', async ({ page }) => {
   await signIn(page, QA.super.email)
   const id = await newMember(page)

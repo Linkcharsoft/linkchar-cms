@@ -30,6 +30,7 @@ import CustomButton from '../../primitives/CustomButton/CustomButton'
 import DashboardPageHeader from '../../primitives/DashboardPageHeader/DashboardPageHeader'
 import Notice from '../../primitives/Notice/Notice'
 import { useNotify } from '../../providers/notify'
+import { navItems } from '../../shell/navigation'
 import AutosaveStatus from '../AutosaveStatus/AutosaveStatus'
 import CmsFields from '../CmsFields/CmsFields'
 import ConflictDialog from '../ConflictDialog/ConflictDialog'
@@ -103,6 +104,7 @@ const CmsForm = ({
   const base = useRef(initialData)
   const [locale, setLocale] = useState(initialLocale && config.locales.includes(initialLocale) ? initialLocale : config.defaultLocale)
   const [conflict, setConflict] = useState<{ data: DataRecord, updatedAt: string, updatedBy: string | null, keys: string[] } | null>(null)
+  const [trashed, setTrashed] = useState(false)
   const [remounts, setRemounts] = useState<Record<string, number>>({})
   const [missing, setMissing] = useState<MissingContentType[] | null>(initialMissing ?? null)
   const [anchor, setAnchor] = useState<string | null>(entry?.anchor ?? null)
@@ -162,6 +164,7 @@ const CmsForm = ({
   const unsaved = useRef<ContentErrorsType>({})
 
   const save = async (values: DataRecord): Promise<AutosaveOutcomeType> => {
+    if (trashed) return 'trashed'
     // Plain JSON only: ProseMirror attrs aren't plain objects and would reach the server action as empty references.
     const data = JSON.parse(JSON.stringify(values)) as DataRecord
     const keys = changedKeys(data, base.current)
@@ -206,7 +209,15 @@ const CmsForm = ({
         setConflict({ data: result.data, updatedAt: result.updatedAt, updatedBy: result.updatedBy, keys: result.keys })
         return 'conflict'
       default:
-        return 'error'
+        if (result.error !== 'errors.documents.gone') return 'error'
+        setTrashed(true)
+        notify({
+          severity: 'error',
+          sticky: true,
+          summary: t('editor.trashedWhileEditing.title'),
+          detail: t('editor.trashedWhileEditing.detail', { trash: navItems(config).trash.label })
+        })
+        return 'trashed'
     }
   }
 
@@ -217,7 +228,7 @@ const CmsForm = ({
     void formik.validateForm()
   }
 
-  const autosave = useAutosave({ values: formik.values, save, enabled: !conflict })
+  const autosave = useAutosave({ values: formik.values, save, enabled: !conflict && !trashed })
 
   useEffect(() => {
     let cancelled = false
