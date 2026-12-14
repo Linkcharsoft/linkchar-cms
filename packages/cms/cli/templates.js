@@ -34,7 +34,7 @@ const escape = (/** @type {string} */ text) => text.replace(/&/g, '&amp;').repla
 /** @param {string} basePath @param {EmailType} type */
 export const confirmLink = (basePath, type) => `{{ .SiteURL }}${basePath}/auth/confirm?token_hash={{ .TokenHash }}&amp;type=${type}`
 
-// 0.10's own texts: a later catalog change must not make an untouched 0.10 email look edited.
+// 0.10 to 0.19's texts: a later catalog change must not make an untouched email look edited.
 const LEGACY_EMAILS = {
   es: {
     invite: {
@@ -102,6 +102,9 @@ export const emailHtml = (basePath, type, t, product) => [
   ''
 ].join('\n')
 
+// The product name comes from the config and may have changed since the file was written.
+const withoutProduct = (/** @type {string} */ html) => html.replace(/ <span style="color:#b4adc4;font-size:14px;font-weight:400;">&middot; [^<]*<\/span>/, '')
+
 /** @param {EmailType} type @param {TranslateType} t */
 const configBlock = (type, t) => [
   '',
@@ -129,8 +132,13 @@ export const syncTemplates = async ({ supabaseDir, basePath, t, product = '', wr
     if (existsSync(file)) {
       const html = await readFile(file, 'utf8')
       const normalized = html.replace(/\r\n/g, '\n')
+      if (normalized === emailHtml(basePath, type, t, product)) {
+        changes.push({ file: shown, status: 'same' })
+        continue
+      }
       const untouched = [t, ...Object.values(LEGACY_EMAILS).map(legacyTranslator)]
-      if (untouched.some(translate => normalized === unbrandedHtml(basePath, type, translate))) {
+      const branded = withoutProduct(normalized)
+      if (untouched.some(translate => normalized === unbrandedHtml(basePath, type, translate) || branded === emailHtml(basePath, type, translate, ''))) {
         if (write) await writeFile(file, emailHtml(basePath, type, t, product))
         changes.push({ file: shown, status: 'updated' })
         continue

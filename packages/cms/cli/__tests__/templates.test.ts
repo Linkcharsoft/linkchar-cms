@@ -2,7 +2,7 @@ import { appendFile, mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/pro
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
-import { confirmLink, syncTemplates, translatorOf } from '../templates.js'
+import { confirmLink, emailHtml, syncTemplates, translatorOf } from '../templates.js'
 
 let supabaseDir: string
 
@@ -79,6 +79,23 @@ describe('syncTemplates', () => {
     await syncTemplates({ supabaseDir, basePath: '/cms', t, product: 'Norte' })
     expect(await read('templates/invite.html')).toContain('&middot; Norte')
     expect(await read('templates/recovery.html')).toContain('Nuestro texto')
+  })
+
+  it('updates the branded emails 0.11 to 0.19 wrote and the project never edited, and leaves a current one alone', async () => {
+    await mkdir(join(supabaseDir, 'templates'))
+    const old = { 'emails.invite.title': 'Te invitaron al panel de contenido', 'emails.invite.body': 'Para crear tu usuario, elegí tu contraseña desde este link:', 'emails.invite.action': 'Crear mi usuario', 'emails.invite.ignore': 'Si no esperabas esta invitación, ignorá este email.' } as Record<string, string>
+    await writeFile(join(supabaseDir, 'templates', 'invite.html'), emailHtml('/cms', 'invite', key => old[key] ?? key, 'Viejo nombre').replace(/\n/g, '\r\n'))
+    const t = await translatorOf('es')
+    await writeFile(join(supabaseDir, 'templates', 'recovery.html'), emailHtml('/cms', 'recovery', t, 'Norte'))
+
+    const changes = await syncTemplates({ supabaseDir, basePath: '/cms', t, product: 'Norte' })
+    expect(changes.slice(0, 2)).toEqual([
+      { file: 'templates/invite.html', status: 'updated' },
+      { file: 'templates/recovery.html', status: 'same' }
+    ])
+    const invite = await read('templates/invite.html')
+    expect(invite).toContain('>Crear mi cuenta</a>')
+    expect(invite).toContain('&middot; Norte')
   })
 
   it('recognizes an English email as 0.10 wrote it, after the catalog moved on', async () => {
