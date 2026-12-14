@@ -113,7 +113,7 @@ export const schema = defineSchema({
   }),
   posts: collection('Blog', {
     title: text({ label: 'Título', required: true, maxLength: 120 }),
-    slug: slug({ label: 'Dirección', from: 'title', required: true }),
+    slug: slug({ label: 'URL', from: 'title', required: true }),
     body: richText({ label: 'Texto', required: true, headings: [2, 3, 4] })
   }, { singularLabel: { es: 'Artículo', en: 'Post' }, titleField: 'title', slugField: 'slug', path: '/blog/:slug', icon: 'pi-book' })
 })
