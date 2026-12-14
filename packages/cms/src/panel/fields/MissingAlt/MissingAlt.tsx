@@ -34,7 +34,6 @@ const MissingAlt = ({ ids }: Props) => {
       canPurge={false}
       focusLocale={locale}
       onChanged={remember}
-      onRemoved={() => remember({ ...editing, deletedAt: new Date().toISOString() })}
       onHide={() => setEditing(null)}
     />
   )

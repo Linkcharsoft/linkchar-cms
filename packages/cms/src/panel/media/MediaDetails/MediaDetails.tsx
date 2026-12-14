@@ -38,7 +38,8 @@ interface Props {
   item: MediaItemType
   canPurge: boolean
   onChanged: (item: MediaItemType) => void
-  onRemoved: (id: string) => void
+  // Left the list it was opened from: trashed, recovered or deleted for good.
+  onRemoved?: (id: string) => void
   onHide: () => void
   // Opens on the alt text of this language: the one a field said was missing.
   focusLocale?: string
@@ -132,7 +133,8 @@ const MediaDetails = ({ item: opened, canPurge, onChanged, onRemoved, onHide, fo
       return
     }
     notify({ severity: 'success', summary: inTrash ? t('media.details.restored') : t('media.details.trashed') })
-    onRemoved(item.id)
+    onChanged({ ...item, deletedAt: inTrash ? null : new Date().toISOString() })
+    onRemoved?.(item.id)
     onHide()
   }
 
@@ -149,7 +151,7 @@ const MediaDetails = ({ item: opened, canPurge, onChanged, onRemoved, onHide, fo
         return
       }
       notify({ severity: 'success', summary: t('media.details.purged') })
-      onRemoved(item.id)
+      onRemoved?.(item.id)
       onHide()
     }
   })
