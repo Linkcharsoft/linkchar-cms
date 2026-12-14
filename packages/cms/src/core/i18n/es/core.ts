@@ -52,6 +52,7 @@ const core = {
   },
   errors: {
     invalidData: 'Revisá los datos ingresados.',
+    network: 'No pudimos conectarnos. Revisá tu conexión y volvé a intentar.',
     forbidden: 'No tenés permiso para hacer esto.',
     unknownEntry: 'No encontramos este tipo de contenido. Recargá la página; si sigue pasando, avisá a soporte.',
     documents: {

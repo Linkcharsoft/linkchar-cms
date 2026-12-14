@@ -16,6 +16,7 @@ import { entryPath, slugsOf } from '../../../core/urls'
 import { validateContent } from '../../../core/validation'
 import { fieldLabel } from '../../../core/walk'
 import { useCms, usePaths, useT, useTextContext } from '../../client/context'
+import { NETWORK_ERROR, orFailure } from '../../client/orFailure'
 import { announceSaved } from '../../client/savedEvent'
 import { useViewer } from '../../client/viewer'
 import { EntryContext } from '../../fields/entryContext'
@@ -307,7 +308,7 @@ const CmsForm = ({
       return false
     }
 
-    const result = await run(revision)
+    const result = await orFailure(run(revision), { status: 'error' as const, error: NETWORK_ERROR })
     if (result.status === 'replaced') {
       document.current = { id: document.current.id, revision: result.revision }
       replaceValues(result.data)

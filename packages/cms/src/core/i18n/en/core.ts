@@ -55,6 +55,7 @@ const core = {
   },
   errors: {
     invalidData: 'Check the data you entered.',
+    network: 'We couldn\'t connect. Check your connection and try again.',
     forbidden: 'You aren\'t allowed to do this.',
     unknownEntry: 'We couldn\'t find this type of content. Reload the page; if it keeps happening, contact support.',
     documents: {

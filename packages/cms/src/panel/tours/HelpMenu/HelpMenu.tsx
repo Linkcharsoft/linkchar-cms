@@ -5,6 +5,7 @@ import { usePathname, useRouter } from 'next/navigation'
 import { Menu } from 'primereact/menu'
 import { useEffect, useEffectEvent, useMemo, useRef, useState } from 'react'
 import { useCms, useT } from '../../client/context'
+import { NETWORK_ERROR, orFailure } from '../../client/orFailure'
 import { useViewer } from '../../client/viewer'
 import CustomButton from '../../primitives/CustomButton/CustomButton'
 import { useNotify } from '../../providers/notify'
@@ -112,7 +113,7 @@ const HelpMenu = ({ seenTours }: Props) => {
         instance.destroy()
         running.current = false
         setSeen(previous => new Set(previous).add(tour.id))
-        actions.markTourSeen(tour.id)
+        void orFailure(actions.markTourSeen(tour.id), null)
       }
     })
     instance.drive()
@@ -160,7 +161,7 @@ const HelpMenu = ({ seenTours }: Props) => {
   }
 
   const restore = async () => {
-    const result = await actions.resetTours()
+    const result = await orFailure(actions.resetTours(), { error: NETWORK_ERROR })
     if (result.error) return notify({ severity: 'error', summary: translate(result.error) })
     setSeen(new Set())
     notify({ severity: 'success', summary: t('help.resetDone') })

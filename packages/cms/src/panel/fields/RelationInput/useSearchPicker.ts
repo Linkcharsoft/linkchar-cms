@@ -1,5 +1,6 @@
 'use client'
 import { useRef, useState } from 'react'
+import { orFailure } from '../../client/orFailure'
 import type { AutoComplete, AutoCompleteChangeEvent } from 'primereact/autocomplete'
 import type { FocusEvent } from 'react'
 
@@ -20,7 +21,7 @@ export const useSearchPicker = <T>({ fetch, selected, onPick }: Options<T>) => {
 
   const search = async (query: string) => {
     const request = ++requests.current
-    const results = await fetch(query)
+    const results = await orFailure(fetch(query), [])
     if (request === requests.current) setSuggestions(results)
   }
 

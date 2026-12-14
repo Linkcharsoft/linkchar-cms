@@ -5,11 +5,13 @@ import { useImperativeHandle, useRef, useState } from 'react'
 import { dayOf } from '../../../core/dates'
 import { isHexColor } from '../../../core/kinds/color'
 import { useCms, useFormatDate, useT } from '../../client/context'
+import { NETWORK_ERROR, orFailure } from '../../client/orFailure'
 import { useConfirm } from '../../primitives/ConfirmAction/ConfirmAction'
 import CustomButton from '../../primitives/CustomButton/CustomButton'
 import EmptyState from '../../primitives/EmptyState/EmptyState'
 import Loader from '../../primitives/Loader/Loader'
 import Notice from '../../primitives/Notice/Notice'
+import { useNotify } from '../../providers/notify'
 import type { FieldDiffType } from '../../../core/diff'
 import type { ReplaceDraftResultType, VersionItemType } from '../../../server/versions'
 import type { Ref } from 'react'
@@ -59,9 +61,10 @@ const DiffList = ({ diff }: { diff: FieldDiffType[] }) => {
 }
 
 const VersionHistory = ({ entryId, documentId, canDiscard, replace, sections, flush, ref }: Props) => {
-  const { t } = useT()
+  const { t, translate } = useT()
   const { actions, config } = useCms()
   const confirm = useConfirm()
+  const notify = useNotify()
   const formatDate = useFormatDate()
   const [visible, setVisible] = useState(false)
   const [versions, setVersions] = useState<VersionItemType[] | null>(null)
@@ -138,7 +141,12 @@ const VersionHistory = ({ entryId, documentId, canDiscard, replace, sections, fl
     }
     setPreview({ versionId: version.id, diff: null })
     await flush()
-    const diff = await actions.getVersionDiff(entryId, documentId, version.id)
+    const diff = await orFailure(actions.getVersionDiff(entryId, documentId, version.id), NETWORK_ERROR)
+    if (diff === NETWORK_ERROR) {
+      setPreview(shown => (shown?.versionId === version.id ? null : shown))
+      notify({ severity: 'error', summary: translate(NETWORK_ERROR) })
+      return
+    }
     setPreview(shown => (shown?.versionId === version.id ? { versionId: version.id, diff: diff ?? [] } : shown))
   }
 

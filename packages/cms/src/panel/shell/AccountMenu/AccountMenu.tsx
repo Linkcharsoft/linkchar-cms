@@ -4,7 +4,9 @@ import { useRouter } from 'next/navigation'
 import { Menu } from 'primereact/menu'
 import { useRef, useState, useTransition } from 'react'
 import { useCms, usePaths, useT } from '../../client/context'
+import { NETWORK_ERROR, orFailure } from '../../client/orFailure'
 import UserAvatar from '../../primitives/UserAvatar/UserAvatar'
+import { useNotify } from '../../providers/notify'
 import type { RoleType } from '../../../core/roles'
 import type { Route } from 'next'
 import type { MenuItem } from 'primereact/menuitem'
@@ -16,7 +18,8 @@ interface Props {
 }
 
 const AccountMenu = ({ name, role, avatar }: Props) => {
-  const { t } = useT()
+  const { t, translate } = useT()
+  const notify = useNotify()
   const { actions } = useCms()
   const paths = usePaths()
   const menuRef = useRef<Menu>(null)
@@ -31,7 +34,9 @@ const AccountMenu = ({ name, role, avatar }: Props) => {
       label: leaving ? t('shell.signingOut') : t('shell.signOut'),
       icon: 'pi pi-sign-out',
       disabled: leaving,
-      command: () => startLeaving(() => actions.logout())
+      command: () => startLeaving(async () => {
+        if (await orFailure(actions.logout(), NETWORK_ERROR)) notify({ severity: 'error', summary: translate(NETWORK_ERROR) })
+      })
     }
   ]
 

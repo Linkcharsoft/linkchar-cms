@@ -7,7 +7,8 @@ import type { ActionResultType } from '../../../server/collections'
 import type { CollectionItemType } from '../../../server/documents'
 
 const push = vi.fn()
-vi.mock('next/navigation', () => ({
+vi.mock('next/navigation', async importOriginal => ({
+  ...await importOriginal<object>(),
   useRouter: () => ({ refresh: vi.fn(), push }),
   usePathname: () => '/dashboard/colecciones/team',
   useSearchParams: () => new URLSearchParams()
@@ -45,6 +46,13 @@ describe('CollectionTable', () => {
 
   it('goes back to the previous order when the server refuses', async () => {
     table({}, vi.fn(async (): Promise<ActionResultType> => ({ ok: false, error: 'errors.documents.updateFailed' })))
+    fireEvent.click(screen.getByRole('button', { name: 'Subir Carla' }))
+    expect(titles()).toEqual(['Ana', 'Carla', 'Bruno'])
+    await waitFor(() => expect(titles()).toEqual(['Ana', 'Bruno', 'Carla']))
+  })
+
+  it('goes back to the previous order when the order never reaches the server', async () => {
+    table({}, vi.fn(async (): Promise<ActionResultType> => { throw new TypeError('Failed to fetch') }))
     fireEvent.click(screen.getByRole('button', { name: 'Subir Carla' }))
     expect(titles()).toEqual(['Ana', 'Carla', 'Bruno'])
     await waitFor(() => expect(titles()).toEqual(['Ana', 'Bruno', 'Carla']))

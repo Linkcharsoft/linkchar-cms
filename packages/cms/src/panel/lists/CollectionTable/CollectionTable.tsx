@@ -9,6 +9,7 @@ import { Paginator } from 'primereact/paginator'
 import { Tag } from 'primereact/tag'
 import { useState } from 'react'
 import { useCms, useT } from '../../client/context'
+import { NETWORK_ERROR, orFailure } from '../../client/orFailure'
 import DocumentActions from '../../editor/DocumentActions/DocumentActions'
 import CustomButton from '../../primitives/CustomButton/CustomButton'
 import DashboardToolbar from '../../primitives/DashboardToolbar/DashboardToolbar'
@@ -82,7 +83,7 @@ const CollectionTable = ({ entryId, orderable, items, total, page, pageSize, sor
     const previous = rows
     setRows(reordered)
     setSaving(true)
-    const result = await actions.reorderCollection(entryId, reordered.map(row => row.id), (page - 1) * pageSize)
+    const result = await orFailure(actions.reorderCollection(entryId, reordered.map(row => row.id), (page - 1) * pageSize), { ok: false as const, error: NETWORK_ERROR })
     setSaving(false)
     if (!result.ok) {
       setRows(previous)

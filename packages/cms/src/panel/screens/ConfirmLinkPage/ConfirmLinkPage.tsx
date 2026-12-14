@@ -3,6 +3,7 @@ import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { useState } from 'react'
 import { useCms, usePaths, useT } from '../../client/context'
+import { NETWORK_ERROR, orFailure } from '../../client/orFailure'
 import CustomButton from '../../primitives/CustomButton/CustomButton'
 import Notice from '../../primitives/Notice/Notice'
 import type { EmailLinkType } from '../../../core/paths'
@@ -30,7 +31,7 @@ const ConfirmLinkPage = ({ tokenHash, type, target }: Props) => {
     event.preventDefault()
     setBusy(true)
     setError(null)
-    const result = await actions.confirmLink({ tokenHash, type })
+    const result = await orFailure(actions.confirmLink({ tokenHash, type }), { error: NETWORK_ERROR, redirectTo: undefined })
     if (result.error) {
       setExpired(result.error === 'auth.urlErrors.link-vencido')
       setError(translate(result.error))

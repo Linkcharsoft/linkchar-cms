@@ -5,6 +5,7 @@ import { Tag } from 'primereact/tag'
 import { useEffect, useEffectEvent, useRef, useState } from 'react'
 import { headerPublishStatus, publishHelpKey } from '../../../core/publish'
 import { useCms, usePaths, useT } from '../../client/context'
+import { orFailure } from '../../client/orFailure'
 import { onSaved } from '../../client/savedEvent'
 import { useViewer } from '../../client/viewer'
 import CustomButton from '../../primitives/CustomButton/CustomButton'
@@ -60,8 +61,8 @@ const PublishStatus = ({ latest: initialLatest, counts: initialCounts }: Props) 
   const refresh = useEffectEvent(async () => {
     const over = { latest: initialLatest, counts: initialCounts }
     const request = ++asked.current
-    const snapshot = await actions.getPublishStatus()
-    if (request === asked.current) setPolled({ over, snapshot })
+    const snapshot = await orFailure(actions.getPublishStatus(), null)
+    if (snapshot && request === asked.current) setPolled({ over, snapshot })
   })
 
   useEffect(() => {

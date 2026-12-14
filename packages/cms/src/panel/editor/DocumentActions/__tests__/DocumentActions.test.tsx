@@ -7,7 +7,9 @@ import DocumentActions from '../DocumentActions'
 import type { EditorSaveType } from '../../editorSave'
 import type { ConfirmDialogProps } from 'primereact/confirmdialog'
 
-vi.mock('next/navigation', () => ({ useRouter: () => ({ refresh: vi.fn(), push: vi.fn() }) }))
+vi.mock('next/navigation', async importOriginal => ({ ...await importOriginal<object>(), useRouter: () => ({ refresh: vi.fn(), push: vi.fn() }) }))
+const notify = vi.hoisted(() => vi.fn())
+vi.mock('../../../providers/notify', () => ({ useNotify: () => notify }))
 
 const confirmDialog = vi.hoisted(() => vi.fn())
 vi.mock('primereact/confirmdialog', () => ({ confirmDialog, ConfirmDialog: () => null }))
@@ -79,6 +81,25 @@ describe('DocumentActions in the editor', () => {
     await waitFor(() => expect(confirmDialog).toHaveBeenCalled())
     await (confirmDialog.mock.lastCall![0] as ConfirmDialogProps).accept!()
     expect(order).toEqual(['flush', 'trash'])
+  })
+
+  it('turns the visibility switch back and says so when the change never reaches the server', async () => {
+    const setDocumentVisibility = vi.fn(async () => { throw new TypeError('Failed to fetch') })
+    renderPanel(<DocumentActions entryId='posts' documentId='p1' visible />, { actions: { setDocumentVisibility } as never })
+    const toggle = screen.getByRole('switch')
+    fireEvent.click(toggle)
+    await waitFor(() => expect(notify).toHaveBeenCalledWith(expect.objectContaining({ severity: 'error', summary: expect.stringMatching(/No pudimos cambiar si se muestra/) })))
+    expect(setDocumentVisibility).toHaveBeenCalledWith('posts', 'p1', false)
+    expect((screen.getByRole('switch') as HTMLInputElement).checked).toBe(true)
+  })
+
+  it('says the trash failed when it never reaches the server', async () => {
+    const trashDocument = vi.fn(async () => { throw new TypeError('Failed to fetch') })
+    inEditor({ flush: async () => true, settle: vi.fn() }, { getDocumentUsage: async () => [], trashDocument })
+    fireEvent.click(screen.getByRole('button', { name: 'Papelera' }))
+    await waitFor(() => expect(confirmDialog).toHaveBeenCalled())
+    await (confirmDialog.mock.lastCall![0] as ConfirmDialogProps).accept!()
+    expect(notify).toHaveBeenCalledWith(expect.objectContaining({ severity: 'error', summary: expect.stringMatching(/papelera/) }))
   })
 
   it('keeps no menu of its own outside the editor', () => {

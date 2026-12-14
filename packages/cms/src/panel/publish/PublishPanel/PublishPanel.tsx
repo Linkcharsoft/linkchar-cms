@@ -12,6 +12,7 @@ import { isImageMime, mediaTypeOf } from '../../../core/media'
 import { publishDisplayStatus, publishHelpKey, publishMinutes } from '../../../core/publish'
 import { selectionWarnings } from '../../../core/publishSelection'
 import { useCms, useFormatDate, useT } from '../../client/context'
+import { NETWORK_ERROR, orFailure } from '../../client/orFailure'
 import { useViewer } from '../../client/viewer'
 import { useConfirm } from '../../primitives/ConfirmAction/ConfirmAction'
 import CustomButton from '../../primitives/CustomButton/CustomButton'
@@ -339,10 +340,10 @@ const PublishPanel = ({ changes, replaced = [], history, circuit, highlight, act
 
   const publish = async () => {
     setPublishing(true)
-    const result = await actions.publishChanges({
+    const result = await orFailure(actions.publishChanges({
       publish: selectedReady.map(({ id, revision }) => ({ id, revision })),
       remove: selectedRemovals.map(change => change.id)
-    })
+    }), { ok: false as const, error: NETWORK_ERROR, conflicts: [] })
     setPublishing(false)
 
     if (!result.ok) {
@@ -355,7 +356,8 @@ const PublishPanel = ({ changes, replaced = [], history, circuit, highlight, act
         detail: names.length > 0 ? `${translate(result.error)} ${t('publishPanel.conflictDetail', { names: formatList(locale, names) })}` : translate(result.error),
         life: 8000
       })
-      router.refresh()
+      // Without a connection a refresh would leave the panel for the browser's offline page.
+      if (result.error !== NETWORK_ERROR) router.refresh()
       return
     }
 
@@ -368,9 +370,10 @@ const PublishPanel = ({ changes, replaced = [], history, circuit, highlight, act
   }
 
   const retry = async (publishId: number) => {
-    const result = await actions.retryPublish(publishId)
+    const result = await orFailure(actions.retryPublish(publishId), { ok: false as const, error: NETWORK_ERROR })
     if (!result.ok) {
       notify({ severity: 'error', summary: t('publishPanel.retryFailed'), detail: translate(result.error), life: 6000 })
+      if (result.error === NETWORK_ERROR) return
     } else {
       notify(result.buildStatus === 'failed'
         ? { severity: 'warn', summary: t('publishPanel.retryFailed'), detail: t('publishPanel.buildNotStarted'), life: 8000 }

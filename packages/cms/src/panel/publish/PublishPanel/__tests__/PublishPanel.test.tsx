@@ -5,7 +5,9 @@ import PublishPanel from '../PublishPanel'
 import type { ReplacedMediaType } from '../../../../server/media'
 import type { PendingChangeType, PublishRecordType } from '../../../../server/publish'
 
-vi.mock('next/navigation', () => ({ useRouter: () => ({ refresh: vi.fn(), push: vi.fn() }) }))
+vi.mock('next/navigation', async importOriginal => ({ ...await importOriginal<object>(), useRouter: () => ({ refresh: vi.fn(), push: vi.fn() }) }))
+const notify = vi.hoisted(() => vi.fn())
+vi.mock('../../../providers/notify', () => ({ useNotify: () => notify }))
 // The confirmation dialog lives in the panel providers; here accepting is immediate.
 vi.mock('../../../primitives/ConfirmAction/ConfirmAction', () => ({ useConfirm: () => ({ accept }: { accept: () => void }) => accept() }))
 
@@ -177,6 +179,22 @@ describe('PublishPanel', () => {
     expect(buttons).toHaveLength(1)
     fireEvent.click(buttons[0])
     await waitFor(() => expect(retryPublish).toHaveBeenCalledWith(1))
+  })
+
+  it('gives the retry button back and says why when the retry never reaches the server', async () => {
+    const retryPublish = vi.fn(async () => { throw new TypeError('Failed to fetch') })
+    renderPanel(<PublishPanel changes={[]} history={[record]} />, { actions: { retryPublish } as never })
+    fireEvent.click(screen.getByRole('button', { name: 'Reintentar' }))
+    await waitFor(() => expect(notify).toHaveBeenCalledWith(expect.objectContaining({ severity: 'error', detail: 'No pudimos conectarnos. Revisá tu conexión y volvé a intentar.' })))
+    expect((screen.getByRole('button', { name: 'Reintentar' }) as HTMLButtonElement).disabled).toBe(false)
+  })
+
+  it('publishes without a connection: the button comes back and the connection error shows', async () => {
+    const publishChanges = vi.fn(async () => { throw new TypeError('Failed to fetch') })
+    renderPanel(<PublishPanel changes={[change({ id: 'a', title: 'Casa' })]} history={[]} />, { actions: { publishChanges } as never })
+    fireEvent.click(screen.getByRole('button', { name: /Publicar cambios \(1\)/ }))
+    await waitFor(() => expect(notify).toHaveBeenCalledWith(expect.objectContaining({ severity: 'error', summary: 'No se publicó', detail: 'No pudimos conectarnos. Revisá tu conexión y volvé a intentar.' })))
+    expect((screen.getByRole('button', { name: /Publicar cambios \(1\)/ }) as HTMLButtonElement).disabled).toBe(false)
   })
 
   it('publishes only the ticked changes and shows what leaving one out means', async () => {

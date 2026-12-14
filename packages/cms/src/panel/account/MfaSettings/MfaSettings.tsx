@@ -6,6 +6,7 @@ import { Dialog } from 'primereact/dialog'
 import { InputText } from 'primereact/inputtext'
 import { useState } from 'react'
 import { useCms, useFormatDate, useT } from '../../client/context'
+import { orFailure } from '../../client/orFailure'
 import { useBrowserSupabase } from '../../client/supabase'
 import { useConfirm } from '../../primitives/ConfirmAction/ConfirmAction'
 import CustomButton from '../../primitives/CustomButton/CustomButton'
@@ -150,7 +151,7 @@ const MfaSettings = ({ devices }: Props) => {
 
   const added = async (name: string) => {
     setAdding(false)
-    await actions.recordMfaChange('enroll', name)
+    await orFailure(actions.recordMfaChange('enroll', name), null)
     notify({ severity: 'success', summary: t('account.mfa.enabled'), detail: t('account.mfa.enabledDetail', { name }) })
     router.refresh()
   }
@@ -163,7 +164,7 @@ const MfaSettings = ({ devices }: Props) => {
     accept: async () => {
       const { error } = await supabase.auth.mfa.unenroll({ factorId: device.id })
       if (error) return notify({ severity: 'error', summary: t('account.mfa.removeFailed') })
-      await actions.recordMfaChange('unenroll', device.name)
+      await orFailure(actions.recordMfaChange('unenroll', device.name), null)
       notify({ severity: 'success', summary: t('account.mfa.removed', { name: device.name }) })
       router.refresh()
     }

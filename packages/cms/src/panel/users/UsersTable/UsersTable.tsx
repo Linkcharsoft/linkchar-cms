@@ -14,6 +14,7 @@ import { useRef, useState } from 'react'
 import { NAME_MAX_LENGTH, validateInviteUser, validateUserAccess } from '../../../core/forms'
 import { assignableRoles, canManageUser, ROLES } from '../../../core/roles'
 import { useCms, useFormatDate, useT } from '../../client/context'
+import { NETWORK_ERROR, orFailure } from '../../client/orFailure'
 import { useFormValidation } from '../../forms/formik'
 import { useConfirm } from '../../primitives/ConfirmAction/ConfirmAction'
 import CustomButton from '../../primitives/CustomButton/CustomButton'
@@ -66,7 +67,7 @@ const UserDialog = ({ user, roles, onHide, onSaved }: { user?: PanelUserType, ro
     validateOnBlur: false,
     onSubmit: async values => {
       setSubmitError(undefined)
-      const result = user ? await actions.updateUserAccess(user.id, { role: values.role, canPublish: values.canPublish }) : await actions.inviteUser(values)
+      const result = await orFailure(user ? actions.updateUserAccess(user.id, { role: values.role, canPublish: values.canPublish }) : actions.inviteUser(values), { error: NETWORK_ERROR })
       if (result.error) return setSubmitError(translate(result.error))
       onSaved(user ? t('usersScreen.done.saved') : t('usersScreen.done.invited', { email: values.email.trim() }))
     }
@@ -143,7 +144,7 @@ const UsersTable = ({ title, users, currentUserId, currentRole }: Props) => {
   const visible = users.filter(user => matches(user, search) && (roleFilter === ALL || user.role === roleFilter))
 
   const run = async (action: Promise<SessionResultType>, success: string) => {
-    const result = await action
+    const result = await orFailure(action, { error: NETWORK_ERROR })
     if (result.error) return notify({ severity: 'error', summary: translate(result.error) })
     notify({ severity: 'success', summary: success })
     router.refresh()

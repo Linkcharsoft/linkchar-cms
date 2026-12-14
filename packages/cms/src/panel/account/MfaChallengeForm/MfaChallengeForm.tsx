@@ -6,6 +6,7 @@ import { useEffect, useRef, useState } from 'react'
 import { validateMfaCode } from '../../../core/forms'
 import { safePanelPath } from '../../../core/paths'
 import { useCms, useT } from '../../client/context'
+import { NETWORK_ERROR, orFailure } from '../../client/orFailure'
 import { useBrowserSupabase } from '../../client/supabase'
 import { submitWithFocus, useFormValidation } from '../../forms/formik'
 import CustomButton from '../../primitives/CustomButton/CustomButton'
@@ -23,7 +24,7 @@ interface Props {
 }
 
 const MfaChallengeForm = ({ devices, next, submitLabel, verify }: Props) => {
-  const { t } = useT()
+  const { t, translate } = useT()
   const { actions, config } = useCms()
   const supabase = useBrowserSupabase()
   const [submitError, setSubmitError] = useState<string | null>(null)
@@ -54,7 +55,8 @@ const MfaChallengeForm = ({ devices, next, submitLabel, verify }: Props) => {
         return setSubmitError(failed)
       }
       if (verify) return
-      const result = await actions.completeSecondFactor()
+      const result = await orFailure(actions.completeSecondFactor(), { error: NETWORK_ERROR, redirectTo: undefined })
+      if (result.error) return setSubmitError(translate(result.error))
       // Full load: the client router cache still holds the redirects it got while the session was aal1.
       if (result.redirectTo) {
         setNavigating(true)

@@ -1,6 +1,7 @@
 'use client'
 import { useTransition } from 'react'
 import { useCms, useT } from '../../client/context'
+import { NETWORK_ERROR, orFailure } from '../../client/orFailure'
 import CustomButton from '../../primitives/CustomButton/CustomButton'
 import { useNotify } from '../../providers/notify'
 
@@ -21,7 +22,7 @@ const CreateDocumentButton = ({ entryId, label, variant = 'primary', icon = 'pi-
   const [creating, startCreating] = useTransition()
 
   const create = () => startCreating(async () => {
-    const result = await actions.createDocument(entryId)
+    const result = await orFailure(actions.createDocument(entryId), { ok: false as const, error: NETWORK_ERROR })
     if (!result.ok) notify({ severity: 'error', summary: t('collectionList.createFailed'), detail: translate(result.error) })
   })
 

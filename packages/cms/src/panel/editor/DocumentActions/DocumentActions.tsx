@@ -5,6 +5,7 @@ import { InputSwitch } from 'primereact/inputswitch'
 import { Menu } from 'primereact/menu'
 import { useRef, useState } from 'react'
 import { useCms, usePaths, useT, useTextContext } from '../../client/context'
+import { NETWORK_ERROR, orFailure } from '../../client/orFailure'
 import { useConfirm } from '../../primitives/ConfirmAction/ConfirmAction'
 import CustomButton from '../../primitives/CustomButton/CustomButton'
 import { useNotify } from '../../providers/notify'
@@ -41,7 +42,7 @@ const DocumentActions = ({ entryId, documentId, title, visible = true, canHide =
 
   const toggleVisibility = async (next: boolean) => {
     setShown(next)
-    const result = await actions.setDocumentVisibility(entryId, documentId, next)
+    const result = await orFailure(actions.setDocumentVisibility(entryId, documentId, next), { ok: false as const, error: NETWORK_ERROR })
     if (!result.ok) {
       setShown(!next)
       notify({ severity: 'error', summary: t('editor.document.visibilityFailed') })
@@ -61,7 +62,7 @@ const DocumentActions = ({ entryId, documentId, title, visible = true, canHide =
     setDuplicating(true)
     try {
       if (editorSave && !(await editorSave.settle())) return
-      const result = await actions.duplicateDocument(entryId, documentId)
+      const result = await orFailure(actions.duplicateDocument(entryId, documentId), { ok: false as const, error: NETWORK_ERROR })
       if (!result.ok) notify({ severity: 'error', summary: t('editor.document.duplicateFailed'), detail: translator.translate(result.error) })
     } finally {
       setDuplicating(false)
@@ -91,7 +92,7 @@ const DocumentActions = ({ entryId, documentId, title, visible = true, canHide =
       scrollable: usage.length > 0,
       accept: async () => {
         await editorSave?.flush()
-        const result = await actions.trashDocument(entryId, documentId)
+        const result = await orFailure(actions.trashDocument(entryId, documentId), { ok: false as const, error: NETWORK_ERROR })
         if (!result.ok) {
           notify({ severity: 'error', summary: t('editor.document.trashFailed') })
           return
