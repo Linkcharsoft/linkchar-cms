@@ -1,8 +1,8 @@
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
-import { expect, test } from '@playwright/test'
 import { admin, QA } from './support/db'
 import { signIn, toast } from './support/panel'
+import { expect, test } from './support/test'
 import type { Page } from '@playwright/test'
 
 const HOME = 'c0000000-0000-0000-0000-000000000001'
@@ -44,7 +44,7 @@ const expectHeading = async (page: Page, path: string, text: string) => {
   }, { timeout: 20_000 }).toBe(text)
 }
 
-test('publishes a different banner per language', async ({ page }) => {
+test('publishes a different banner per language', async ({ page, cleanup }) => {
   const [draft, live] = await Promise.all([read('documents', HOME), read('published_documents', HOME)])
   const file = readFileSync(join(__dirname, 'fixtures', 'studio.png'))
   const path = `sitio/e2e-banner-${Date.now()}.png`
@@ -58,34 +58,30 @@ test('publishes a different banner per language', async ({ page }) => {
     data: { ...draft.data, hero: { ...hero, title: { es: 'E2E Casas con luz', en: 'E2E Homes full of light' }, cover: { es: media!.id } } }
   }).eq('id', HOME)
 
-  try {
-    await publishAll(page)
-    await expectHeading(page, '/', 'E2E Casas con luz')
-    await expectHeading(page, '/en', 'E2E Homes full of light')
-    await expect(page.locator('main img')).toHaveAttribute('alt', 'E2E Studio')
-  } finally {
+  cleanup(async () => {
     await restore(draft, live)
     await admin.from('media').delete().eq('id', media!.id)
     await admin.storage.from('media').remove([path])
-  }
+  })
+  await publishAll(page)
+  await expectHeading(page, '/', 'E2E Casas con luz')
+  await expectHeading(page, '/en', 'E2E Homes full of light')
+  await expect(page.locator('main img')).toHaveAttribute('alt', 'E2E Studio')
 })
 
-test('a missing translation keeps a post out of the publication', async ({ page }) => {
+test('a missing translation keeps a post out of the publication', async ({ page, cleanup }) => {
   const doc = (text: string) => ({ type: 'doc', content: [{ type: 'paragraph', content: [{ type: 'text', text }] }] })
   const { data: post } = await admin.from('documents').insert({
     type: 'posts', slug: 'e2e-solo-castellano', slugs: { es: 'e2e-solo-castellano' }, visible: true,
     data: { title: { es: 'E2E Solo en castellano', en: '' }, slug: { es: 'e2e-solo-castellano', en: '' }, body: { es: doc('Hola'), en: null } }
   }).select('id').single()
 
-  try {
-    await signIn(page, QA.super.email)
-    await page.goto('/dashboard/publicar')
-    await page.waitForLoadState('networkidle')
-    const item = page.locator('[data-tour=publish-pending] li').filter({ hasText: 'E2E Solo en castellano' })
-    await expect(item).toContainText('No se publica hasta completar: Título (Inglés), Dirección (Inglés) y Texto (Inglés).')
-  } finally {
-    await admin.from('documents').delete().eq('id', post!.id)
-  }
+  cleanup(() => admin.from('documents').delete().eq('id', post!.id))
+  await signIn(page, QA.super.email)
+  await page.goto('/dashboard/publicar')
+  await page.waitForLoadState('networkidle')
+  const item = page.locator('[data-tour=publish-pending] li').filter({ hasText: 'E2E Solo en castellano' })
+  await expect(item).toContainText('No se publica hasta completar: Título (Inglés), Dirección (Inglés) y Texto (Inglés).')
 })
 
 // The site's Sass applies the project's own screens and colors, which the panel's Tailwind config doesn't have.
@@ -120,7 +116,7 @@ test('a page without its own description takes the site tagline in its language'
   await expect(page.locator('meta[property="og:description"]')).toHaveAttribute('content', 'Architecture and interiors')
 })
 
-test('a new slug in each language leaves a 301 per language', async ({ page }) => {
+test('a new slug in each language leaves a 301 per language', async ({ page, cleanup }) => {
   const [draft, live] = await Promise.all([read('documents', POST), read('published_documents', POST)])
   const livePaths = (await admin.from('published_documents').select('paths').eq('id', POST).single()).data!.paths
   await admin.from('documents').update({
@@ -129,34 +125,30 @@ test('a new slug in each language leaves a 301 per language', async ({ page }) =
     data: { ...draft.data, slug: { es: 'e2e-mas-luz', en: 'e2e-more-light' } }
   }).eq('id', POST)
 
-  try {
-    await publishAll(page)
-    const { data } = await admin.from('redirects').select('from_path, to_path, status').in('from_path', ['/blog/luz-natural', '/en/blog/natural-light']).order('from_path')
-    expect(data).toEqual([
-      { from_path: '/blog/luz-natural', to_path: '/blog/e2e-mas-luz', status: 301 },
-      { from_path: '/en/blog/natural-light', to_path: '/en/blog/e2e-more-light', status: 301 }
-    ])
-  } finally {
+  cleanup(async () => {
     await admin.from('redirects').delete().in('from_path', ['/blog/luz-natural', '/en/blog/natural-light'])
     await restore(draft, { ...live, paths: livePaths })
-  }
+  })
+  await publishAll(page)
+  const { data } = await admin.from('redirects').select('from_path, to_path, status').in('from_path', ['/blog/luz-natural', '/en/blog/natural-light']).order('from_path')
+  expect(data).toEqual([
+    { from_path: '/blog/luz-natural', to_path: '/blog/e2e-mas-luz', status: 301 },
+    { from_path: '/en/blog/natural-light', to_path: '/en/blog/e2e-more-light', status: 301 }
+  ])
 })
 
-test('the preview shows the draft only to someone signed in to the panel', async ({ page, browser }) => {
+test('the preview shows the draft only to someone signed in to the panel', async ({ page, browser, cleanup }) => {
   const draft = await read('documents', ABOUT)
   const story = draft.data.story as Record<string, unknown>
   await admin.from('documents').update({ data: { ...draft.data, story: { ...story, title: { es: 'E2E Borrador', en: 'E2E Draft' } } } }).eq('id', ABOUT)
 
-  try {
-    await signIn(page, QA.super.email)
-    await page.goto('/api/cms/draft?path=%2Fen%2Fstudio')
-    await expect(page.getByRole('heading', { level: 1 })).toHaveText('E2E Draft')
+  cleanup(() => admin.from('documents').update({ data: draft.data }).eq('id', ABOUT))
+  await signIn(page, QA.super.email)
+  await page.goto('/api/cms/draft?path=%2Fen%2Fstudio')
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('E2E Draft')
 
-    const visitor = await browser.newPage()
-    await visitor.goto('/en/studio')
-    await expect(visitor.getByRole('heading', { level: 1 })).toHaveText('A studio in the north')
-    await visitor.close()
-  } finally {
-    await admin.from('documents').update({ data: draft.data }).eq('id', ABOUT)
-  }
+  const visitor = await browser.newPage()
+  await visitor.goto('/en/studio')
+  await expect(visitor.getByRole('heading', { level: 1 })).toHaveText('A studio in the north')
+  await visitor.close()
 })
