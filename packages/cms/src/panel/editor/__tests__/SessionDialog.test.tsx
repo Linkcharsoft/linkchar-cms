@@ -38,7 +38,8 @@ describe('SessionDialog', () => {
       .mockResolvedValueOnce({ ok: true, devices: [] })
     const onSignedIn = open(reauthenticate)
     submit()
-    expect(await screen.findByRole('button', { name: 'Verificar y guardar' })).toBeTruthy()
+    const verify = await screen.findByRole('button', { name: 'Verificar y guardar' })
+    expect(verify.getAttribute('form')).toBe(screen.getByLabelText('Código').closest('form')?.id)
     expect(screen.getByText(/Sin la verificación no podemos guardar/)).toBeTruthy()
     expect(onSignedIn).not.toHaveBeenCalled()
 

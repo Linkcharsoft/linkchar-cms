@@ -113,7 +113,8 @@ const CmsForm = ({
   const [sessionDialog, setSessionDialog] = useState(false)
   const signedOutRef = useRef(false)
   const askedToSignIn = useRef(false)
-  const returnFocus = useRef<HTMLElement | null>(null)
+  const lastField = useRef<string | null>(null)
+  const focusAfterDialog = useRef(false)
   const [remounts, setRemounts] = useState<Record<string, number>>({})
   const [missing, setMissing] = useState<MissingContentType[] | null>(initialMissing ?? null)
   const [anchor, setAnchor] = useState<string | null>(entry?.anchor ?? null)
@@ -356,15 +357,29 @@ const CmsForm = ({
     if (await settle()) router.push(publishPath)
   }
 
-  const openSessionDialog = () => {
-    if (window.document.activeElement instanceof HTMLElement) returnFocus.current = window.document.activeElement
-    setSessionDialog(true)
-  }
+  // The dialog may open with the focus on a link (the leave question); back in, it goes to the last field.
+  useEffect(() => {
+    const remember = (event: FocusEvent) => {
+      const field = event.target instanceof HTMLElement ? event.target : null
+      if (field?.id && field.closest('.CmsForm') && !field.closest('.p-dialog')) lastField.current = field.id
+    }
+    window.document.addEventListener('focusin', remember)
+    return () => window.document.removeEventListener('focusin', remember)
+  }, [])
+
+  const openSessionDialog = () => setSessionDialog(true)
 
   const closeSessionDialog = () => {
+    focusAfterDialog.current = true
     setSessionDialog(false)
-    returnFocus.current?.focus()
   }
+
+  // Once the dialog is gone (it traps the focus); by id, since a sign-in refresh may re-render the field.
+  useEffect(() => {
+    if (sessionDialog || !focusAfterDialog.current) return
+    focusAfterDialog.current = false
+    if (lastField.current) window.document.getElementById(lastField.current)?.focus({ preventScroll: true })
+  }, [sessionDialog])
 
   // Back in, the pending changes save at once; the toast says so, since a phone may not show the status.
   const signedIn = async () => {

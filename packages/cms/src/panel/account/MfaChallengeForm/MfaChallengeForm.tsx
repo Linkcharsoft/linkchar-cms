@@ -18,12 +18,13 @@ import type { MfaDeviceType } from '../../../core/roles'
 interface Props {
   devices: MfaDeviceType[]
   next?: string
-  submitLabel?: string
+  // The submit button lives elsewhere (a dialog's footer) and points at this form by its id.
+  formId?: string
   // Checks the code elsewhere and stays on the screen: the editor signing in again keeps what was typed. Answers an error text.
   verify?: (values: MfaCodeFormType) => Promise<string | null>
 }
 
-const MfaChallengeForm = ({ devices, next, submitLabel, verify }: Props) => {
+const MfaChallengeForm = ({ devices, next, formId, verify }: Props) => {
   const { t, translate } = useT()
   const { actions, config } = useCms()
   const supabase = useBrowserSupabase()
@@ -71,7 +72,7 @@ const MfaChallengeForm = ({ devices, next, submitLabel, verify }: Props) => {
         <Notice tone='error'>{submitError}</Notice>
       )}
 
-      <form className='DashboardAuthLayout__Form' onSubmit={submitWithFocus(formik, ['factorId', 'code'])} noValidate>
+      <form id={formId} className='DashboardAuthLayout__Form' onSubmit={submitWithFocus(formik, ['factorId', 'code'])} noValidate>
         {devices.length > 1 && (
           <InputContainer label={t('auth.mfa.device')} htmlFor='factorId' error={formik.touched.factorId ? formik.errors.factorId : undefined}>
             <Dropdown
@@ -99,9 +100,11 @@ const MfaChallengeForm = ({ devices, next, submitLabel, verify }: Props) => {
           />
         </InputContainer>
 
-        <CustomButton type='submit' className='DashboardAuthLayout__Submit' loading={formik.isSubmitting || navigating}>
-          {submitLabel ?? t('auth.mfa.submit')}
-        </CustomButton>
+        {!formId && (
+          <CustomButton type='submit' className='DashboardAuthLayout__Submit' loading={formik.isSubmitting || navigating}>
+            {t('auth.mfa.submit')}
+          </CustomButton>
+        )}
       </form>
     </>
   )

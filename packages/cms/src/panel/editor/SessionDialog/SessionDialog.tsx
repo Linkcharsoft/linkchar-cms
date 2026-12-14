@@ -2,7 +2,7 @@
 import './SessionDialog.sass'
 import { Dialog } from 'primereact/dialog'
 import { Password } from 'primereact/password'
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import MfaChallengeForm from '../../account/MfaChallengeForm/MfaChallengeForm'
 import { useCms, usePaths, useT } from '../../client/context'
 import { useConfirm } from '../../primitives/ConfirmAction/ConfirmAction'
@@ -27,6 +27,7 @@ interface Props {
 type ErrorType = Exclude<ReauthFailureType, 'wrongCode'> | 'network'
 
 const PASSWORD_ID = 'session-password'
+const MFA_FORM_ID = 'session-mfa-form'
 
 const SessionDialog = ({ email, userId, other, onSignedIn, onHide }: Props) => {
   const { t } = useT()
@@ -67,6 +68,7 @@ const SessionDialog = ({ email, userId, other, onSignedIn, onHide }: Props) => {
   }
 
   const verifyCode = async (code: MfaCodeFormType) => {
+    setSubmitting(true)
     try {
       const result = await actions.reauthenticate({ email, password, userId, ...code })
       if (result.ok) {
@@ -80,8 +82,21 @@ const SessionDialog = ({ email, userId, other, onSignedIn, onHide }: Props) => {
       return null
     } catch {
       return messages.network
+    } finally {
+      setSubmitting(false)
     }
   }
+
+  // A dialog closing behind this one (the leave question) hands the focus back to what opened it.
+  useEffect(() => {
+    const keep = (event: FocusEvent) => {
+      if (event.target instanceof Element && !event.target.closest('.p-dialog')) {
+        window.document.querySelector<HTMLElement>('.SessionDialog input:not([type=hidden])')?.focus()
+      }
+    }
+    window.document.addEventListener('focusin', keep)
+    return () => window.document.removeEventListener('focusin', keep)
+  }, [])
 
   const askOtherAccount = () => confirm({
     header: t('editor.session.otherHeader'),
@@ -93,14 +108,14 @@ const SessionDialog = ({ email, userId, other, onSignedIn, onHide }: Props) => {
   })
 
   // In the content, not the dialog's footer: it scrolls with the fields, so a phone's keyboard never covers it.
-  const footer = devices
-    ? <DialogFooter><CustomButton type='button' variant='secondary' onClick={onHide}>{t('ui.close')}</CustomButton></DialogFooter>
-    : (
-      <DialogFooter>
-        <CustomButton type='button' variant='secondary' onClick={onHide}>{t('ui.close')}</CustomButton>
-        <CustomButton type='submit' form='session-form' loading={submitting} disabled={error === 'inactive'}>{t('editor.session.submit')}</CustomButton>
-      </DialogFooter>
-    )
+  const footer = (
+    <DialogFooter>
+      <CustomButton type='button' variant='secondary' onClick={onHide}>{t('ui.close')}</CustomButton>
+      {devices
+        ? <CustomButton type='submit' form={MFA_FORM_ID} loading={submitting}>{t('editor.session.verify')}</CustomButton>
+        : <CustomButton type='submit' form='session-form' loading={submitting} disabled={error === 'inactive'}>{t('editor.session.submit')}</CustomButton>}
+    </DialogFooter>
+  )
 
   return (
     <Dialog
@@ -117,7 +132,7 @@ const SessionDialog = ({ email, userId, other, onSignedIn, onHide }: Props) => {
       {devices ? (
         <div className='SessionDialog__Body'>
           <p id='session-body'>{t('auth.mfa.subtitle')}</p>
-          <MfaChallengeForm devices={devices} submitLabel={t('editor.session.verify')} verify={verifyCode} />
+          <MfaChallengeForm devices={devices} formId={MFA_FORM_ID} verify={verifyCode} />
           <details className='SessionDialog__Help'>
             <summary>{t('auth.mfa.lostDevice')}</summary>
             <p>{t('auth.mfa.lostDeviceHelp')} {t('editor.session.copyFirst')}</p>
