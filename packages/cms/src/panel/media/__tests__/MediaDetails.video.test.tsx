@@ -29,6 +29,16 @@ describe('MediaDetails for a video', () => {
     await waitFor(() => expect(screen.getByText('No se usa en ningún contenido.')).toBeTruthy())
   })
 
+  it('leaves the traffic estimate to the technical roles', async () => {
+    renderPanel(
+      <MediaDetails item={video} canPurge={false} onChanged={vi.fn()} onRemoved={vi.fn()} onHide={vi.fn()} />,
+      { actions: { getMediaUsage: async () => [] } as never },
+      { role: 'editor', canPublish: true }
+    )
+    await waitFor(() => expect(screen.getByText('No se usa en ningún contenido.')).toBeTruthy())
+    expect(screen.queryByText(/reproducciones completas/)).toBeNull()
+  })
+
   it('saves the poster with the texts, and drops it when removed', async () => {
     const withPoster = { ...video, posterId: '00000000-0000-4000-8000-000000000005', posterUrl: 'http://127.0.0.1:54421/poster.webp' }
     const updateMedia = vi.fn(async () => ({ ok: true, item: withPoster }))

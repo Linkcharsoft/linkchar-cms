@@ -11,6 +11,7 @@ import { languageInSentence } from '../../../core/i18n/translator'
 import { buildMediaPath, EGRESS_SAMPLE_PLAYS, egressGigabytes, formatBytes, formatDuration, isImageMime, isVideoMime, MAX_MEDIA_BYTES, missingAltLocales } from '../../../core/media'
 import { useCms, useFormatDate, useT } from '../../client/context'
 import { useBrowserSupabase } from '../../client/supabase'
+import { useViewer } from '../../client/viewer'
 import { useText } from '../../fields/fieldUtils'
 import { useConfirm } from '../../primitives/ConfirmAction/ConfirmAction'
 import CustomButton from '../../primitives/CustomButton/CustomButton'
@@ -42,6 +43,7 @@ interface Props {
 const MediaDetails = ({ item, canPurge, onChanged, onRemoved, onHide, focusLocale }: Props) => {
   const { t, translate } = useT()
   const { config, actions, supabase } = useCms()
+  const { technical } = useViewer()
   const notify = useNotify()
   const confirm = useConfirm()
   const formatDate = useFormatDate()
@@ -233,7 +235,7 @@ const MediaDetails = ({ item, canPurge, onChanged, onRemoved, onHide, focusLocal
           )}
           <p className='MediaDetails__Meta'>{meta}</p>
           {isImage && <p className='MediaDetails__Meta'>{t('media.details.focalHelp')}</p>}
-          {isVideo && (
+          {isVideo && technical && (
             <p className='MediaDetails__Meta'>
               {t('media.details.egress', { plays: formatNumber(EGRESS_SAMPLE_PLAYS), gigabytes: formatNumber(egressGigabytes(item.size)) })}
               {' '}
