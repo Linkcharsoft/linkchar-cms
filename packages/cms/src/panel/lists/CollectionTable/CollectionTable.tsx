@@ -70,6 +70,8 @@ const CollectionTable = ({ entryId, orderable, items, total, page, pageSize, sor
     { label: t('collectionList.sorts.title'), value: 'title' }
   ]
   const canReorder = orderable && sort === 'manual' && !search && !status
+  const activeFilters = (status ? 1 : 0) + (sort !== (orderable ? 'manual' : 'updated') ? 1 : 0)
+  const clearAll = () => updateQuery({ q: undefined, sort: undefined, status: undefined, page: undefined })
 
   const updateQuery = (changes: Record<string, string | undefined>) => {
     const params = new URLSearchParams(searchParams.toString())
@@ -131,34 +133,41 @@ const CollectionTable = ({ entryId, orderable, items, total, page, pageSize, sor
 
   return (
     <div className='CollectionTable'>
-      <DashboardToolbar>
+      <DashboardToolbar
+        activeFilters={activeFilters}
+        onClearFilters={() => updateQuery({ sort: undefined, status: undefined, page: undefined })}
+        filters={(
+          <>
+            <Dropdown
+              inputId={`${entryId}-sort`}
+              aria-label={t('collectionList.sortBy')}
+              value={sort}
+              options={sortOptions}
+              onChange={event => updateQuery({ sort: event.value, page: undefined })}
+            />
+            <Dropdown
+              inputId={`${entryId}-status`}
+              aria-label={t('collectionList.filterStatus')}
+              value={status ?? ALL}
+              options={statusOptions}
+              itemTemplate={statusOption}
+              onChange={event => updateQuery({ status: event.value === ALL ? undefined : event.value, page: undefined })}
+            />
+          </>
+        )}
+      >
         <SearchInput
           key={search}
           initialValue={search || undefined}
           placeholder={t('collectionList.searchPlaceholder')}
           onChange={value => updateQuery({ q: value?.trim() || undefined, page: undefined })}
         />
-        <Dropdown
-          inputId={`${entryId}-sort`}
-          aria-label={t('collectionList.sortBy')}
-          value={sort}
-          options={sortOptions}
-          onChange={event => updateQuery({ sort: event.value, page: undefined })}
-        />
-        <Dropdown
-          inputId={`${entryId}-status`}
-          aria-label={t('collectionList.filterStatus')}
-          value={status ?? ALL}
-          options={statusOptions}
-          itemTemplate={statusOption}
-          onChange={event => updateQuery({ status: event.value === ALL ? undefined : event.value, page: undefined })}
-        />
       </DashboardToolbar>
 
       {orderable && !canReorder && (
         <p className='CollectionTable__Hint'>
           {t('collectionList.reorderHint')}
-          <CustomButton type='button' variant='ghost' size='xs' onClick={() => updateQuery({ q: undefined, sort: undefined, status: undefined, page: undefined })}>
+          <CustomButton type='button' variant='ghost' size='xs' onClick={clearAll}>
             {t('collectionList.backToManual')}
           </CustomButton>
         </p>
@@ -173,7 +182,14 @@ const CollectionTable = ({ entryId, orderable, items, total, page, pageSize, sor
         reorderableRows={canReorder}
         onRowReorder={event => void applyOrder(event.value as CollectionItemType[])}
         emptyMessage={search || status
-          ? <EmptyState compact icon='pi pi-filter-slash' title={t('collectionList.noResults')} />
+          ? (
+            <EmptyState
+              compact
+              icon='pi pi-filter-slash'
+              title={t('collectionList.noResults')}
+              action={<CustomButton type='button' variant='secondary' size='sm' onClick={clearAll}>{t('ui.clearSearchAndFilters')}</CustomButton>}
+            />
+          )
           : (
             <EmptyState
               compact

@@ -57,6 +57,7 @@ const MediaLibrary = ({
   const notify = useNotify()
   const text = useText()
   const fixedType = accept === 'any' ? undefined : accept
+  const [searchKey, setSearchKey] = useState(0)
   const [query, setQuery] = useState<MediaQueryType>({ type: fixedType, folder: mode === 'pick' ? defaultFolder : undefined })
   const [items, setItems] = useState<MediaItemType[]>(initialItems ?? [])
   const [total, setTotal] = useState(initialTotal)
@@ -180,40 +181,60 @@ const MediaLibrary = ({
     </>
   )
 
+
+  const initialFolder = mode === 'pick' ? defaultFolder : undefined
+  const activeFilters = (query.folder !== initialFolder ? 1 : 0) + (!fixedType && query.type ? 1 : 0) + (query.missingAlt ? 1 : 0)
+  const clearFilters = () => update({ folder: initialFolder, type: fixedType, missingAlt: undefined })
+  // The search box keeps its own text: a new key empties it along with the query.
+  const clearAll = () => {
+    clearFilters()
+    update({ search: undefined })
+    setSearchKey(key => key + 1)
+  }
+  const filterControls = (
+    <>
+      <Dropdown
+        inputId={`${mode}-media-folder`}
+        aria-label={t('media.texts.folder')}
+        value={query.folder ?? ALL}
+        options={folderOptions}
+        onChange={event => update({ folder: event.value === ALL ? undefined : event.value })}
+      />
+      {!fixedType && (
+        <Dropdown
+          inputId={`${mode}-media-type`}
+          aria-label={t('media.library.fileType')}
+          value={query.type ?? ALL}
+          options={typeOptions}
+          onChange={event => update({ type: event.value === ALL ? undefined : event.value })}
+        />
+      )}
+      {otherLocales.length > 0 && (accept === 'any' || accept === 'image') && (
+        <Dropdown
+          inputId={`${mode}-media-alt`}
+          aria-label={t('media.library.altFilter')}
+          value={query.missingAlt ?? ALL}
+          options={altOptions}
+          onChange={event => update({ missingAlt: event.value === ALL ? undefined : event.value })}
+        />
+      )}
+    </>
+  )
   return (
     <div className='MediaLibrary'>
       {header && <DashboardPageHeader title={header.title} subtitle={header.subtitle} actions={toolbarActions} />}
 
-      <DashboardToolbar data-tour={mode === 'manage' ? 'media-toolbar' : undefined} actions={header ? undefined : toolbarActions}>
+      <DashboardToolbar
+        data-tour={mode === 'manage' ? 'media-toolbar' : undefined}
+        actions={header ? undefined : toolbarActions}
+        {...(mode === 'manage' ? { filters: filterControls, activeFilters, onClearFilters: clearFilters } : {})}
+      >
         <SearchInput
+          key={searchKey}
           placeholder={t('media.library.searchPlaceholder')}
           onChange={value => update({ search: value?.trim() || undefined })}
         />
-        <Dropdown
-          inputId={`${mode}-media-folder`}
-          aria-label={t('media.texts.folder')}
-          value={query.folder ?? ALL}
-          options={folderOptions}
-          onChange={event => update({ folder: event.value === ALL ? undefined : event.value })}
-        />
-        {!fixedType && (
-          <Dropdown
-            inputId={`${mode}-media-type`}
-            aria-label={t('media.library.fileType')}
-            value={query.type ?? ALL}
-            options={typeOptions}
-            onChange={event => update({ type: event.value === ALL ? undefined : event.value })}
-          />
-        )}
-        {otherLocales.length > 0 && (accept === 'any' || accept === 'image') && (
-          <Dropdown
-            inputId={`${mode}-media-alt`}
-            aria-label={t('media.library.altFilter')}
-            value={query.missingAlt ?? ALL}
-            options={altOptions}
-            onChange={event => update({ missingAlt: event.value === ALL ? undefined : event.value })}
-          />
-        )}
+        {mode === 'pick' && filterControls}
       </DashboardToolbar>
 
       {showUploader && !query.trash && (
@@ -250,6 +271,9 @@ const MediaLibrary = ({
             <EmptyState
               icon={query.trash ? 'pi pi-trash' : 'pi pi-images'}
               title={query.trash ? t('media.library.trashEmpty') : t('media.library.noMatches')}
+              action={!query.trash && (query.search || activeFilters > 0)
+                ? <CustomButton type='button' variant='secondary' size='sm' onClick={clearAll}>{t('ui.clearSearchAndFilters')}</CustomButton>
+                : undefined}
             />
           )
         )}

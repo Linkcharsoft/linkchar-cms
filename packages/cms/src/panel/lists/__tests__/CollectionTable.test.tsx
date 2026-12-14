@@ -76,4 +76,9 @@ describe('CollectionTable', () => {
     expect(cell.querySelector('.CollectionTable__DateShort')?.textContent).toBe('1/10, 09:00')
     expect(cell.querySelector('.CollectionTable__DateLong')?.textContent).not.toBe('1/10, 09:00')
   })
+  it('offers to clear the search and every filter when nothing matches', () => {
+    table({ items: [], total: 0, search: 'zzz', status: 'changed', sort: 'title' })
+    fireEvent.click(screen.getByRole('button', { name: 'Limpiar búsqueda y filtros' }))
+    expect(push).toHaveBeenCalledWith('/dashboard/colecciones/team')
+  })
 })
