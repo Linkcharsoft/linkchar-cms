@@ -34,6 +34,44 @@ const escape = (/** @type {string} */ text) => text.replace(/&/g, '&amp;').repla
 /** @param {string} basePath @param {EmailType} type */
 export const confirmLink = (basePath, type) => `{{ .SiteURL }}${basePath}/auth/confirm?token_hash={{ .TokenHash }}&amp;type=${type}`
 
+// 0.10's own texts: a later catalog change must not make an untouched 0.10 email look edited.
+const LEGACY_EMAILS = {
+  es: {
+    invite: {
+      title: 'Te invitaron al panel de contenido',
+      body: 'Para crear tu usuario, elegí tu contraseña desde este link:',
+      action: 'Crear mi usuario',
+      ignore: 'Si no esperabas esta invitación, ignorá este email.'
+    },
+    recovery: {
+      title: 'Elegí una contraseña nueva',
+      body: 'Pediste recuperar la contraseña del panel de contenido. Entrá desde este link para elegir una nueva:',
+      action: 'Elegir una contraseña nueva',
+      ignore: 'Si no fuiste vos, ignorá este email: tu contraseña no cambia.'
+    }
+  },
+  en: {
+    invite: {
+      title: 'You are invited to the content panel',
+      body: 'To create your user, choose your password from this link:',
+      action: 'Create my user',
+      ignore: 'If you did not expect this invitation, ignore this email.'
+    },
+    recovery: {
+      title: 'Choose a new password',
+      body: 'You asked to recover your password for the content panel. Use this link to choose a new one:',
+      action: 'Choose a new password',
+      ignore: 'If it was not you, ignore this email: your password stays the same.'
+    }
+  }
+}
+
+/** @param {Record<string, Record<string, string>>} emails @returns {TranslateType} */
+const legacyTranslator = emails => key => {
+  const [, type, field] = key.split('.')
+  return emails[type]?.[field] ?? key
+}
+
 // What 0.10 wrote: a file still equal to it was never edited, so it takes the branded email.
 /** @param {string} basePath @param {EmailType} type @param {TranslateType} t */
 const unbrandedHtml = (basePath, type, t) => [
@@ -90,7 +128,9 @@ export const syncTemplates = async ({ supabaseDir, basePath, t, product = '', wr
     const shown = `templates/${type}.html`
     if (existsSync(file)) {
       const html = await readFile(file, 'utf8')
-      if (html.replace(/\r\n/g, '\n') === unbrandedHtml(basePath, type, t)) {
+      const normalized = html.replace(/\r\n/g, '\n')
+      const untouched = [t, ...Object.values(LEGACY_EMAILS).map(legacyTranslator)]
+      if (untouched.some(translate => normalized === unbrandedHtml(basePath, type, translate))) {
         if (write) await writeFile(file, emailHtml(basePath, type, t, product))
         changes.push({ file: shown, status: 'updated' })
         continue

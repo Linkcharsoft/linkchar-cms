@@ -60,8 +60,8 @@ describe('syncTemplates', () => {
     await mkdir(join(supabaseDir, 'templates'))
     const unbranded = [
       '<h2>Te invitaron al panel de contenido</h2>',
-      '<p>Para crear tu cuenta, elegí tu contraseña desde este link:</p>',
-      `<p><a href="${confirmLink('/cms', 'invite')}">Crear mi cuenta</a></p>`,
+      '<p>Para crear tu usuario, elegí tu contraseña desde este link:</p>',
+      `<p><a href="${confirmLink('/cms', 'invite')}">Crear mi usuario</a></p>`,
       '<p>Si no esperabas esta invitación, ignorá este email.</p>',
       ''
     ]
@@ -79,6 +79,20 @@ describe('syncTemplates', () => {
     await syncTemplates({ supabaseDir, basePath: '/cms', t, product: 'Norte' })
     expect(await read('templates/invite.html')).toContain('&middot; Norte')
     expect(await read('templates/recovery.html')).toContain('Nuestro texto')
+  })
+
+  it('recognizes an English email as 0.10 wrote it, after the catalog moved on', async () => {
+    await mkdir(join(supabaseDir, 'templates'))
+    await writeFile(join(supabaseDir, 'templates', 'recovery.html'), [
+      '<h2>Choose a new password</h2>',
+      '<p>You asked to recover your password for the content panel. Use this link to choose a new one:</p>',
+      `<p><a href="${confirmLink('/cms', 'recovery')}">Choose a new password</a></p>`,
+      '<p>If it was not you, ignore this email: your password stays the same.</p>',
+      ''
+    ].join('\n'))
+
+    const planned = await syncTemplates({ supabaseDir, basePath: '/cms', t: await translatorOf('en'), write: false })
+    expect(planned.find(change => change.file === 'templates/recovery.html')?.status).toBe('updated')
   })
 
   it('needs the Supabase folder of the project', async () => {
