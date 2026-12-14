@@ -1,11 +1,12 @@
 import { withDefaults } from '../../core/defaults'
+import { loadedMediaChecks, missingContent } from '../../core/missing'
 import { documentReferences } from '../../core/references'
 import type { SchemaEntry } from '../../core/define'
 import type { CmsServerType } from '../../server/next'
 
 type StoredDocumentType = { id: string, data: unknown, revision: number } | null
 
-// What every editor loads with its document: defaults filled in, its state and the labels of what it references.
+// What every editor loads: defaults filled in, its state, referenced labels and what still blocks publishing.
 export const loadEditorData = async (cms: CmsServerType, entry: SchemaEntry, document: StoredDocumentType) => {
   const data = withDefaults(cms.config, entry.fields, document?.data) as Record<string, unknown>
   const refs = documentReferences(cms.config, entry.fields, data)
@@ -14,7 +15,8 @@ export const loadEditorData = async (cms: CmsServerType, entry: SchemaEntry, doc
     cms.queries.getMediaByIds(refs.media),
     document ? cms.queries.getDocumentState(document.id) : null
   ])
-  return { data, references: { relations, media }, state }
+  const missing = await missingContent(cms.config, entry.fields, data, loadedMediaChecks(media))
+  return { data, references: { relations, media }, state, missing }
 }
 
 // `?locale=` of the editor URL, the language being edited.

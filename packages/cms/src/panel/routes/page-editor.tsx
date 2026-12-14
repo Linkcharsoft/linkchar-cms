@@ -29,7 +29,7 @@ export const pageEditorRoute = (cms: CmsServerType) => {
     if (!entry) notFound()
 
     const document = await cms.queries.getEntryDocument(page)
-    const [{ data, references, state }, published, locale] = await Promise.all([
+    const [{ data, references, state, missing }, published, locale] = await Promise.all([
       loadEditorData(cms, entry, document),
       document ? cms.queries.getPublishedData(document.id) : null,
       editingLocale(searchParams)
@@ -49,6 +49,7 @@ export const pageEditorRoute = (cms: CmsServerType) => {
             title={resolveText(entry.label, textContext(cms.config))}
             status={state?.status}
             incomplete={state?.incomplete}
+            initialMissing={missing}
             references={references}
             initialLocale={locale}
           />

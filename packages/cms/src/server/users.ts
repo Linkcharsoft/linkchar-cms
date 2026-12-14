@@ -45,6 +45,13 @@ export const listPanelUsers = async (ctx: CmsContextType): Promise<PanelUserType
   if (error) throw new Error(`Listing users failed: ${error.message}`)
 
   const accounts = new Map(auth.users.map(user => [user.id, user]))
+  // GoTrue leaves factors out of the user list: each account's come from the MFA Admin API.
+  const factors = new Map(await Promise.all((profiles ?? []).filter(profile => accounts.has(profile.id)).map(async profile => {
+    const listed = accounts.get(profile.id)?.factors
+    if (listed) return [profile.id, listed] as const
+    const { data } = await ctx.admin().auth.admin.mfa.listFactors({ userId: profile.id })
+    return [profile.id, data?.factors ?? []] as const
+  })))
   return (profiles ?? []).flatMap(profile => {
     const account = accounts.get(profile.id)
     if (!account) return []
@@ -57,7 +64,7 @@ export const listPanelUsers = async (ctx: CmsContextType): Promise<PanelUserType
       role: profile.role,
       canPublish: profile.can_publish || profile.role !== 'editor',
       status: userStatus({ active: profile.active, lastSignInAt }),
-      mfa: verifiedDevices(account.factors).length > 0,
+      mfa: verifiedDevices(factors.get(profile.id)).length > 0,
       lastSignInAt,
       createdAt: profile.created_at
     }]

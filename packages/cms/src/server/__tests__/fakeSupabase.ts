@@ -277,7 +277,7 @@ export const fakeClient = (db: FakeDbType): CmsClientType => ({
     getClaims: async () => ({ data: { claims: db.claims }, error: null }),
     signOut: async () => ({ error: null }),
     ...db.authApi,
-    admin: { ...db.adminApi, mfa: { deleteFactor: db.adminApi.deleteFactor } }
+    admin: { ...db.adminApi, mfa: { deleteFactor: db.adminApi.deleteFactor, listFactors: db.adminApi.listFactors } }
   },
   storage: {
     from: () => ({ remove: async (paths: string[]) => { db.storageRemoved.push(...paths); return { data: null, error: null } } })

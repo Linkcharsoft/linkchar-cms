@@ -267,7 +267,7 @@ const UsersTable = ({ title, users, currentUserId, currentRole }: Props) => {
 
       <DataTable
         responsiveLayout='stack'
-        breakpoint='767px'
+        breakpoint='1279px'
         value={visible}
         dataKey='id'
         emptyMessage={<EmptyState compact icon='pi pi-users' title={t('usersScreen.noMatches')} />}

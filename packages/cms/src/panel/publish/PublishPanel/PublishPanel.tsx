@@ -62,18 +62,27 @@ const ChangeItem = ({ change, highlighted, conflicted, warnings, checked, onTogg
   const formatDate = useFormatDate()
   const meta = [change.entryLabel !== change.title && change.entryLabel, change.updatedBy, formatDate(change.updatedAt, 'shortDateTime')]
   const missing = [...new Map(change.missing.map(item => [item.label, item])).values()]
+  const stuck = change.urlConflicts.filter(conflict => !conflict.freed)
+  const blockers = `${changeId(change.id)}-blockers`
+  const describedBy = [missing.length > 0 && `${blockers}-missing`, ...stuck.map((_, index) => `${blockers}-${index}`)].filter(Boolean).join(' ')
 
   return (
     <li id={changeId(change.id)} className={classNames('PublishPanel__Item', { 'PublishPanel__Item--Highlight': highlighted, 'PublishPanel__Item--Skipped': checked === false, 'PublishPanel__Item--Conflict': conflicted })}>
       <div className='PublishPanel__ItemMain'>
-        {checked !== null && (
-          <span className='PublishPanel__Select'>
-            <Checkbox inputId={selectId(change.id)} checked={checked} onChange={onToggle} />
-            <label htmlFor={selectId(change.id)} className='sr-only'>{t('publishPanel.include', { title: change.title })}</label>
-          </span>
-        )}
-        <Link href={change.href as Route} className='PublishPanel__ItemTitle'>{change.title}</Link>
-        <span className='PublishPanel__Meta'>{meta.filter(Boolean).join(' · ')}</span>
+        <span className='PublishPanel__Select'>
+          <Checkbox
+            inputId={selectId(change.id)}
+            checked={checked ?? false}
+            disabled={checked === null}
+            onChange={onToggle}
+            aria-describedby={checked === null && describedBy ? describedBy : undefined}
+          />
+          <label htmlFor={selectId(change.id)} className='sr-only'>{t('publishPanel.include', { title: change.title })}</label>
+        </span>
+        <span className='PublishPanel__ItemText'>
+          <Link href={change.href as Route} className='PublishPanel__ItemTitle'>{change.title}</Link>
+          <span className='PublishPanel__Meta'>{meta.filter(Boolean).join(' · ')}</span>
+        </span>
       </div>
       {change.sections.length > 0 && (
         <p className='PublishPanel__Sections'>
@@ -89,7 +98,7 @@ const ChangeItem = ({ change, highlighted, conflicted, warnings, checked, onTogg
         </p>
       ))}
       {missing.length > 0 && (
-        <p className='PublishPanel__Problem'>
+        <p id={`${blockers}-missing`} className='PublishPanel__Problem'>
           <i className='pi pi-exclamation-triangle' aria-hidden='true' />
           <span>
             {fillTemplate(t('publishPanel.problems', { fields: '{fields}' }), {
@@ -98,8 +107,8 @@ const ChangeItem = ({ change, highlighted, conflicted, warnings, checked, onTogg
           </span>
         </p>
       )}
-      {change.urlConflicts.filter(conflict => !conflict.freed).map(conflict => (
-        <p key={conflict.path} className='PublishPanel__Problem'>
+      {stuck.map((conflict, index) => (
+        <p key={conflict.path} id={`${blockers}-${index}`} className='PublishPanel__Problem'>
           <i className='pi pi-exclamation-triangle' aria-hidden='true' />
           {t('publishPanel.urlTaken', { path: conflict.path, name: conflict.takenBy.name })}
         </p>

@@ -2,8 +2,13 @@
 
 .PublishPanel
   display: grid
+  grid-template-columns: minmax(0, 1fr)
   gap: 20px
-  @apply lg:grid-cols-[3fr_2fr] lg:items-start
+  @apply lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)] lg:items-start
+
+  // Titles and URLs come from editors and may hold words longer than the card.
+  &__ItemTitle, &__Note, &__Warning, &__ConfirmList li, &__Detail li
+    overflow-wrap: anywhere
 
   &__Card
     display: flex
@@ -109,9 +114,24 @@
   &__Retry
     align-self: flex-start
 
+  &__ItemText
+    flex: 1
+    min-width: 0
+    display: flex
+    flex-wrap: wrap
+    align-items: baseline
+    justify-content: space-between
+    gap: 2px 12px
+
   &__ItemTitle
     min-width: 0
     @apply cms-text-semibold-16 text-cms-ink-900
+
+  &__ItemText &__ItemTitle
+    flex: 1 1 260px
+
+  &__ItemText &__Meta
+    max-width: 100%
 
   &__Sections
     @apply cms-text-regular-14 text-cms-ink-700

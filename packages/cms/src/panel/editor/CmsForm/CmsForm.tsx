@@ -8,9 +8,8 @@ import { classNames } from 'primereact/utils'
 import { Fragment, useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { documentTitle, getEntry } from '../../../core/entries'
 import { languageName } from '../../../core/i18n/translator'
-import { isVideoMime } from '../../../core/media'
 import { changedKeys, pickKeys, rebase, sameContent } from '../../../core/merge'
-import { countByLocale, missingContent } from '../../../core/missing'
+import { countByLocale, loadedMediaChecks, missingContent } from '../../../core/missing'
 import { pageSections } from '../../../core/pages'
 import { visibleFields } from '../../../core/permissions'
 import { displayStatus } from '../../../core/status'
@@ -63,6 +62,8 @@ interface Props {
   status?: DocumentStatusType | null
   // Whether missing content kept it out of the publication when the page loaded; the editor re-checks after each save.
   incomplete?: boolean
+  // What blocked publishing on load, so the notice and the counts don't push the form down later.
+  initialMissing?: MissingContentType[]
   toolbar?: ReactNode
   references?: ResolvedReferencesType
   // Language being edited, from `?locale=`; the default one otherwise.
@@ -78,7 +79,7 @@ const toNested = <V,>(errors: ContentErrorsType, value: (message: string) => V) 
 
 // The schema is resolved here: it holds functions and RegExps, which can't cross the server → client boundary.
 const CmsForm = ({
-  entryId, documentId, initialData, initialRevision, publishedData = null, isSuperadmin, title, status = null, incomplete = false, toolbar,
+  entryId, documentId, initialData, initialRevision, publishedData = null, isSuperadmin, title, status = null, incomplete = false, initialMissing, toolbar,
   references = EMPTY_REFERENCES, initialLocale
 }: Props) => {
   const { t } = useT()
@@ -97,7 +98,7 @@ const CmsForm = ({
   const [locale, setLocale] = useState(initialLocale && config.locales.includes(initialLocale) ? initialLocale : config.defaultLocale)
   const [conflict, setConflict] = useState<{ data: DataRecord, updatedAt: string, keys: string[] } | null>(null)
   const [remounts, setRemounts] = useState<Record<string, number>>({})
-  const [missing, setMissing] = useState<MissingContentType[] | null>(null)
+  const [missing, setMissing] = useState<MissingContentType[] | null>(initialMissing ?? null)
   const [anchor, setAnchor] = useState<string | null>(entry?.anchor ?? null)
   const [edited, setEdited] = useState(false)
   const [previewOpen, setPreviewOpen] = useState(false)
@@ -200,10 +201,7 @@ const CmsForm = ({
 
   useEffect(() => {
     let cancelled = false
-    missingContent(config, fields, formik.values, {
-      mediaAlt: id => media[id]?.alt,
-      mediaPoster: id => (media[id] ? isVideoMime(media[id].mime) && !media[id].posterId : undefined)
-    }).then(found => {
+    missingContent(config, fields, formik.values, loadedMediaChecks(media)).then(found => {
       if (!cancelled) setMissing(found)
     })
     return () => {
@@ -409,7 +407,16 @@ const CmsForm = ({
             {listed.slice(0, MAX_MISSING_LISTED).map(([fieldName, item], index) => (
               <Fragment key={fieldName}>
                 {index > 0 && ', '}
-                <button type='button' className='CmsForm__MissingLink' onClick={() => showField(item.field, item.locale)}>{fieldName}</button>
+                <a
+                  href={`#${item.field}`}
+                  className='CmsForm__MissingLink'
+                  onClick={event => {
+                    event.preventDefault()
+                    showField(item.field, item.locale)
+                  }}
+                >
+                  {fieldName}
+                </a>
               </Fragment>
             ))}
             {extra > 0 ? t('editor.missingMore', { count: extra }) : ''}.

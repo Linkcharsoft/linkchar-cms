@@ -37,6 +37,43 @@ $dialog-widths: (sm: 480px, md: 640px, lg: 960px)
   border-radius: 16px
   @apply bg-cms-surface border border-cms-border
 
+// A DataTable as one card per row, each cell a label and its value; include it inside a media query.
+@mixin table-stack
+  thead
+    display: none
+
+  // Out of table layout, so no cell's content can widen every row.
+  table, tbody
+    display: block
+    width: 100%
+
+  tbody > tr
+    display: block
+    padding: 10px 16px
+    @apply border-b border-cms-border
+
+  tbody > tr > td
+    display: flex
+    align-items: center
+    justify-content: space-between
+    gap: 16px
+    width: 100%
+    padding: 6px 0
+    border: 0
+    text-align: left
+
+    > :not([data-pc-section="columntitle"])
+      min-width: 0
+
+  // Action columns have a visually hidden title: push their buttons to the right.
+  tbody > tr > td:has(> [data-pc-section="columntitle"] > .sr-only)
+    justify-content: flex-end
+
+  tbody > tr > td > [data-pc-section="columntitle"]
+    display: block
+    flex-shrink: 0
+    @apply cms-text-semibold-12 text-cms-ink-600
+
 @mixin scroll($bar-size: 8px)
   scrollbar-width: thin
   scrollbar-color: var(--cms-ink-300) transparent

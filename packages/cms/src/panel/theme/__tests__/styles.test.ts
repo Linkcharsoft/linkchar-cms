@@ -54,6 +54,11 @@ describe('panel stylesheet', () => {
     expect(css).not.toContain('tracking-\\[0\\.3em\\]')
   })
 
+  it('hides PrimeReact accessible inputs before it mounts, so a dropdown never renders wider first', async () => {
+    const css = await compile(await panelStyles(), STYLES)
+    expect(css).toMatch(/\.p-hidden-accessible \{[^}]*position: absolute/)
+  })
+
   it('leaves the panel classes out of the site stylesheet', async () => {
     const css = await compile('@tailwind components;\n@tailwind utilities;\n', join(project, 'src', 'site', 'site.css'))
     expect(css).toContain('.tracking-\\[0\\.3em\\]')

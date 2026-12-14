@@ -1,0 +1,20 @@
+import { describe, expect, it } from 'vitest'
+import calendar from '../pt/calendar'
+import dropdown from '../pt/dropdown'
+
+type PtFunction = (options: unknown) => Record<string, unknown>
+
+describe('pass-through ARIA', () => {
+  it('names dropdown options by what they show and keeps aria-activedescendant off the root', () => {
+    const root = (dropdown.root as PtFunction)({ props: {}, state: { focused: true } })
+    const item = (dropdown.item as PtFunction)({ context: { focused: true, selected: false, disabled: false } })
+    expect(root).toHaveProperty('aria-activedescendant', undefined)
+    expect(item).toHaveProperty('aria-label', undefined)
+  })
+
+  it('marks the chosen calendar day as current, and names the month and year titles by what they show', () => {
+    const label = (calendar.dayLabel as PtFunction)({ context: { selected: true, disabled: false } })
+    expect(calendar.monthTitle).toHaveProperty('aria-label', undefined)
+    expect(label).toMatchObject({ 'aria-selected': undefined, 'aria-current': 'date' })
+  })
+})

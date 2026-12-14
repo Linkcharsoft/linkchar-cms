@@ -10,10 +10,13 @@ const checkbox: CheckboxPassThroughOptions = {
       { 'opacity-60 cursor-default': props.disabled }
     )
   }),
-  input: { className: 'absolute inset-0 w-full h-full p-0 m-0 opacity-0 z-10 appearance-none cursor-pointer' },
+  input: ({ props }: CheckboxPassThroughMethodOptions) => ({
+    className: classNames('absolute inset-0 w-full h-full p-0 m-0 opacity-0 z-10 appearance-none', props.disabled ? 'cursor-default' : 'cursor-pointer')
+  }),
   box: ({ props, context }: CheckboxPassThroughMethodOptions) => ({
     className: classNames(CHECK_BOX, {
-      'border-cms-border-strong bg-cms-surface hover:border-cms-primary': !context.checked && !props.invalid,
+      'border-cms-border-strong bg-cms-surface hover:border-cms-primary': !context.checked && !props.invalid && !props.disabled,
+      'border-cms-border bg-cms-neutral-200': !context.checked && props.disabled,
       'border-cms-primary bg-cms-primary': context.checked,
       'border-cms-danger-600 bg-cms-surface': props.invalid && !context.checked
     })

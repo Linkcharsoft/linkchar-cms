@@ -25,7 +25,7 @@ export const singletonEditorRoute = (cms: CmsServerType) => {
     if (entry?.kind !== 'singleton') notFound()
 
     const document = await cms.queries.getEntryDocument(entryId)
-    const [{ data, references, state }, locale] = await Promise.all([loadEditorData(cms, entry, document), editingLocale(searchParams)])
+    const [{ data, references, state, missing }, locale] = await Promise.all([loadEditorData(cms, entry, document), editingLocale(searchParams)])
 
     return (
       <main id='main' className='flex-1'>
@@ -39,6 +39,7 @@ export const singletonEditorRoute = (cms: CmsServerType) => {
             title={resolveText(entry.label, textContext(cms.config))}
             status={state?.status}
             incomplete={state?.incomplete}
+            initialMissing={missing}
             references={references}
             initialLocale={locale}
           />

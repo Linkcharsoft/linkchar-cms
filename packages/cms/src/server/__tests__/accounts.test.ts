@@ -2,7 +2,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { changePassword, markTourSeen, updateAvatar, updateProfile } from '../account'
 import { CmsRedirect } from '../context'
 import { login, logout, updatePassword } from '../session'
-import { inviteUser, resendInvite, setUserActive, updateUserAccess } from '../users'
+import { inviteUser, listPanelUsers, resendInvite, setUserActive, updateUserAccess } from '../users'
 import { createFakeDb, fakeContext, signIn } from './fakeSupabase'
 import type { FakeDbType } from './fakeSupabase'
 
@@ -135,6 +135,16 @@ describe('managing users', () => {
     expect(await setUserActive(fakeContext(db), EDITOR, false)).toEqual({})
     expect(db.adminApi.updateUserById).toHaveBeenCalledWith(EDITOR, { ban_duration: '876000h' })
     expect(db.tables.activity_log[0].action).toBe('user.deactivate')
+  })
+
+  it('reads each account two-step devices, which the user list leaves out', async () => {
+    const listFactors = vi.fn(async ({ userId }: { userId: string }) => ({
+      data: { factors: userId === EDITOR ? [{ id: 'f', status: 'verified', created_at: '' }] : [{ id: 'g', status: 'unverified', created_at: '' }] }, error: null
+    }))
+    db.adminApi = { listUsers: async () => ({ data: { users: [ADMIN, EDITOR, SUPER].map(id => account(id, { factors: undefined })) }, error: null }), listFactors }
+    const users = await listPanelUsers(fakeContext(db))
+    expect(Object.fromEntries(users.map(user => [user.id, user.mfa]))).toEqual({ [ADMIN]: false, [EDITOR]: true, [SUPER]: false })
+    expect(listFactors).toHaveBeenCalledTimes(3)
   })
 
   it('re-sends only pending invites', async () => {
