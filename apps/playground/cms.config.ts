@@ -12,10 +12,10 @@ const cmsConfig = defineCmsConfig({
   timeZone: 'America/Argentina/Buenos_Aires',
   branding: { name: 'Estudio Norte', footer: { es: 'Soporte: soporte@linkchar.com', en: 'Support: soporte@linkchar.com' } },
   mediaFolders: [
-    { value: 'sitio', label: 'Sitio' },
-    { value: 'proyectos', label: 'Proyectos' },
+    { value: 'sitio', label: { es: 'Sitio', en: 'Site' } },
+    { value: 'proyectos', label: { es: 'Proyectos', en: 'Projects' } },
     { value: 'blog', label: 'Blog' },
-    { value: 'equipo', label: 'Equipo' }
+    { value: 'equipo', label: { es: 'Equipo', en: 'Team' } }
   ],
   fields: [openingHours, rating],
   site: {

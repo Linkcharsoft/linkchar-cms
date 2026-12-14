@@ -61,7 +61,7 @@ describe('the home page', () => {
     expect(sections.map(({ key, mark }) => [key, mark?.anchor ?? null])).toEqual([
       ['hero', 'inicio'], ['services', 'servicios'], ['projects', 'proyectos'], ['extra', null], ['seo', null]
     ])
-    expect(usedEntries(cmsConfig, sections)).toEqual([{ id: 'projects', kind: 'collection', label: 'Proyectos' }])
+    expect(usedEntries(cmsConfig, sections)).toEqual([{ id: 'projects', kind: 'collection', label: { es: 'Proyectos', en: 'Projects' } }])
   })
 
   it('blocks publishing until the required fields and translations are there', async () => {
