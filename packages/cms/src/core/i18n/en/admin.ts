@@ -326,7 +326,8 @@ const admin = {
       },
       publish: {
         title: 'Publish',
-        description: 'When it\'s ready and visible, publish the changes so it shows on the site.'
+        description: 'When it\'s ready and visible, publish the changes so it shows on the site.',
+        descriptionNoPublish: 'When it\'s ready and visible, an administrator publishes it and it shows on the site.'
       }
     },
     media: {

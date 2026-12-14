@@ -217,7 +217,7 @@ export const buildTours = (config: CmsConfigType, { canPublish = true }: { canPu
             })
           }]
           : []),
-        step('collection.publish', 'publish', BELOW_END)
+        canPublish ? step('collection.publish', 'publish', BELOW_END) : { ...step('collection.publish', 'publish', BELOW_END), description: t('tours.collection.publish.descriptionNoPublish') }
       ]
     } : null,
     {
