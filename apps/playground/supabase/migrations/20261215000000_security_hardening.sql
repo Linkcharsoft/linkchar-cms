@@ -158,6 +158,15 @@ language plpgsql
 set search_path = ''
 as $$
 begin
+  -- Deleting a user empties their author columns (on delete set null): not an edit, and the author must stay empty.
+  if (select auth.uid()) is null
+    and to_jsonb(new) - 'created_by' - 'updated_by' = to_jsonb(old) - 'created_by' - 'updated_by'
+    and (new.created_by is null or new.created_by is not distinct from old.created_by)
+    and (new.updated_by is null or new.updated_by is not distinct from old.updated_by)
+  then
+    return new;
+  end if;
+
   -- Only content changes bump the revision, so reordering a list never raises an edit conflict.
   new.revision := case
     when new.data is distinct from old.data
