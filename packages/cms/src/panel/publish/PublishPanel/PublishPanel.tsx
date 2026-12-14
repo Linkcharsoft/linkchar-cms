@@ -246,7 +246,7 @@ const HistoryItem = ({ record, retriedBy, onRetry }: HistoryItemProps) => {
           {problem && (
             <p className={displayed === 'failed' ? 'PublishPanel__Problem' : 'PublishPanel__Warning'}>
               <i className='pi pi-info-circle' aria-hidden='true' />
-              {t(`publishStatusHelp.${publishHelpKey(displayed, canPublish)}`)}
+              {t(`publishStatusHelp.${displayed === 'failed' && canPublish ? 'failedHere' : publishHelpKey(displayed, canPublish)}`)}
             </p>
           )}
           {record.errorCode && <p className='PublishPanel__Note'>{t('publishPanel.errorReason', { reason: t(`errors.build.${record.errorCode}`) })}</p>}

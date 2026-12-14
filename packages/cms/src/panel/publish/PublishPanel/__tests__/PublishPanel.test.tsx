@@ -127,6 +127,12 @@ describe('PublishPanel', () => {
     expect(screen.queryByRole('link', { name: /registro técnico/ })).toBeNull()
   })
 
+  it('asks to retry right here, not "from Publish", inside Publish', () => {
+    renderPanel(<PublishPanel changes={[]} history={[record]} />)
+    expect(screen.getByText(/Reintentalo; si vuelve a fallar, avisá a soporte\./)).toBeTruthy()
+    expect(screen.queryByText(/Reintentá desde Publicar/)).toBeNull()
+  })
+
   it('tells who can\'t publish that an administrator can retry a failure', () => {
     renderPanel(<PublishPanel changes={[]} history={[record]} />, {}, EDITOR)
     expect(screen.getByText(/Un administrador puede reintentarlo desde Publicar/)).toBeTruthy()

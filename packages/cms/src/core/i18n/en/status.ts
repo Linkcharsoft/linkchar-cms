@@ -35,6 +35,7 @@ const status = {
     success: 'The site already shows these changes.',
     failed: 'We couldn\'t update the site, so it still shows the previous version. Retry from Publish; if it fails again, contact support.',
     failedNoPublish: 'We couldn\'t update the site, so it still shows the previous version. An administrator can retry it from Publish.',
+    failedHere: 'We couldn\'t update the site, so it still shows the previous version. Retry it; if it fails again, contact support.',
     unconfirmed: 'We didn\'t get confirmation that the site was updated. Check the site: if you don\'t see the changes, contact support.'
   },
   roles: {
